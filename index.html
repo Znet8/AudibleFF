@@ -985,11 +985,9 @@
         <div class="burgerSection"><div class="burgerSettings" onclick="openSupportModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Support</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="document.getElementById('burgerPanel').classList.remove('show');showOtherSettings()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</div></div>
     </div>
-    <div style="display:flex;align-items:flex-start;gap:16px">
-        <div style="text-align:center">
-            <h1 style="margin-bottom:0;line-height:1">AudibleFF</h1><span style="font-size:14px;color:#888;letter-spacing:1px;display:block;margin-top:-4px">Adjust. Execute.</span><span id="headerTeam" style="font-size:10px;color:#00e5ff;letter-spacing:0.5px;display:block;margin-top:2px"></span>
-        </div>
-        <div style="display:flex;flex-direction:column;justify-content:center;font-size:10px;color:#888;letter-spacing:0.5px;text-transform:uppercase;line-height:1.6;margin-top:16px"><span>Advanced</span><span>Fantasy</span><span>Football</span></div>
+    <div style="display:flex;align-items:baseline;gap:10px;margin:-12px -12px 4px -12px;padding:6px 12px">
+        <h1 style="font-size:16px;margin:0;line-height:1">AudibleFF</h1><span style="font-size:14px;color:#888;letter-spacing:1px">Adjust. Execute.</span><span id="headerTeam" style="font-size:10px;color:#00e5ff;letter-spacing:0.5px"></span>
+        <div style="display:flex;flex-direction:column;font-size:10px;color:#888;letter-spacing:0.5px;text-transform:uppercase;line-height:1.4"><span>Advanced</span><span>Fantasy</span><span>Football</span></div>
     </div>
     <div class="updated" id="ts" style="margin-top:8px"></div>
     <div class="btnRow">
@@ -1513,7 +1511,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             playoffStyle: localStorage.getItem("ffPlayoffStyle") || "single",
             tiebreaker: localStorage.getItem("ffTiebreaker") || "head2head",
             waiverPriority: localStorage.getItem("ffWaiverPriority") || "reverse",
-            lineupDeadline: localStorage.getItem("ffLineupDeadline") || "12:00 AM ET",
+            lineupDeadline: localStorage.getItem("ffLineupDeadline") || "beforeKickoff",
             maxLineupChanges: parseInt(localStorage.getItem("ffMaxLineupChanges") || "99"),
             minStarters: parseInt(localStorage.getItem("ffMinStarters") || "0"),
             tradeDeadlineWeek: parseInt(localStorage.getItem("ffTradeDeadlineWeek") || "14"),
