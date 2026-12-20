@@ -3020,7 +3020,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         });
 
         function renderTableIfActive() {
-            if (!document.getElementById("rosterBtn").classList.contains("active")) renderTable();
+            if (!document.getElementById("rosterBtn").classList.contains("active") && !document.getElementById("leagueSettingsBtn").classList.contains("active")) renderTable();
         }
 
         function renderTable() {
