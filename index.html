@@ -837,21 +837,21 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            background: rgba(26, 32, 48, 0.75);
+            background: #1a2a2a;
             backdrop-filter: blur(4px);
-            color: #8af;
-            border: 1px solid rgba(138, 170, 255, 0.3);
+            color: #00e5ff;
+            border: 2px solid rgba(0, 229, 255, 0.5);
             font-size: 20px;
             cursor: pointer;
             z-index: 50;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.15), inset 0 0 6px rgba(0, 229, 255, 0.05);
             line-height: 44px;
             text-align: center;
             padding: 0
         }
 
         #scrollTopBtn:hover {
-            background: rgba(42, 53, 80, 0.9)
+            background: #2a3a3a
         }
 
         #burgerBtn {
@@ -3341,7 +3341,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var valRank = state.valRanks ? state.valRanks[p.pid] : null;
                 var valHtml = getValDisplay(pos, valRank);
                 var isOnRoster = state.roster.indexOf(name) >= 0;
-                var addBtnStyle = isOnRoster ? 'background:rgba(100,255,100,0.15);border:1px solid #4f4;color:#4f4;cursor:default' : 'background:rgba(100,255,100,0.1);border:1px solid rgba(100,255,100,0.4);color:#4f4;cursor:pointer';
+                var addBtnStyle = isOnRoster ? 'background:rgba(100,255,100,0.15);border:2px solid #4f4;color:#4f4;cursor:default' : 'background:rgba(100,255,100,0.1);border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
                 var addBtnAction = isOnRoster ? '' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"';
                 h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + addBtnStyle + '"' + addBtnAction + '>+</button></td>';
                 h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + name + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
