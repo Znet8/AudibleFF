@@ -4000,7 +4000,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 def7: parseFloat(document.getElementById("scDef7").value) || DEFAULT_SCORE.def7,
                 def14: parseFloat(document.getElementById("scDef14").value) || DEFAULT_SCORE.def14,
                 def21: parseFloat(document.getElementById("scDef21").value) || DEFAULT_SCORE.def21,
-            state.commissionerOverride = document.getElementById("commissionerOverride").checked;
+                def28: parseFloat(document.getElementById("scDef28").value) || DEFAULT_SCORE.def28,
+                defYds: parseFloat(document.getElementById("scDefYds").value) || DEFAULT_SCORE.defYds,
+                maxPtsPerWeek: parseFloat(document.getElementById("scMaxPts").value) || 0
             };
             state.rookieFlag = document.getElementById("rookieFlag").checked;
             state.dynasty = document.getElementById("dynastyMode").checked;
@@ -4088,8 +4090,6 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffFACloseWeek", String(state.freeAgencyCloseWeek));
             localStorage.setItem("ffMaxDynastyRoster", String(state.maxDynastyRoster));
             localStorage.setItem("ffForfeitRule", state.forfeitRule);
-            document.getElementById("scDef28").value = s.def28;
-            document.getElementById("scMaxPts").value = s.maxPtsPerWeek;
             localStorage.setItem("ffDraftPickTrading", state.draftPickTrading ? "1" : "0");
             if (!onlyDisplay) {
                 loadAll();
