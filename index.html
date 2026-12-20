@@ -3064,12 +3064,32 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 alert("Roster is full (" + state.rosterSize + "). Remove a player first.");
                 return;
             }
-            var benchSize = getBenchSize();
-            if (state.rosterSlots.bench.length >= benchSize) {
-                alert("Bench is full.");
-                return;
+            var pos = getPlayerPos(name);
+            var rs = state.rosterSlots;
+            var starterKeys = ["qb", "rb", "wr", "te", "flex", "flex2"];
+            var placed = false;
+            for (var k = 0; k < starterKeys.length; k++) {
+                var key = starterKeys[k];
+                var valid = getSlotPos(key);
+                if (valid.indexOf(pos) < 0) continue;
+                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : state.superflexCount;
+                for (var i = 0; i < count; i++) {
+                    if (!rs[key][i]) {
+                        movePlayerToSlot(name, key, i);
+                        placed = true;
+                        break;
+                    }
+                }
+                if (placed) break;
             }
-            movePlayerToSlot(name, "bench");
+            if (!placed) {
+                var benchSize = getBenchSize();
+                if (state.rosterSlots.bench.length >= benchSize) {
+                    alert("Bench is full.");
+                    return;
+                }
+                movePlayerToSlot(name, "bench");
+            }
         }
 
         function renderTableIfActive() {
@@ -4415,7 +4435,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function rosterRowClick(slot, idx) {
             var rs = state.rosterSlots;
             var name = rs[slot] ? rs[slot][idx] : "";
-            if (!name) { slotSearch(slot, idx); return; }
+            if (!name) return;
             var dests = getRosterDestinations(name);
             var posLabel = slot.toUpperCase() + " " + (idx + 1);
             var h = '<button class="closeBtn" onclick="hideModals()">×</button>';
