@@ -1438,6 +1438,7 @@
             def14: 4,
             def21: 1,
             def28: 0,
+            defYds: 1,
             maxPtsPerWeek: 0
         };
         var SELL_THRESHOLDS = {
@@ -1526,6 +1527,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             maxDynastyRoster: parseInt(localStorage.getItem("ffMaxDynastyRoster") || "30"),
             forfeitRule: localStorage.getItem("ffForfeitRule") || "zero",
             commissionerOverride: localStorage.getItem("ffCommOverride") === "1",
+            draftPickTrading: localStorage.getItem("ffDraftPickTrading") !== "0",
             adpData: {},
             valRanks: {},
             injuryData: {},
@@ -3757,6 +3759,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("maxDynastyRoster").value = state.maxDynastyRoster;
             document.getElementById("forfeitRule").value = state.forfeitRule;
             document.getElementById("commissionerOverride").checked = state.commissionerOverride;
+            document.getElementById("draftPickTrading").checked = state.draftPickTrading;
         }
 
         function renderLeagueSettings() {
@@ -3803,7 +3806,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<label ' + lbl + '>Waiver Priority</label>';
             h += '<select id="waiverPriority" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Standings</option><option value="standings">Standings Order</option><option value="random">Random</option></select>';
             h += '<label ' + lbl + '>Lineup Deadline</label>';
-            h += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
+            h += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="beforeKickoff">Before Kickoff (standard)</option><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
             h += '<label ' + lbl + '>Max Lineup Changes / Week (99 = unlimited)</label>';
             h += '<input type="number" id="maxLineupChanges" min="0" max="99" step="1" onchange="saveSettings()" ' + inp + '>';
             h += '<label ' + lbl + '>Min Starters Required</label>';
@@ -3846,6 +3849,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<input type="number" id="freeAgencyCloseWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
             h += '<label ' + lbl + '>Max Dynasty Roster</label>';
             h += '<input type="number" id="maxDynastyRoster" min="10" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="draftPickTrading" style="width:auto" onchange="saveSettings()"> Allow Future Draft Pick Trading</label>';
             h += '</div>';
 
             // Lineup
@@ -3875,10 +3879,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var scoreFields = [
                 ["Passing", ["scPassYd", "Pass Yd (pts/100)", "0.01"], ["scPassTd", "Pass TD", "0.5"], ["scInt", "INT (penalty)", "0.5"]],
                 ["Rushing", ["scRushYd", "Rush Yd (pts/100)", "0.01"], ["scRushTd", "Rush TD", "0.5"]],
-                ["Receiving", ["scRecvYd", "Recv Yd (pts/100)", "0.01"], ["scRecvTd", "Recv TD", "0.5"], ["scTwoPt", "2PT Conv", "0.5"], ["scFumble", "Fumble Lost", "0.5"], ["scSafety", "Safety", "0.5"]],
+                ["Receiving", ["scRecvYd", "Recv Yd (pts/100)", "0.01"], ["scRecvTd", "Recv TD", "0.5"]],
+                ["All Skill Positions", ["scTwoPt", "2PT Conversion", "0.5"], ["scFumble", "Fumble Lost (applies to all)", "0.5"]],
                 ["Defensive Returns", ["scPick6", "Pick-6 (TD on INT)", "0.5"], ["scFumRecTD", "Fumble Recovery TD", "0.5"], ["scKickRetTD", "Kick Return TD", "0.5"], ["scPuntRetTD", "Punt Return TD", "0.5"], ["scBlockedKick", "Blocked Kick (def)", "0.5"], ["scBlockedPunt", "Blocked Punt (def)", "0.5"]],
                 ["Kicking", ["scXp", "XP Made", "0.5"], ["scXpMissed", "XP Missed (penalty)", "0.5"], ["scFg", "FG (1\u201339)", "0.5"], ["scFg40", "FG (40\u201349)", "0.5"], ["scFg50", "FG (50+)", "0.5"], ["scFgMissed", "FG Missed (1\u201339)", "0.5"], ["scFgMissed40", "FG Missed (40\u201349)", "0.5"], ["scFgMissed50", "FG Missed (50+)", "0.5"]],
-                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO", "0.5"], ["scDef0", "D/ST 0\u20136 pts", "0.5"], ["scDef7", "D/ST 7\u201313 pts", "0.5"], ["scDef14", "D/ST 14\u201320 pts", "0.5"], ["scDef21", "D/ST 21\u201327 pts", "0.5"], ["scDef28", "D/ST 28+ pts", "0.5"]],
+                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO", "0.5"], ["scSafety", "Safety", "0.5"], ["scDefYds", "Yds Allowed (pts/100)", "0.5"], ["scDef0", "D/ST 0\u20136 pts", "0.5"], ["scDef7", "D/ST 7\u201313 pts", "0.5"], ["scDef14", "D/ST 14\u201320 pts", "0.5"], ["scDef21", "D/ST 21\u201327 pts", "0.5"], ["scDef28", "D/ST 28+ pts", "0.5"]],
                 ["Caps", ["scMaxPts", "Max Pts/Player/Wk (0=none)", "1"]]
             ];
             scoreFields.forEach(function(group) {
@@ -3995,8 +4000,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 def7: parseFloat(document.getElementById("scDef7").value) || DEFAULT_SCORE.def7,
                 def14: parseFloat(document.getElementById("scDef14").value) || DEFAULT_SCORE.def14,
                 def21: parseFloat(document.getElementById("scDef21").value) || DEFAULT_SCORE.def21,
-                def28: parseFloat(document.getElementById("scDef28").value) || DEFAULT_SCORE.def28,
-                maxPtsPerWeek: parseFloat(document.getElementById("scMaxPts").value) || 0
+            state.commissionerOverride = document.getElementById("commissionerOverride").checked;
             };
             state.rookieFlag = document.getElementById("rookieFlag").checked;
             state.dynasty = document.getElementById("dynastyMode").checked;
@@ -4084,7 +4088,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffFACloseWeek", String(state.freeAgencyCloseWeek));
             localStorage.setItem("ffMaxDynastyRoster", String(state.maxDynastyRoster));
             localStorage.setItem("ffForfeitRule", state.forfeitRule);
-            localStorage.setItem("ffCommOverride", state.commissionerOverride ? "1" : "0");
+            document.getElementById("scDef28").value = s.def28;
+            document.getElementById("scMaxPts").value = s.maxPtsPerWeek;
+            localStorage.setItem("ffDraftPickTrading", state.draftPickTrading ? "1" : "0");
             if (!onlyDisplay) {
                 loadAll();
                 if (document.getElementById("leagueSettingsBtn").classList.contains("active")) renderLeagueSettings();
