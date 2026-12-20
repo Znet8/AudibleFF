@@ -3014,7 +3014,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     minute: "2-digit"
                 }) + warn;
                 renderTabs();
-                renderTable();
+                if (!document.getElementById("rosterBtn").classList.contains("active")) renderTable();
                 renderMyGames();
                 state.loaded = true;
             } catch (err) {
