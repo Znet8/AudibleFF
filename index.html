@@ -3066,8 +3066,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             var pos = getPlayerPos(name);
             var rs = state.rosterSlots;
-            var starterKeys = ["qb", "rb", "wr", "te", "flex", "flex2"];
             var placed = false;
+            if (pos === "D/ST" || pos === "DEF" || pos === "K") {
+                var benchSize2 = getBenchSize();
+                if (state.rosterSlots.bench.length >= benchSize2) {
+                    alert("Bench is full.");
+                    return;
+                }
+                movePlayerToSlot(name, "bench");
+                return;
+            }
+            var starterKeys = ["qb", "rb", "wr", "te", "flex"];
+            if (state.superflex === "yes") starterKeys.push("flex2");
             for (var k = 0; k < starterKeys.length; k++) {
                 var key = starterKeys[k];
                 var valid = getSlotPos(key);
