@@ -995,7 +995,7 @@
     <div class="btnRow">
         <span class="btn" id="rosterBtn" onclick="showRosterView()">My Roster</span>
         <span class="btn active" id="playersBtn" onclick="showPlayersView()">Players</span>
-        <span class="btn" id="leagueSettingsBtn" onclick="showSettings()">League Settings</span>
+        <span class="btn" id="leagueSettingsBtn" onclick="showLeagueSettingsView()">League Settings</span>
         <span class="btn" onclick="loadAll()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg> Refresh</span>
         <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
         <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
@@ -1030,121 +1030,7 @@
         <div class="loading">Loading...</div>
     </div>
     <div id="myGames"></div>
-    <div class="modal" id="settingsModal">
-        <div class="modalBox">
-            <button class="closeBtn" onclick="hideModals()">×</button>
-            <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</h2>
-            <div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:12px 16px;margin-bottom:16px">
-                <label style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Scoring Mode</label>
-                <div style="display:flex;gap:12px">
-                    <div style="flex:1"><label>PPR</label><select id="pprSelect" onchange="saveSettings()">
-                            <option value="0">Standard (0)</option>
-                            <option value="0.5">Half (0.5)</option>
-                            <option value="1">PPR (1.0)</option>
-                            <option value="2">Super (2.0)</option>
-                        </select></div>
-                    <div style="flex:1"><label>Superflex (Wild Card)</label><select id="flexSelect" onchange="saveSettings()">
-                            <option value="no">No</option>
-                            <option value="yes">Yes</option>
-                        </select></div>
-                </div>
-            </div>
-            <h3>League</h3>
-            <label>League Size (teams)</label>
-            <select id="leagueSize" onchange="saveSettings()">
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
-                <option value="10">10</option>
-                <option value="11">11</option>
-                <option value="12">12</option>
-                <option value="13">13</option>
-                <option value="14">14</option>
-                <option value="15">15</option>
-                <option value="16">16</option>
-                <option value="17">17</option>
-                <option value="18">18</option>
-                <option value="19">19</option>
-                <option value="20">20</option>
-            </select>
-            <h3>Dynasty</h3>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="dynastyMode" style="width:auto" onchange="saveSettings()"> Dynasty Mode</label>
-            <div id="dynastyOpts" style="display:none">
-                <label>League Start Year</label>
-                <select id="leagueStartYear" onchange="saveSettings()">
-                    <option value="2024">2024</option>
-                    <option value="2025">2025</option>
-                    <option value="2026">2026</option>
-                    <option value="2027">2027</option>
-                    <option value="2028">2028</option>
-                    <option value="2029">2029</option>
-                    <option value="2030">2030</option>
-                </select>
-                <label>Draft Year</label>
-                <select id="draftYear" onchange="saveSettings()">
-                    <option value="2024">2024</option>
-                    <option value="2025">2025</option>
-                    <option value="2026">2026</option>
-                    <option value="2027">2027</option>
-                    <option value="2028">2028</option>
-                    <option value="2029">2029</option>
-                    <option value="2030">2030</option>
-                </select>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById('salaryCapWrap').style.display=this.checked?'block':'none';if(this.checked&&document.getElementById('salaryCap').value==='')document.getElementById('salaryCap').value='200';saveSettings()"> Use Salary Cap</label>
-                <div id="salaryCapWrap" style="display:none"><label>Salary Cap ($)</label>
-                <input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()"></div>
-            </div>
-            <h3>Lineup</h3>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-                <div><label>QB</label><input type="number" id="lineupQB" min="1" max="3" step="1" onchange="saveSettings()"></div>
-                <div><label>RB</label><input type="number" id="lineupRB" min="0" max="4" step="1" onchange="saveSettings()"></div>
-                <div><label>WR</label><input type="number" id="lineupWR" min="0" max="4" step="1" onchange="saveSettings()"></div>
-                <div><label>TE</label><input type="number" id="lineupTE" min="0" max="3" step="1" onchange="saveSettings()"></div>
-                <div><label>Flex</label><input type="number" id="lineupFlex" min="0" max="3" step="1" onchange="saveSettings()"></div>
-                <div id="wildcardWrap" style="display:none"><label>Wild Card</label><input type="number" id="lineupWildcard" min="1" max="3" step="1" onchange="saveSettings()"></div>
-                <div><label>D/ST</label><input type="number" id="lineupDst" min="0" max="2" step="1" onchange="saveSettings()"></div>
-                <div><label>K</label><input type="number" id="lineupK" min="0" max="2" step="1" onchange="saveSettings()"></div>
-                <div><label>Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()"></div>
-                <div><label>IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()"></div>
-            </div>
-            <h3>Display Options</h3>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="rookieFlag" style="width:auto" onchange="saveSettings()"> Show Rookie Flag</label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px"><input type="checkbox" id="multiTrend" style="width:auto" onchange="saveSettings()"> Multi-Season Trend (3-yr)</label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px"><input type="checkbox" id="sellSignal" style="width:auto" onchange="saveSettings()"> Sell Signal</label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px"><input type="checkbox" id="legendVisible" style="width:auto" onchange="saveSettings()"> Show Column Legend</label>
-            <h3>Scoring</h3>
-            <div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">Passing</div>
-            <div class="scoreRow"><label>Pass Yd (pts/100)</label><input type="number" step="0.01" id="scPassYd" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>Pass TD</label><input type="number" step="0.5" id="scPassTd" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>INT (penalty)</label><input type="number" step="0.5" id="scInt" onchange="saveSettings()"></div>
-            <div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">Rushing</div>
-            <div class="scoreRow"><label>Rush Yd (pts/100)</label><input type="number" step="0.01" id="scRushYd" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>Rush TD</label><input type="number" step="0.5" id="scRushTd" onchange="saveSettings()"></div>
-            <div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">Receiving</div>
-            <div class="scoreRow"><label>Recv Yd (pts/100)</label><input type="number" step="0.01" id="scRecvYd" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>Recv TD</label><input type="number" step="0.5" id="scRecvTd" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>2PT Conv</label><input type="number" step="0.5" id="scTwoPt" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>Fumble Lost</label><input type="number" step="0.5" id="scFumble" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>Safety</label><input type="number" step="0.5" id="scSafety" onchange="saveSettings()"></div>
-            <div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">Kicking</div>
-            <div class="scoreRow"><label>XP Made</label><input type="number" step="0.5" id="scXp" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>FG (1–39)</label><input type="number" step="0.5" id="scFg" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>FG (40–49)</label><input type="number" step="0.5" id="scFg40" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>FG (50+)</label><input type="number" step="0.5" id="scFg50" onchange="saveSettings()"></div>
-            <div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">D/ST</div>
-            <div class="scoreRow"><label>D/ST TD</label><input type="number" step="0.5" id="scDefTd" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>D/ST TO</label><input type="number" step="0.5" id="scDefTo" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>D/ST 0–6 pts</label><input type="number" step="0.5" id="scDef0" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>D/ST 7–13 pts</label><input type="number" step="0.5" id="scDef7" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>D/ST 14–20 pts</label><input type="number" step="0.5" id="scDef14" onchange="saveSettings()"></div>
-            <div class="scoreRow"><label>D/ST 21–27 pts</label><input type="number" step="0.5" id="scDef21" onchange="saveSettings()"></div>
-            <div style="display:flex;gap:8px;margin-top:16px">
-                <button class="btn" style="flex:1;text-align:center" onclick="resetScoring()">↺ Reset</button>
-                <button class="btn" style="flex:1;text-align:center" onclick="hideModals()">✓ Done</button>
-            </div>
-        </div>
-    </div>
+    <!-- settingsModal removed – League Settings now renders inline in tableWrap -->
     <div class="modal" id="rosterModal">
         <div class="modalBox" style="max-width:500px">
             <button class="closeBtn" onclick="hideModals()">×</button>
@@ -3739,6 +3625,138 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("myGames").innerHTML = h;
         }
 
+        function showLeagueSettingsView() {
+            document.getElementById("leagueSettingsBtn").classList.add("active");
+            document.getElementById("rosterBtn").classList.remove("active");
+            document.getElementById("playersBtn").classList.remove("active");
+            document.getElementById("tabs").style.display = "none";
+            document.querySelector("#search").parentElement.style.display = "none";
+            document.getElementById("legendWrap").style.display = "none";
+            document.getElementById("seasonSel").style.display = "none";
+            document.getElementById("weekSel").style.display = "none";
+            populateLeagueSettingsForm();
+            renderLeagueSettings();
+        }
+
+        function populateLeagueSettingsForm() {
+            document.getElementById("pprSelect").value = state.ppr;
+            document.getElementById("flexSelect").value = state.superflex;
+            var s = state.score;
+            document.getElementById("scPassYd").value = s.passYd;
+            document.getElementById("scPassTd").value = s.passTd;
+            document.getElementById("scInt").value = s.int;
+            document.getElementById("scRushYd").value = s.rushYd;
+            document.getElementById("scRushTd").value = s.rushTd;
+            document.getElementById("scRecvYd").value = s.recvYd;
+            document.getElementById("scRecvTd").value = s.recvTd;
+            document.getElementById("scTwoPt").value = s.twoPt;
+            document.getElementById("scFumble").value = s.fumble;
+            document.getElementById("scSafety").value = s.safety;
+            document.getElementById("scXp").value = s.xp;
+            document.getElementById("scFg").value = s.fg;
+            document.getElementById("scFg40").value = s.fg40;
+            document.getElementById("scFg50").value = s.fg50;
+            document.getElementById("scDefTd").value = s.defTd;
+            document.getElementById("scDefTo").value = s.defTo;
+            document.getElementById("scDef0").value = s.def0;
+            document.getElementById("scDef7").value = s.def7;
+            document.getElementById("scDef14").value = s.def14;
+            document.getElementById("scDef21").value = s.def21;
+            document.getElementById("rookieFlag").checked = state.rookieFlag;
+            document.getElementById("dynastyMode").checked = state.dynasty;
+            document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
+            document.getElementById("salaryEnabled").checked = state.salaryEnabled;
+            document.getElementById("salaryCapWrap").style.display = state.salaryEnabled ? "block" : "none";
+            document.getElementById("leagueStartYear").value = String(state.leagueStartYear);
+            document.getElementById("salaryCap").value = state.salaryCap;
+            document.getElementById("multiTrend").checked = state.multiTrend;
+            document.getElementById("sellSignal").checked = state.sellSignal;
+            document.getElementById("legendVisible").checked = state.legendVisible;
+            document.getElementById("draftYear").value = String(state.draftYear);
+            document.getElementById("leagueSize").value = String(state.leagueSize);
+            document.getElementById("lineupQB").value = state.lineupQB;
+            document.getElementById("lineupRB").value = state.lineupRB;
+            document.getElementById("lineupWR").value = state.lineupWR;
+            document.getElementById("lineupTE").value = state.lineupTE;
+            document.getElementById("lineupFlex").value = state.lineupFlex;
+            document.getElementById("lineupWildcard").value = state.superflexCount;
+            document.getElementById("wildcardWrap").style.display = state.superflex === "yes" ? "block" : "none";
+            document.getElementById("lineupDst").value = state.lineupDst;
+            document.getElementById("lineupK").value = state.lineupK;
+            document.getElementById("rosterSize").value = state.rosterSize;
+            document.getElementById("irSize").value = state.irSize;
+        }
+
+        function renderLeagueSettings() {
+            var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">League Settings</div>';
+            h += '<div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:12px 16px;margin-bottom:16px">';
+            h += '<label style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Scoring Mode</label>';
+            h += '<div style="display:flex;gap:12px">';
+            h += '<div style="flex:1"><label>PPR</label><select id="pprSelect" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            h += '<option value="0">Standard (0)</option><option value="0.5">Half (0.5)</option><option value="1">PPR (1.0)</option><option value="2">Super (2.0)</option></select></div>';
+            h += '<div style="flex:1"><label>Superflex (Wild Card)</label><select id="flexSelect" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            h += '<option value="no">No</option><option value="yes">Yes</option></select></div>';
+            h += '</div></div>';
+            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">League</h3>';
+            h += '<label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">League Size (teams)</label>';
+            h += '<select id="leagueSize" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            for (var i = 6; i <= 20; i++) h += '<option value="' + i + '">' + i + '</option>';
+            h += '</select>';
+            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Dynasty</h3>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="dynastyMode" style="width:auto" onchange="saveSettings()"> Dynasty Mode</label>';
+            h += '<div id="dynastyOpts" style="display:none">';
+            h += '<label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">League Start Year</label>';
+            h += '<select id="leagueStartYear" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            for (var y = 2024; y <= 2030; y++) h += '<option value="' + y + '">' + y + '</option>';
+            h += '</select>';
+            h += '<label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Draft Year</label>';
+            h += '<select id="draftYear" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            for (var y2 = 2024; y2 <= 2030; y2++) h += '<option value="' + y2 + '">' + y2 + '</option>';
+            h += '</select>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById(\'salaryCapWrap\').style.display=this.checked?\'block\':\'none\';if(this.checked&&document.getElementById(\'salaryCap\').value===\'\')document.getElementById(\'salaryCap\').value=\'200\';saveSettings()"> Use Salary Cap</label>';
+            h += '<div id="salaryCapWrap" style="display:none"><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Salary Cap ($)</label>';
+            h += '<input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '</div>';
+            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Lineup</h3>';
+            h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">QB</label><input type="number" id="lineupQB" min="1" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">RB</label><input type="number" id="lineupRB" min="0" max="4" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">WR</label><input type="number" id="lineupWR" min="0" max="4" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">TE</label><input type="number" id="lineupTE" min="0" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Flex</label><input type="number" id="lineupFlex" min="0" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div id="wildcardWrap" style="display:none"><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Wild Card</label><input type="number" id="lineupWildcard" min="1" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">D/ST</label><input type="number" id="lineupDst" min="0" max="2" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">K</label><input type="number" id="lineupK" min="0" max="2" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '</div>';
+            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Display Options</h3>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="rookieFlag" style="width:auto" onchange="saveSettings()"> Show Rookie Flag</label>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="multiTrend" style="width:auto" onchange="saveSettings()"> Multi-Season Trend (3-yr)</label>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="sellSignal" style="width:auto" onchange="saveSettings()"> Sell Signal</label>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="legendVisible" style="width:auto" onchange="saveSettings()"> Show Column Legend</label>';
+            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Scoring</h3>';
+            var scoreFields = [
+                ["Passing", ["scPassYd", "Pass Yd (pts/100)", "0.01"], ["scPassTd", "Pass TD", "0.5"], ["scInt", "INT (penalty)", "0.5"]],
+                ["Rushing", ["scRushYd", "Rush Yd (pts/100)", "0.01"], ["scRushTd", "Rush TD", "0.5"]],
+                ["Receiving", ["scRecvYd", "Recv Yd (pts/100)", "0.01"], ["scRecvTd", "Recv TD", "0.5"], ["scTwoPt", "2PT Conv", "0.5"], ["scFumble", "Fumble Lost", "0.5"], ["scSafety", "Safety", "0.5"]],
+                ["Kicking", ["scXp", "XP Made", "0.5"], ["scFg", "FG (1\u201339)", "0.5"], ["scFg40", "FG (40\u201349)", "0.5"], ["scFg50", "FG (50+)", "0.5"]],
+                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO", "0.5"], ["scDef0", "D/ST 0\u20136 pts", "0.5"], ["scDef7", "D/ST 7\u201313 pts", "0.5"], ["scDef14", "D/ST 14\u201320 pts", "0.5"], ["scDef21", "D/ST 21\u201327 pts", "0.5"]]
+            ];
+            scoreFields.forEach(function(group) {
+                h += '<div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">' + group[0] + '</div>';
+                for (var i = 1; i < group.length; i++) {
+                    h += '<div class="scoreRow"><label>' + group[i][1] + '</label><input type="number" step="' + group[i][2] + '" id="' + group[i][0] + '" onchange="saveSettings()"></div>';
+                }
+            });
+            h += '<div style="display:flex;gap:8px;margin-top:16px">';
+            h += '<button class="btn" style="flex:1;text-align:center" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset</button>';
+            h += '<button class="btn" style="flex:1;text-align:center" onclick="showPlayersView()">\u2713 Done</button>';
+            h += '</div>';
+            document.getElementById("tableWrap").innerHTML = h;
+            populateLeagueSettingsForm();
+        }
+
         function showOtherSettings() {
             // TODO: wire up to the "other settings" modal
             alert("Settings coming soon");
@@ -3900,6 +3918,7 @@ localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
                 function showRosterView() {
             document.getElementById("rosterBtn").classList.add("active");
             document.getElementById("playersBtn").classList.remove("active");
+            document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "none";
             document.querySelector("#search").parentElement.style.display = "none";
             document.getElementById("legendWrap").style.display = "none";
@@ -3912,6 +3931,7 @@ localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
         function showPlayersView() {
             document.getElementById("playersBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
+            document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "";
             document.querySelector("#search").parentElement.style.display = "";
             document.getElementById("seasonSel").style.display = "";
@@ -4711,7 +4731,6 @@ localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
 
         function hideModals() {
             state.modalPid = null;
-            document.getElementById("settingsModal").classList.remove("show");
             document.getElementById("rosterModal").classList.remove("show");
             document.getElementById("playerModal").classList.remove("show");
             document.getElementById("accountModal").classList.remove("show");
