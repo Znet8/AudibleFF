@@ -2151,17 +2151,25 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             pts += (s.rec_2pt || 0) * sc.twoPt;
             pts += (s.safe || 0) * sc.safety;
             pts += (s.xpm || 0) * sc.xp;
+            pts += (s.xpmiss || 0) * sc.xpMissed;
             var fgmUnder40 = (s.fgm || 0) - (s.fgm_40_49 || 0) - (s.fgm_50p || 0);
             if (fgmUnder40 < 0) fgmUnder40 = 0;
             pts += fgmUnder40 * sc.fg;
             pts += (s.fgm_40_49 || 0) * sc.fg40;
             pts += (s.fgm_50p || 0) * sc.fg50;
+            pts += (s.fgmiss_30_39 || 0) * sc.fgMissed;
+            pts += (s.fgmiss_40_49 || 0) * sc.fgMissed40;
+            pts += (s.fgmiss_50p || 0) * sc.fgMissed50;
+            pts += (s.def_td || 0) * sc.pick6;
+            pts += (s.fum_rec_td || 0) * sc.fumRecTD;
+            pts += (s.blk_kick || 0) * sc.blockedKick;
             pts += (s.st_td || 0) * sc.defTd;
             pts += (s.st_ff || 0) * sc.defTo;
             pts += ((s.pts_allow_0 || 0) + (s.pts_allow_1_6 || 0)) * sc.def0;
             pts += (s.pts_allow_7_13 || 0) * sc.def7;
             pts += (s.pts_allow_14_20 || 0) * sc.def14;
             pts += (s.pts_allow_21_27 || 0) * sc.def21;
+            if (sc.maxPtsPerWeek > 0 && pts > sc.maxPtsPerWeek) pts = sc.maxPtsPerWeek;
             return pts;
         }
 
@@ -3067,22 +3075,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var pos = getPlayerPos(name);
             var rs = state.rosterSlots;
             var placed = false;
-            if (pos === "D/ST" || pos === "DEF" || pos === "K") {
-                var benchSize2 = getBenchSize();
-                if (state.rosterSlots.bench.length >= benchSize2) {
-                    alert("Bench is full.");
-                    return;
-                }
-                movePlayerToSlot(name, "bench");
-                return;
-            }
-            var starterKeys = ["qb", "rb", "wr", "te", "flex"];
+            var starterKeys = ["qb", "rb", "wr", "te", "flex", "dst", "k"];
             if (state.superflex === "yes") starterKeys.push("flex2");
             for (var k = 0; k < starterKeys.length; k++) {
                 var key = starterKeys[k];
                 var valid = getSlotPos(key);
                 if (valid.indexOf(pos) < 0) continue;
-                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : state.superflexCount;
+                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
                 for (var i = 0; i < count; i++) {
                     if (!rs[key][i]) {
                         movePlayerToSlot(name, key, i);
@@ -3095,11 +3094,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!placed) {
                 var benchSize = getBenchSize();
                 if (state.rosterSlots.bench.length >= benchSize) {
-                    alert("Bench is full.");
+                    showRosterFullPopup(name);
                     return;
                 }
                 movePlayerToSlot(name, "bench");
             }
+        }
+
+        function showRosterFullPopup(newName) {
+            var rs = state.rosterSlots;
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:15px;margin-bottom:4px">Roster Full – Release a Player</h2>';
+            h += '<div style="color:#888;font-size:12px;margin-bottom:12px">Adding <b style="color:#00e5ff">' + newName + '</b> requires releasing one player.</div>';
+            var starterKeys = ["qb", "rb", "wr", "te", "flex", "dst", "k"];
+            if (state.superflex === "yes") starterKeys.push("flex2");
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Starters</div>';
+            starterKeys.forEach(function(key) {
+                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
+                for (var i = 0; i < count; i++) {
+                    var occupant = rs[key][i];
+                    if (!occupant) continue;
+                    var lbl = (key === "flex2" ? "Wild Card" : key.toUpperCase()) + " " + (i + 1);
+                    h += '<div style="padding:8px 10px;margin:3px 0;background:rgba(255,68,68,0.06);border:1px solid rgba(255,68,68,0.3);border-radius:6px;cursor:pointer;font-size:13px;color:#fff" onclick="doRosterFullReplace(\'' + occupant.replace(/'/g, "\\'") + '\',\'' + newName.replace(/'/g, "\\'") + '\')">' + occupant + ' <span style="color:#888;font-size:11px">(' + lbl + ')</span></div>';
+                }
+            });
+            var benchSize = getBenchSize();
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 6px">Bench</div>';
+            for (var b = 0; b < benchSize; b++) {
+                var bn = rs.bench[b];
+                if (!bn) continue;
+                h += '<div style="padding:8px 10px;margin:3px 0;background:rgba(255,68,68,0.06);border:1px solid rgba(255,68,68,0.3);border-radius:6px;cursor:pointer;font-size:13px;color:#fff" onclick="doRosterFullReplace(\'' + bn.replace(/'/g, "\\'") + '\',\'' + newName.replace(/'/g, "\\'") + '\')">' + bn + ' <span style="color:#888;font-size:11px">(Bench ' + (b + 1) + ')</span></div>';
+            }
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function doRosterFullReplace(releaseName, newName) {
+            removePlayerFromRoster(releaseName);
+            hideModals();
+            quickAddPlayer(newName);
         }
 
         function renderTableIfActive() {
@@ -4145,7 +4178,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function resetScoring() {
             state.score = Object.assign({}, DEFAULT_SCORE);
             localStorage.setItem("ffScore", JSON.stringify(state.score));
-            showSettings();
+            renderLeagueSettings();
         }
 
         function saveTeamNameFromRoster() {
@@ -4695,7 +4728,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
             var total = state.roster.length;
             if (total >= state.rosterSize) {
-                alert("Roster is full (" + state.rosterSize + "). Remove a player first.");
+                showRosterFullPopup(name);
                 return;
             }
             movePlayerToSlot(name, slot, idx);
