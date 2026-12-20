@@ -1555,6 +1555,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueCode: localStorage.getItem("ffLeagueCode") || "",
             leagueName: localStorage.getItem("ffLeagueName") || "",
             isCommissioner: localStorage.getItem("ffIsCommissioner") === "1",
+            coCommissioner: localStorage.getItem("ffCoCommissioner") || "",
             adpData: {},
             valRanks: {},
             injuryData: {},
@@ -3776,6 +3777,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("myGames").innerHTML = h;
         }
 
+        function isLeagueAdmin() {
+            var team = localStorage.getItem("ffTeamName") || "";
+            return state.isCommissioner || (state.coCommissioner && state.coCommissioner === team);
+        }
+
         function showLeagueSettingsView() {
             document.getElementById("leagueSettingsBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
@@ -4018,7 +4024,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
             document.getElementById("tableWrap").innerHTML = h;
             populateLeagueSettingsForm();
-            if (state.isCommissioner && state.leagueCode) renderMatchupSettings();
+            if (!isLeagueAdmin()) {
+                var lockBanner = '<div style="background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.3);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#fa0"><b>🔒 Locked</b> – Only the commissioner can change league settings.</div>';
+                document.getElementById("tableWrap").insertAdjacentHTML("afterbegin", lockBanner);
+                var allInputs = document.querySelectorAll("#tableWrap input, #tableWrap select");
+                allInputs.forEach(function(el) { el.disabled = true; el.style.opacity = "0.5"; });
+                var allBtns = document.querySelectorAll("#tableWrap button");
+                allBtns.forEach(function(el) { if (el.textContent.indexOf("Done") < 0) el.disabled = true; });
+            }
+            if (isLeagueAdmin() && state.leagueCode) renderMatchupSettings();
         }
 
         function showMatchupView() {
@@ -4134,6 +4148,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div style="margin-top:12px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="copyLeagueLink()">Copy Invite Link</button></div>';
                 if (state.isCommissioner) {
                     h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="hideModals();showLeagueSettingsView()">Set Matchups</button></div>';
+                    h += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #334">';
+                    h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Co-Commissioner</div>';
+                    h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Second person who can also edit league settings.</div>';
+                    h += '<div id="coCommWrap"></div>';
+                    h += '</div>';
                 }
                 h += '<div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;opacity:0.6" onclick="leaveLeague()">Leave League</button></div>';
             } else {
@@ -4148,6 +4167,44 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
+            if (state.isCommissioner && state.leagueCode) loadCoCommOptions();
+        }
+
+        function loadCoCommOptions() {
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) return;
+                var members = data.league.members.map(function(m) { return m.team; });
+                var wrap = document.getElementById("coCommWrap");
+                if (!wrap) return;
+                var h = '<select id="coCommSelect" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px">';
+                h += '<option value="">None (I am the only commissioner)</option>';
+                members.forEach(function(m) {
+                    if (m === localStorage.getItem("ffTeamName")) return;
+                    h += '<option value="' + m + '"' + (state.coCommissioner === m ? ' selected' : '') + '>' + m + '</option>';
+                });
+                h += '</select>';
+                h += '<button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="saveCoCommissioner()">Save</button>';
+                wrap.innerHTML = h;
+            });
+        }
+
+        function saveCoCommissioner() {
+            var sel = document.getElementById("coCommSelect");
+            var val = sel ? sel.value : "";
+            var team = localStorage.getItem("ffTeamName") || "";
+            fetch(WORKER_URL + "league/co-commissioner", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, requestedBy: team, coCommissioner: val })
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                if (data.ok) {
+                    state.coCommissioner = val;
+                    localStorage.setItem("ffCoCommissioner", val);
+                    alert(val ? "Co-commissioner set to " + val : "Co-commissioner removed.");
+                } else {
+                    alert(data.error || "Failed.");
+                }
+            });
         }
 
         function createLeague() {
@@ -5545,6 +5602,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                             state.leagueName = data.league.name;
                             localStorage.setItem("ffLeagueName", data.league.name);
                             localStorage.setItem("ffIsCommissioner", "0");
+                            state.coCommissioner = data.league.coCommissioner || "";
+                            localStorage.setItem("ffCoCommissioner", state.coCommissioner);
                         }
                     }).catch(function() {});
                 }
