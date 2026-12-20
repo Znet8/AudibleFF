@@ -1005,6 +1005,7 @@
     </div>
     <div id="burgerBtn" onclick="toggleBurger()"><span></span><span></span><span></span></div>
     <div id="burgerPanel">
+        <div class="burgerSection"><div class="burgerSettings" onclick="openLeagueModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> League</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="openAccountModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg> Account</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="openSupportModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Support</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="document.getElementById('burgerPanel').classList.remove('show');showOtherSettings()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</div></div>
@@ -1551,6 +1552,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             forfeitRule: localStorage.getItem("ffForfeitRule") || "zero",
             commissionerOverride: localStorage.getItem("ffCommOverride") === "1",
             draftPickTrading: localStorage.getItem("ffDraftPickTrading") !== "0",
+            leagueCode: localStorage.getItem("ffLeagueCode") || "",
+            leagueName: localStorage.getItem("ffLeagueName") || "",
+            isCommissioner: localStorage.getItem("ffIsCommissioner") === "1",
             adpData: {},
             valRanks: {},
             injuryData: {},
@@ -4014,6 +4018,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
             document.getElementById("tableWrap").innerHTML = h;
             populateLeagueSettingsForm();
+            if (state.isCommissioner && state.leagueCode) renderMatchupSettings();
         }
 
         function showMatchupView() {
@@ -4031,43 +4036,257 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function renderMatchupView() {
             var cur = getWeek();
-            var season = getSeason();
             var teamName = localStorage.getItem("ffTeamName") || "Your Team";
-            var oppName = localStorage.getItem("ffOpponentName") || "TBD";
-            var rs = state.rosterSlots;
             var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:16px">Week ' + cur + ' Matchup</div>';
 
-            var rows = [];
-            var starterKeys = ["qb", "rb", "wr", "te", "flex"];
-            if (state.superflex === "yes") starterKeys.push("flex2");
-            starterKeys.push("dst", "k");
+            if (!state.leagueCode) {
+                h += '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see your weekly matchup.</div><div style="margin-top:10px"><button class="btn" style="padding:6px 14px;font-size:13px" onclick="openLeagueModal()">Join League</button></div></div>';
+                document.getElementById("tableWrap").innerHTML = h;
+                return;
+            }
 
-            starterKeys.forEach(function(key) {
-                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
-                var label = key === "flex2" ? "WB" : key.toUpperCase();
-                for (var i = 0; i < count; i++) {
-                    var myPlayer = rs[key] && rs[key][i] ? rs[key][i] : "";
-                    rows.push({ label: label + (count > 1 ? " " + (i + 1) : ""), mine: myPlayer, opp: "" });
-                }
-            });
-
-            h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;padding:0 4px">';
-            h += '<div style="font-size:16px;font-weight:700;color:#00e5ff;flex:1;text-align:left">' + teamName + '</div>';
-            h += '<div style="font-size:12px;color:#888;padding:0 8px">vs</div>';
-            h += '<div style="font-size:16px;font-weight:700;color:#00e5ff;flex:1;text-align:right">' + oppName + '</div>';
-            h += '</div>';
-
-            h += '<div style="border-top:1px solid rgba(0,229,255,0.15);padding-top:8px">';
-            rows.forEach(function(row) {
-                h += '<div style="display:flex;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,0.04)">';
-                h += '<div style="flex:1;text-align:right;font-size:14px;color:' + (row.mine ? '#fff' : '#555') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px">' + (row.mine || '–') + '</div>';
-                h += '<div style="width:50px;text-align:center;font-size:11px;color:#00e5ff;font-weight:700;letter-spacing:0.5px">' + row.label + '</div>';
-                h += '<div style="flex:1;text-align:left;font-size:14px;color:' + (row.opp ? '#fff' : '#555') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:10px">' + (row.opp || '–') + '</div>';
-                h += '</div>';
-            });
-            h += '</div>';
-
+            h += '<div class="loading">Loading matchup...</div>';
             document.getElementById("tableWrap").innerHTML = h;
+
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) {
+                    document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:#f44">League not found. Check your code.</div></div>';
+                    return;
+                }
+                var league = data.league;
+                var rosters = data.rosters;
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var matchups = schedule[String(cur)] || [];
+                // Apply overrides for this week
+                var weekOverrides = overrides[String(cur)] || {};
+                for (var oi = 0; oi < matchups.length; oi++) {
+                    if (weekOverrides[oi]) {
+                        matchups[oi] = weekOverrides[oi];
+                    }
+                }
+                var myMatchup = null;
+                var myIdx = -1;
+                for (var i = 0; i < matchups.length; i++) {
+                    if (matchups[i].away === teamName || matchups[i].home === teamName) {
+                        myMatchup = matchups[i];
+                        myIdx = i;
+                        break;
+                    }
+                }
+                if (!myMatchup) {
+                    document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:#888">No matchup assigned for Week ' + cur + '. You may have a bye.</div></div>';
+                    return;
+                }
+                var awayName = myMatchup.away;
+                var homeName = myMatchup.home;
+                var amAway = myMatchup.away === teamName;
+                var leftName = awayName;
+                var rightName = homeName;
+                var leftRoster = rosters[awayName] ? rosters[awayName].slots : null;
+                var rightRoster = rosters[homeName] ? rosters[homeName].slots : null;
+                var myRs = state.rosterSlots;
+                var oppRs = amAway ? rightRoster : leftRoster;
+
+                var rows = [];
+                var starterKeys = ["qb", "rb", "wr", "te", "flex"];
+                if (state.superflex === "yes") starterKeys.push("flex2");
+                starterKeys.push("dst", "k");
+
+                starterKeys.forEach(function(key) {
+                    var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
+                    var label = key === "flex2" ? "WB" : key.toUpperCase();
+                    for (var i = 0; i < count; i++) {
+                        var myPlayer = myRs[key] && myRs[key][i] ? myRs[key][i] : "";
+                        var oppPlayer = oppRs && oppRs[key] && oppRs[key][i] ? oppRs[key][i] : "";
+                        rows.push({ label: label + (count > 1 ? " " + (i + 1) : ""), mine: myPlayer, opp: oppPlayer });
+                    }
+                });
+
+                var h2 = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:16px">Week ' + cur + ' Matchup</div>';
+                h2 += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;padding:0 4px">';
+                h2 += '<div style="font-size:16px;font-weight:700;color:#00e5ff;flex:1;text-align:left">' + leftName + ' <span style="font-size:10px;color:#888">AWAY</span></div>';
+                h2 += '<div style="font-size:12px;color:#888;padding:0 8px">vs</div>';
+                h2 += '<div style="font-size:16px;font-weight:700;color:#00e5ff;flex:1;text-align:right">' + rightName + ' <span style="font-size:10px;color:#888">HOME</span></div>';
+                h2 += '</div>';
+                h2 += '<div style="border-top:1px solid rgba(0,229,255,0.15);padding-top:8px">';
+                rows.forEach(function(row) {
+                    h2 += '<div style="display:flex;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,0.04)">';
+                    h2 += '<div style="flex:1;text-align:right;font-size:14px;color:' + (row.mine ? '#fff' : '#555') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px">' + (row.mine || '–') + '</div>';
+                    h2 += '<div style="width:50px;text-align:center;font-size:11px;color:#00e5ff;font-weight:700;letter-spacing:0.5px">' + row.label + '</div>';
+                    h2 += '<div style="flex:1;text-align:left;font-size:14px;color:' + (row.opp ? '#fff' : '#555') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:10px">' + (row.opp || '–') + '</div>';
+                    h2 += '</div>';
+                });
+                h2 += '</div>';
+                document.getElementById("tableWrap").innerHTML = h2;
+            }).catch(function() {
+                document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load league data.</div></div>';
+            });
+        }
+
+        function openLeagueModal() {
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:16px;margin-bottom:12px">League</h2>';
+            if (state.leagueCode) {
+                h += '<div class="pmRow"><span class="pmLabel">League</span><span class="pmVal" style="color:#00e5ff">' + (state.leagueName || state.leagueCode) + '</span></div>';
+                h += '<div class="pmRow"><span class="pmLabel">Code</span><span class="pmVal" style="color:#00e5ff;font-size:18px;letter-spacing:2px">' + state.leagueCode + '</span></div>';
+                h += '<div class="pmRow"><span class="pmLabel">Link</span><span class="pmVal" style="font-size:11px;word-break:break-all;max-width:200px">' + WORKER_URL + 'join/' + state.leagueCode + '</span></div>';
+                h += '<div style="margin-top:12px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="copyLeagueLink()">Copy Invite Link</button></div>';
+                if (state.isCommissioner) {
+                    h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="hideModals();showLeagueSettingsView()">Set Matchups</button></div>';
+                }
+                h += '<div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;opacity:0.6" onclick="leaveLeague()">Leave League</button></div>';
+            } else {
+                h += '<div style="font-size:13px;color:#888;margin-bottom:12px">Create a new league or join with a code.</div>';
+                h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Create League</div>';
+                h += '<input id="lgName" type="text" placeholder="League name..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px">';
+                h += '<button class="btn" style="width:100%;text-align:center;padding:8px;font-size:13px" onclick="createLeague()">Create</button>';
+                h += '<div style="text-align:center;font-size:12px;color:#555;margin:16px 0">OR</div>';
+                h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Join League</div>';
+                h += '<input id="lgCode" type="text" placeholder="Enter 4-char code..." maxlength="4" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:18px;text-align:center;letter-spacing:4px;box-sizing:border-box;margin-bottom:8px;text-transform:uppercase">';
+                h += '<button class="btn" style="width:100%;text-align:center;padding:8px;font-size:13px" onclick="joinLeague()">Join</button>';
+            }
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function createLeague() {
+            var name = document.getElementById("lgName").value.trim();
+            var team = localStorage.getItem("ffTeamName") || "Commissioner";
+            if (!name) { alert("Enter a league name."); return; }
+            fetch(WORKER_URL + "league/create", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name, commissioner: team })
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) { alert("Error: " + (data.error || "Failed")); return; }
+                state.leagueCode = data.code;
+                state.leagueName = name;
+                state.isCommissioner = true;
+                localStorage.setItem("ffLeagueCode", data.code);
+                localStorage.setItem("ffLeagueName", name);
+                localStorage.setItem("ffIsCommissioner", "1");
+                hideModals();
+                openLeagueModal();
+            }).catch(function() { alert("Network error."); });
+        }
+
+        function joinLeague() {
+            var code = document.getElementById("lgCode").value.trim().toUpperCase();
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (code.length !== 4) { alert("Enter a 4-character code."); return; }
+            if (!team) { alert("Set your team name first (My Roster → Edit)."); return; }
+            fetch(WORKER_URL + "league/join", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: code, team: team })
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) { alert(data.error || "Failed to join."); return; }
+                state.leagueCode = code;
+                state.leagueName = data.league.name;
+                state.isCommissioner = false;
+                localStorage.setItem("ffLeagueCode", code);
+                localStorage.setItem("ffLeagueName", data.league.name);
+                localStorage.setItem("ffIsCommissioner", "0");
+                hideModals();
+                openLeagueModal();
+                syncRosterToLeague();
+            }).catch(function() { alert("Network error."); });
+        }
+
+        function leaveLeague() {
+            if (!confirm("Leave this league?")) return;
+            state.leagueCode = "";
+            state.leagueName = "";
+            state.isCommissioner = false;
+            localStorage.removeItem("ffLeagueCode");
+            localStorage.removeItem("ffLeagueName");
+            localStorage.removeItem("ffIsCommissioner");
+            hideModals();
+        }
+
+        function copyLeagueLink() {
+            var link = WORKER_URL + "join/" + state.leagueCode;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(link).then(function() { alert("Link copied!"); });
+            } else {
+                prompt("Copy this link:", link);
+            }
+        }
+
+        function renderMatchupSettings() {
+            if (!state.leagueCode || !state.isCommissioner) return;
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) return;
+                var league = data.league;
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var members = league.members.map(function(m) { return m.team; });
+                var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 8px;font-weight:700">Season Schedule</div>';
+                h += '<div style="font-size:11px;color:#888;margin-bottom:8px">Auto-generated round-robin. Click a week to override.</div>';
+                h += '<button class="btn" style="padding:4px 10px;font-size:11px;margin-bottom:10px" onclick="resetSchedule()">↻ Reset to Auto</button>';
+                for (var w = 1; w <= 18; w++) {
+                    var weekMatchups = schedule[String(w)] || [];
+                    var weekOvr = overrides[String(w)] || {};
+                    var isOverridden = Object.keys(weekOvr).length > 0;
+                    h += '<div style="margin:8px 0;padding:8px;background:rgba(0,229,255,0.02);border:1px solid rgba(0,229,255,0.1);border-radius:6px">';
+                    h += '<div style="font-size:12px;font-weight:700;color:' + (isOverridden ? '#fa0' : '#00e5ff') + ';margin-bottom:6px">Week ' + w + (isOverridden ? ' <span style="font-size:10px;color:#fa0">(manual)</span>' : ' <span style="font-size:10px;color:#888">(auto)</span>') + '</div>';
+                    weekMatchups.forEach(function(m, idx) {
+                        var ov = weekOvr[idx];
+                        var away = ov ? ov.away : m.away;
+                        var home = ov ? ov.home : m.home;
+                        h += '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px">';
+                        h += '<select id="ms_a_' + w + '_' + idx + '" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:4px 6px;color:#fff;font-size:11px" onchange="saveOverride(' + w + ',' + idx + ',document.getElementById(\'ms_a_' + w + '_' + idx + '\').value,document.getElementById(\'ms_h_' + w + '_' + idx + '\').value)">';
+                        members.forEach(function(m) { h += '<option value="' + m + '"' + (m === away ? ' selected' : '') + '>' + m + '</option>'; });
+                        h += '</select>';
+                        h += '<span style="color:#888;font-size:10px">vs</span>';
+                        h += '<select id="ms_h_' + w + '_' + idx + '" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:4px 6px;color:#fff;font-size:11px" onchange="saveOverride(' + w + ',' + idx + ',document.getElementById(\'ms_a_' + w + '_' + idx + '\').value,document.getElementById(\'ms_h_' + w + '_' + idx + '\').value)">';
+                        members.forEach(function(m) { h += '<option value="' + m + '"' + (m === home ? ' selected' : '') + '>' + m + '</option>'; });
+                        h += '</select>';
+                        if (isOverridden && weekOvr[idx]) {
+                            h += '<button style="background:none;border:none;color:#f44;font-size:14px;cursor:pointer" onclick="clearOverride(' + w + ',' + idx + ')">×</button>';
+                        }
+                        h += '</div>';
+                    });
+                    if (weekMatchups.length === 0) {
+                        h += '<div style="font-size:11px;color:#888">No matchups (bye week)</div>';
+                    }
+                    h += '</div>';
+                }
+                var el = document.getElementById("tableWrap");
+                el.insertAdjacentHTML("beforeend", '<div id="matchupSettings">' + h + '</div>');
+            });
+        }
+
+        function saveOverride(week, idx, away, home) {
+            fetch(WORKER_URL + "league/override", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, week: week, matchupIndex: idx, away: away, home: home })
+            }).then(function(r) { return r.json(); }).then(function() {
+                renderMatchupSettings();
+            });
+        }
+
+        function clearOverride(week, idx) {
+            fetch(WORKER_URL + "league/clear-override", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, week: week, matchupIndex: idx })
+            }).then(function(r) { return r.json(); }).then(function() {
+                renderMatchupSettings();
+            });
+        }
+
+        function resetSchedule() {
+            if (!confirm("Reset all matchups to auto-generated schedule?")) return;
+            fetch(WORKER_URL + "league/schedule", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode })
+            }).then(function(r) { return r.json(); }).then(function() {
+                renderMatchupSettings();
+            });
         }
 
         function showOtherSettings() {
@@ -4328,6 +4547,18 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function saveRosterSlots() {
             localStorage.setItem("ffRosterSlots", JSON.stringify(state.rosterSlots));
             syncRosterFlat();
+            syncRosterToLeague();
+        }
+
+        function syncRosterToLeague() {
+            if (!state.leagueCode) return;
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (!team) return;
+            fetch(WORKER_URL + "league/roster", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, team: team, slots: state.rosterSlots })
+            }).catch(function() {});
         }
 
         function getSlotPos(slot) {
@@ -5207,7 +5438,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (ht) ht.textContent = tn;
             }
         })();
-        var WORKER_URL = "https://young-math-9c0f.zzzff.workers.dev/";
+        var WORKER_URL = "https://curly-mountain-ebd8.zzzff.workers.dev/";
 
         function submitSupport() {
             var type = document.getElementById("supportType").value;
@@ -5296,6 +5527,29 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 panel.classList.remove("show");
             }
         });
+
+        (function() {
+            var params = new URLSearchParams(window.location.search);
+            var lg = params.get("league");
+            if (lg && !state.leagueCode) {
+                state.leagueCode = lg.toUpperCase();
+                localStorage.setItem("ffLeagueCode", lg.toUpperCase());
+                var team = localStorage.getItem("ffTeamName") || "";
+                if (team) {
+                    fetch(WORKER_URL + "league/join", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ code: lg.toUpperCase(), team: team })
+                    }).then(function(r) { return r.json(); }).then(function(data) {
+                        if (data.ok) {
+                            state.leagueName = data.league.name;
+                            localStorage.setItem("ffLeagueName", data.league.name);
+                            localStorage.setItem("ffIsCommissioner", "0");
+                        }
+                    }).catch(function() {});
+                }
+            }
+        })();
 
         buildSeasonDropdown();
         buildWeekDropdown();
