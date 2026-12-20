@@ -120,6 +120,7 @@
         }
 
         #rosterBtn,
+        #matchupBtn,
         #playersBtn,
         #leagueSettingsBtn {
             background: none;
@@ -134,6 +135,7 @@
         }
 
         #rosterBtn.active,
+        #matchupBtn.active,
         #playersBtn.active,
         #leagueSettingsBtn.active {
             color: #00e5ff;
@@ -1013,7 +1015,8 @@
     </div>
     <div class="updated" id="ts" style="margin-top:8px"></div>
     <div class="btnRow">
-        <span class="btn" id="rosterBtn" onclick="showRosterView()">My Roster</span>
+        <span class="btn" id="rosterBtn" onclick="showRosterView()">Team</span>
+        <span class="btn" id="matchupBtn" onclick="showMatchupView()">Matchup</span>
         <span class="btn active" id="playersBtn" onclick="showPlayersView()">Players</span>
         <span class="btn" id="leagueSettingsBtn" onclick="showLeagueSettingsView()">League Settings</span>
         <span class="btn" onclick="loadAll()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg> Refresh</span>
@@ -3161,7 +3164,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function renderTableIfActive() {
-            if (!document.getElementById("rosterBtn").classList.contains("active") && !document.getElementById("leagueSettingsBtn").classList.contains("active")) renderTable();
+            if (!document.getElementById("rosterBtn").classList.contains("active") && !document.getElementById("leagueSettingsBtn").classList.contains("active") && !document.getElementById("matchupBtn").classList.contains("active")) renderTable();
         }
 
         function renderTable() {
@@ -3772,6 +3775,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function showLeagueSettingsView() {
             document.getElementById("leagueSettingsBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
+            document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "none";
             document.querySelector("#search").parentElement.style.display = "none";
@@ -4012,6 +4016,28 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             populateLeagueSettingsForm();
         }
 
+        function showMatchupView() {
+            document.getElementById("matchupBtn").classList.add("active");
+            document.getElementById("rosterBtn").classList.remove("active");
+            document.getElementById("playersBtn").classList.remove("active");
+            document.getElementById("leagueSettingsBtn").classList.remove("active");
+            document.getElementById("tabs").style.display = "none";
+            document.querySelector("#search").parentElement.style.display = "none";
+            document.getElementById("legendWrap").style.display = "none";
+            document.getElementById("seasonSel").style.display = "none";
+            document.getElementById("weekSel").style.display = "none";
+            renderMatchupView();
+        }
+
+        function renderMatchupView() {
+            var cur = getWeek();
+            var season = getSeason();
+            var teamName = localStorage.getItem("ffTeamName") || "Your Team";
+            var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">Week ' + cur + ' Matchup</div>';
+            h += '<div class="gameCard" style="max-width:400px"><div style="font-size:15px;font-weight:700;color:#00e5ff">' + teamName + '</div><div style="color:#888;font-size:13px;margin-top:4px">vs</div><div style="font-size:15px;font-weight:700;margin-top:4px">TBD</div><div style="color:#888;font-size:12px;margin-top:8px">Set your league opponents to see matchups here.</div></div>';
+            document.getElementById("tableWrap").innerHTML = h;
+        }
+
         function showOtherSettings() {
             // TODO: wire up to the "other settings" modal
             alert("Settings coming soon");
@@ -4230,6 +4256,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
                 function showRosterView() {
             document.getElementById("rosterBtn").classList.add("active");
+            document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
             document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "none";
@@ -4244,6 +4271,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function showPlayersView() {
             document.getElementById("playersBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
+            document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "";
             document.querySelector("#search").parentElement.style.display = "";
