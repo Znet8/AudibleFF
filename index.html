@@ -2960,7 +2960,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                                 try {
                                     localStorage.setItem(psCache, JSON.stringify(stats));
                                 } catch (e) {}
-                                renderTable();
+                                renderTableIfActive();
                                 if (document.getElementById("playerModal").classList.contains("show") && state.modalPid) {
                                     showPlayerModal(state.modalPid);
                                 }
@@ -2969,7 +2969,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         if (!state.pastSeasonProjections[ps]) {
                             fetchSeasonProjections(ps).then(function(projData) {
                                 state.pastSeasonProjections[ps] = projData;
-                                renderTable();
+                                renderTableIfActive();
                                 if (document.getElementById("playerModal").classList.contains("show") && state.modalPid) {
                                     showPlayerModal(state.modalPid);
                                 }
@@ -3006,7 +3006,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         venue: c.venue ? c.venue.fullName : ""
                     });
                 });
-                loadAllWeather().then(function(newWx) { if (Object.keys(newWx).length > 0) { state.weatherData = newWx; renderTable(); renderMyGames(); } });
+                loadAllWeather().then(function(newWx) { if (Object.keys(newWx).length > 0) { state.weatherData = newWx; renderTableIfActive(); renderMyGames(); } });
                 buildSeasonDropdown();
                 var warn = state.games.length ? "" : " ⚠️ No game data";
                 document.getElementById("ts").textContent = "Week " + week + " · " + season + " · Updated " + new Date().toLocaleTimeString([], {
@@ -3014,7 +3014,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     minute: "2-digit"
                 }) + warn;
                 renderTabs();
-                if (!document.getElementById("rosterBtn").classList.contains("active")) renderTable();
+                renderTableIfActive();
                 renderMyGames();
                 state.loaded = true;
             } catch (err) {
@@ -3131,6 +3131,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var sug = document.getElementById("searchSuggest");
             if (sug && sug.style.display === "block" && !e.target.closest("#search") && !e.target.closest("#searchSuggest")) sug.style.display = "none";
         });
+
+        function renderTableIfActive() {
+            if (!document.getElementById("rosterBtn").classList.contains("active")) renderTable();
+        }
 
         function renderTable() {
             var search = (document.getElementById("search").value || "").toLowerCase();
@@ -4728,7 +4732,7 @@ localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
                 computeValRanks();
                 computeTouchAverages();
-                renderTable();
+                renderTableIfActive();
             } catch (e) {}
         }
         setInterval(lightRefresh, 120000);
