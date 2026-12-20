@@ -4156,34 +4156,31 @@ localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
         function rosterRowClick(slot, idx) {
             var rs = state.rosterSlots;
             var name = rs[slot] ? rs[slot][idx] : "";
-            var sel = state.selectedRoster;
-            if (!sel) {
-                if (!name) { slotSearch(slot, idx); return; }
-                state.selectedRoster = { name: name, slot: slot, idx: idx };
-                renderRosterList();
-                return;
+            if (!name) { slotSearch(slot, idx); return; }
+            var dests = getRosterDestinations(name);
+            var posLabel = slot.toUpperCase() + " " + (idx + 1);
+            var h = '<button class="closeBtn" onclick="hideModals()">×</button>';
+            h += '<h2 style="font-size:16px;margin-bottom:4px">' + name + '</h2>';
+            h += '<div style="color:#888;font-size:12px;margin-bottom:12px">' + displayPos(getPlayerPos(name)) + ' · Currently in ' + posLabel + '</div>';
+            if (dests.length === 0) {
+                h += '<div style="color:#888;font-size:13px;text-align:center;padding:12px">No valid destinations</div>';
+            } else {
+                h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Move to:</div>';
+                dests.forEach(function(d) {
+                    h += '<div style="padding:10px 12px;margin:4px 0;background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.2);border-radius:6px;cursor:pointer;font-size:14px;color:#fff" onclick="doRosterMove(\'' + name.replace(/'/g, "\\'") + '\',\'' + slot + '\',' + idx + ',\'' + d.slot + '\',' + d.idx + ')">' + d.label + '</div>';
+                });
             }
-            if (sel.slot === slot && sel.idx === idx) {
-                state.selectedRoster = null;
-                renderRosterList();
-                return;
-            }
-            var dests = getRosterDestinations(sel.name);
-            var valid = dests.some(function(d) { return d.slot === slot && d.idx === idx; });
-            if (!valid) {
-                if (name) {
-                    state.selectedRoster = { name: name, slot: slot, idx: idx };
-                } else {
-                    state.selectedRoster = null;
-                }
-                renderRosterList();
-                return;
-            }
-            var occupant = rs[slot][idx];
-            rs[sel.slot][sel.idx] = occupant || undefined;
-            rs[slot][idx] = sel.name;
-            state.selectedRoster = null;
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function doRosterMove(name, fromSlot, fromIdx, toSlot, toIdx) {
+            var rs = state.rosterSlots;
+            var occupant = rs[toSlot][toIdx];
+            rs[fromSlot][fromIdx] = occupant || undefined;
+            rs[toSlot][toIdx] = name;
             saveRosterSlots();
+            hideModals();
             renderRosterList();
             renderMyGames();
         }
