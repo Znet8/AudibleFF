@@ -3108,8 +3108,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div style="color:#888;font-size:12px;margin-bottom:12px">Adding <b style="color:#00e5ff">' + newName + '</b> requires releasing one player.</div>';
             var starterKeys = ["qb", "rb", "wr", "te", "flex", "dst", "k"];
             if (state.superflex === "yes") starterKeys.push("flex2");
+            var newPos = getPlayerPos(newName);
             h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Starters</div>';
             starterKeys.forEach(function(key) {
+                var valid = getSlotPos(key);
+                if (valid.indexOf(newPos) < 0) return;
                 var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
                 for (var i = 0; i < count; i++) {
                     var occupant = rs[key][i];
