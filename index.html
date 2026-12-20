@@ -1418,15 +1418,27 @@
             fumble: -2,
             safety: 2,
             xp: 1,
+            xpMissed: 0,
             fg: 3,
             fg40: 3,
             fg50: 5,
+            fgMissed: 0,
+            fgMissed40: 0,
+            fgMissed50: 0,
+            pick6: 6,
+            fumRecTD: 6,
+            kickRetTD: 6,
+            puntRetTD: 6,
+            blockedKick: 7,
+            blockedPunt: 7,
             defTd: 6,
             defTo: 2,
             def0: 10,
             def7: 7,
             def14: 4,
-            def21: 1
+            def21: 1,
+            def28: 0,
+            maxPtsPerWeek: 0
         };
         var SELL_THRESHOLDS = {
             QB: 33,
@@ -1493,6 +1505,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             lineupK: parseInt(localStorage.getItem("ffLineupK") || "1"),
             rosterSize: parseInt(localStorage.getItem("ffRosterSize") || "16"),
             irSize: parseInt(localStorage.getItem("ffIrSize") || "1"),
+            draftType: localStorage.getItem("ffDraftType") || "snake",
+            auctionBudget: parseInt(localStorage.getItem("ffAuctionBudget") || "100"),
+            draftOrder: localStorage.getItem("ffDraftOrder") || "reverse",
+            playoffFormat: parseInt(localStorage.getItem("ffPlayoffFormat") || "4"),
+            playoffStyle: localStorage.getItem("ffPlayoffStyle") || "single",
+            tiebreaker: localStorage.getItem("ffTiebreaker") || "head2head",
+            waiverPriority: localStorage.getItem("ffWaiverPriority") || "reverse",
+            lineupDeadline: localStorage.getItem("ffLineupDeadline") || "12:00 AM ET",
+            maxLineupChanges: parseInt(localStorage.getItem("ffMaxLineupChanges") || "99"),
+            minStarters: parseInt(localStorage.getItem("ffMinStarters") || "0"),
+            tradeDeadlineWeek: parseInt(localStorage.getItem("ffTradeDeadlineWeek") || "14"),
+            vetoPeriod: parseInt(localStorage.getItem("ffVetoPeriod") || "24"),
+            maxTradesPerWeek: parseInt(localStorage.getItem("ffMaxTradesPerWeek") || "2"),
+            maxTradesPerSeason: parseInt(localStorage.getItem("ffMaxTradesPerSeason") || "10"),
+            keeperCount: parseInt(localStorage.getItem("ffKeeperCount") || "2"),
+            rookieDraftYear: parseInt(localStorage.getItem("ffRookieDraftYear") || "2027"),
+            freeAgencyOpenWeek: parseInt(localStorage.getItem("ffFAOpenWeek") || "1"),
+            freeAgencyCloseWeek: parseInt(localStorage.getItem("ffFACloseWeek") || "4"),
+            maxDynastyRoster: parseInt(localStorage.getItem("ffMaxDynastyRoster") || "30"),
+            forfeitRule: localStorage.getItem("ffForfeitRule") || "zero",
+            commissionerOverride: localStorage.getItem("ffCommOverride") === "1",
             adpData: {},
             valRanks: {},
             injuryData: {},
@@ -3658,15 +3691,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("scFumble").value = s.fumble;
             document.getElementById("scSafety").value = s.safety;
             document.getElementById("scXp").value = s.xp;
+            document.getElementById("scXpMissed").value = s.xpMissed;
             document.getElementById("scFg").value = s.fg;
             document.getElementById("scFg40").value = s.fg40;
             document.getElementById("scFg50").value = s.fg50;
+            document.getElementById("scFgMissed").value = s.fgMissed;
+            document.getElementById("scFgMissed40").value = s.fgMissed40;
+            document.getElementById("scFgMissed50").value = s.fgMissed50;
+            document.getElementById("scPick6").value = s.pick6;
+            document.getElementById("scFumRecTD").value = s.fumRecTD;
+            document.getElementById("scKickRetTD").value = s.kickRetTD;
+            document.getElementById("scPuntRetTD").value = s.puntRetTD;
+            document.getElementById("scBlockedKick").value = s.blockedKick;
+            document.getElementById("scBlockedPunt").value = s.blockedPunt;
             document.getElementById("scDefTd").value = s.defTd;
             document.getElementById("scDefTo").value = s.defTo;
             document.getElementById("scDef0").value = s.def0;
             document.getElementById("scDef7").value = s.def7;
             document.getElementById("scDef14").value = s.def14;
             document.getElementById("scDef21").value = s.def21;
+            document.getElementById("scDef28").value = s.def28;
+            document.getElementById("scMaxPts").value = s.maxPtsPerWeek;
             document.getElementById("rookieFlag").checked = state.rookieFlag;
             document.getElementById("dynastyMode").checked = state.dynasty;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
@@ -3690,74 +3735,171 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("lineupK").value = state.lineupK;
             document.getElementById("rosterSize").value = state.rosterSize;
             document.getElementById("irSize").value = state.irSize;
+            document.getElementById("draftType").value = state.draftType;
+            document.getElementById("auctionBudget").value = state.auctionBudget;
+            document.getElementById("auctionBudgetWrap").style.display = state.draftType === "auction" ? "block" : "none";
+            document.getElementById("draftOrder").value = state.draftOrder;
+            document.getElementById("playoffFormat").value = String(state.playoffFormat);
+            document.getElementById("playoffStyle").value = state.playoffStyle;
+            document.getElementById("tiebreaker").value = state.tiebreaker;
+            document.getElementById("waiverPriority").value = state.waiverPriority;
+            document.getElementById("lineupDeadline").value = state.lineupDeadline;
+            document.getElementById("maxLineupChanges").value = state.maxLineupChanges;
+            document.getElementById("minStarters").value = state.minStarters;
+            document.getElementById("tradeDeadlineWeek").value = state.tradeDeadlineWeek;
+            document.getElementById("vetoPeriod").value = state.vetoPeriod;
+            document.getElementById("maxTradesPerWeek").value = state.maxTradesPerWeek;
+            document.getElementById("maxTradesPerSeason").value = state.maxTradesPerSeason;
+            document.getElementById("keeperCount").value = state.keeperCount;
+            document.getElementById("rookieDraftYear").value = String(state.rookieDraftYear);
+            document.getElementById("freeAgencyOpenWeek").value = state.freeAgencyOpenWeek;
+            document.getElementById("freeAgencyCloseWeek").value = state.freeAgencyCloseWeek;
+            document.getElementById("maxDynastyRoster").value = state.maxDynastyRoster;
+            document.getElementById("forfeitRule").value = state.forfeitRule;
+            document.getElementById("commissionerOverride").checked = state.commissionerOverride;
         }
 
         function renderLeagueSettings() {
+            var inp = 'style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"';
+            var inpSm = 'style="width:70px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"';
+            var lbl = 'style="display:block;font-size:13px;color:#888;margin:8px 0 4px"';
+            var sec = 'style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px"';
             var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">League Settings</div>';
+
+            // Scoring Mode
             h += '<div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:12px 16px;margin-bottom:16px">';
             h += '<label style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Scoring Mode</label>';
             h += '<div style="display:flex;gap:12px">';
-            h += '<div style="flex:1"><label>PPR</label><select id="pprSelect" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
-            h += '<option value="0">Standard (0)</option><option value="0.5">Half (0.5)</option><option value="1">PPR (1.0)</option><option value="2">Super (2.0)</option></select></div>';
-            h += '<div style="flex:1"><label>Superflex (Wild Card)</label><select id="flexSelect" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
-            h += '<option value="no">No</option><option value="yes">Yes</option></select></div>';
+            h += '<div style="flex:1"><label>PPR</label><select id="pprSelect" onchange="saveSettings()" ' + inp + '><option value="0">Standard (0)</option><option value="0.5">Half (0.5)</option><option value="1">PPR (1.0)</option><option value="2">Super (2.0)</option></select></div>';
+            h += '<div style="flex:1"><label>Superflex (Wild Card)</label><select id="flexSelect" onchange="saveSettings()" ' + inp + '><option value="no">No</option><option value="yes">Yes</option></select></div>';
             h += '</div></div>';
-            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">League</h3>';
-            h += '<label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">League Size (teams)</label>';
-            h += '<select id="leagueSize" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+
+            // League
+            h += '<h3 ' + sec + '>League</h3>';
+            h += '<label ' + lbl + '>League Size (teams)</label>';
+            h += '<select id="leagueSize" onchange="saveSettings()" ' + inp + '>';
             for (var i = 6; i <= 20; i++) h += '<option value="' + i + '">' + i + '</option>';
             h += '</select>';
-            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Dynasty</h3>';
+
+            // Draft & Format
+            h += '<h3 ' + sec + '>Draft & Format</h3>';
+            h += '<label ' + lbl + '>Draft Type</label>';
+            h += '<select id="draftType" onchange="document.getElementById(\'auctionBudgetWrap\').style.display=this.value===\'auction\'?\'block\':\'none\';saveSettings()" ' + inp + '><option value="snake">Snake (ABCD...DCBA)</option><option value="straight">Straight (ABCD...ABCD)</option><option value="auction">Auction</option></select>';
+            h += '<div id="auctionBudgetWrap" style="display:none"><label ' + lbl + '>Auction Budget ($)</label><input type="number" id="auctionBudget" min="50" max="500" step="5" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<label ' + lbl + '>Draft Order</label>';
+            h += '<select id="draftOrder" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Final Standings</option><option value="random">Random</option><option value="commissioner">Commissioner-Set</option></select>';
+
+            // Playoffs & Tiebreakers
+            h += '<h3 ' + sec + '>Playoffs & Tiebreakers</h3>';
+            h += '<label ' + lbl + '>Playoff Teams</label>';
+            h += '<select id="playoffFormat" onchange="saveSettings()" ' + inp + '><option value="2">Top 2</option><option value="4">Top 4</option><option value="6">Top 6</option><option value="8">Top 8</option></select>';
+            h += '<label ' + lbl + '>Playoff Style</label>';
+            h += '<select id="playoffStyle" onchange="saveSettings()" ' + inp + '><option value="single">Single Elimination</option><option value="double">Double Elimination</option><option value="points">Points-Based (cumulative)</option></select>';
+            h += '<label ' + lbl + '>Tiebreaker</label>';
+            h += '<select id="tiebreaker" onchange="saveSettings()" ' + inp + '><option value="head2head">Head-to-Head</option><option value="totalPts">Total Points</option><option value="fei">FEI (Fantasy Efficiency Index)</option></select>';
+
+            // Waivers & Roster Management
+            h += '<h3 ' + sec + '>Waivers & Roster Management</h3>';
+            h += '<label ' + lbl + '>Waiver Priority</label>';
+            h += '<select id="waiverPriority" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Standings</option><option value="standings">Standings Order</option><option value="random">Random</option></select>';
+            h += '<label ' + lbl + '>Lineup Deadline</label>';
+            h += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
+            h += '<label ' + lbl + '>Max Lineup Changes / Week (99 = unlimited)</label>';
+            h += '<input type="number" id="maxLineupChanges" min="0" max="99" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Min Starters Required</label>';
+            h += '<input type="number" id="minStarters" min="0" max="16" step="1" onchange="saveSettings()" ' + inp + '>';
+
+            // Trades
+            h += '<h3 ' + sec + '>Trades</h3>';
+            h += '<label ' + lbl + '>Trade Deadline (Week)</label>';
+            h += '<input type="number" id="tradeDeadlineWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Veto Period (hours)</label>';
+            h += '<input type="number" id="vetoPeriod" min="0" max="168" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Max Trades / Week</label>';
+            h += '<input type="number" id="maxTradesPerWeek" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Max Trades / Season</label>';
+            h += '<input type="number" id="maxTradesPerSeason" min="0" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
+
+            // Dynasty
+            h += '<h3 ' + sec + '>Dynasty</h3>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="dynastyMode" style="width:auto" onchange="saveSettings()"> Dynasty Mode</label>';
             h += '<div id="dynastyOpts" style="display:none">';
-            h += '<label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">League Start Year</label>';
-            h += '<select id="leagueStartYear" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            h += '<label ' + lbl + '>League Start Year</label>';
+            h += '<select id="leagueStartYear" onchange="saveSettings()" ' + inp + '>';
             for (var y = 2024; y <= 2030; y++) h += '<option value="' + y + '">' + y + '</option>';
             h += '</select>';
-            h += '<label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Draft Year</label>';
-            h += '<select id="draftYear" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box">';
+            h += '<label ' + lbl + '>Draft Year</label>';
+            h += '<select id="draftYear" onchange="saveSettings()" ' + inp + '>';
             for (var y2 = 2024; y2 <= 2030; y2++) h += '<option value="' + y2 + '">' + y2 + '</option>';
             h += '</select>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById(\'salaryCapWrap\').style.display=this.checked?\'block\':\'none\';if(this.checked&&document.getElementById(\'salaryCap\').value===\'\')document.getElementById(\'salaryCap\').value=\'200\';saveSettings()"> Use Salary Cap</label>';
-            h += '<div id="salaryCapWrap" style="display:none"><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Salary Cap ($)</label>';
-            h += '<input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div id="salaryCapWrap" style="display:none"><label ' + lbl + '>Salary Cap ($)</label><input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<label ' + lbl + '>Keeper Count</label>';
+            h += '<input type="number" id="keeperCount" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Rookie Draft Year</label>';
+            h += '<select id="rookieDraftYear" onchange="saveSettings()" ' + inp + '>';
+            for (var y3 = 2024; y3 <= 2030; y3++) h += '<option value="' + y3 + '">' + y3 + '</option>';
+            h += '</select>';
+            h += '<label ' + lbl + '>Free Agency Opens (Week)</label>';
+            h += '<input type="number" id="freeAgencyOpenWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Free Agency Closes (Week)</label>';
+            h += '<input type="number" id="freeAgencyCloseWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<label ' + lbl + '>Max Dynasty Roster</label>';
+            h += '<input type="number" id="maxDynastyRoster" min="10" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
             h += '</div>';
-            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Lineup</h3>';
+
+            // Lineup
+            h += '<h3 ' + sec + '>Lineup</h3>';
             h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">QB</label><input type="number" id="lineupQB" min="1" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">RB</label><input type="number" id="lineupRB" min="0" max="4" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">WR</label><input type="number" id="lineupWR" min="0" max="4" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">TE</label><input type="number" id="lineupTE" min="0" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Flex</label><input type="number" id="lineupFlex" min="0" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div id="wildcardWrap" style="display:none"><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Wild Card</label><input type="number" id="lineupWildcard" min="1" max="3" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">D/ST</label><input type="number" id="lineupDst" min="0" max="2" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">K</label><input type="number" id="lineupK" min="0" max="2" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
-            h += '<div><label style="display:block;font-size:13px;color:#888;margin:8px 0 4px">IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"></div>';
+            h += '<div><label ' + lbl + '>QB</label><input type="number" id="lineupQB" min="1" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>RB</label><input type="number" id="lineupRB" min="0" max="4" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>WR</label><input type="number" id="lineupWR" min="0" max="4" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>TE</label><input type="number" id="lineupTE" min="0" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>Flex</label><input type="number" id="lineupFlex" min="0" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div id="wildcardWrap" style="display:none"><label ' + lbl + '>Wild Card</label><input type="number" id="lineupWildcard" min="1" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>D/ST</label><input type="number" id="lineupDst" min="0" max="2" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>K</label><input type="number" id="lineupK" min="0" max="2" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div><label ' + lbl + '>IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" ' + inp + '></div>';
             h += '</div>';
-            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Display Options</h3>';
+
+            // Display Options
+            h += '<h3 ' + sec + '>Display Options</h3>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="rookieFlag" style="width:auto" onchange="saveSettings()"> Show Rookie Flag</label>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="multiTrend" style="width:auto" onchange="saveSettings()"> Multi-Season Trend (3-yr)</label>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="sellSignal" style="width:auto" onchange="saveSettings()"> Sell Signal</label>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="legendVisible" style="width:auto" onchange="saveSettings()"> Show Column Legend</label>';
-            h += '<h3 style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Scoring</h3>';
+
+            // Scoring
+            h += '<h3 ' + sec + '>Scoring</h3>';
             var scoreFields = [
                 ["Passing", ["scPassYd", "Pass Yd (pts/100)", "0.01"], ["scPassTd", "Pass TD", "0.5"], ["scInt", "INT (penalty)", "0.5"]],
                 ["Rushing", ["scRushYd", "Rush Yd (pts/100)", "0.01"], ["scRushTd", "Rush TD", "0.5"]],
                 ["Receiving", ["scRecvYd", "Recv Yd (pts/100)", "0.01"], ["scRecvTd", "Recv TD", "0.5"], ["scTwoPt", "2PT Conv", "0.5"], ["scFumble", "Fumble Lost", "0.5"], ["scSafety", "Safety", "0.5"]],
-                ["Kicking", ["scXp", "XP Made", "0.5"], ["scFg", "FG (1\u201339)", "0.5"], ["scFg40", "FG (40\u201349)", "0.5"], ["scFg50", "FG (50+)", "0.5"]],
-                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO", "0.5"], ["scDef0", "D/ST 0\u20136 pts", "0.5"], ["scDef7", "D/ST 7\u201313 pts", "0.5"], ["scDef14", "D/ST 14\u201320 pts", "0.5"], ["scDef21", "D/ST 21\u201327 pts", "0.5"]]
+                ["Defensive Returns", ["scPick6", "Pick-6 (TD on INT)", "0.5"], ["scFumRecTD", "Fumble Recovery TD", "0.5"], ["scKickRetTD", "Kick Return TD", "0.5"], ["scPuntRetTD", "Punt Return TD", "0.5"], ["scBlockedKick", "Blocked Kick (def)", "0.5"], ["scBlockedPunt", "Blocked Punt (def)", "0.5"]],
+                ["Kicking", ["scXp", "XP Made", "0.5"], ["scXpMissed", "XP Missed (penalty)", "0.5"], ["scFg", "FG (1\u201339)", "0.5"], ["scFg40", "FG (40\u201349)", "0.5"], ["scFg50", "FG (50+)", "0.5"], ["scFgMissed", "FG Missed (1\u201339)", "0.5"], ["scFgMissed40", "FG Missed (40\u201349)", "0.5"], ["scFgMissed50", "FG Missed (50+)", "0.5"]],
+                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO", "0.5"], ["scDef0", "D/ST 0\u20136 pts", "0.5"], ["scDef7", "D/ST 7\u201313 pts", "0.5"], ["scDef14", "D/ST 14\u201320 pts", "0.5"], ["scDef21", "D/ST 21\u201327 pts", "0.5"], ["scDef28", "D/ST 28+ pts", "0.5"]],
+                ["Caps", ["scMaxPts", "Max Pts/Player/Wk (0=none)", "1"]]
             ];
             scoreFields.forEach(function(group) {
                 h += '<div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">' + group[0] + '</div>';
                 for (var i = 1; i < group.length; i++) {
-                    h += '<div class="scoreRow"><label>' + group[i][1] + '</label><input type="number" step="' + group[i][2] + '" id="' + group[i][0] + '" onchange="saveSettings()"></div>';
+                    h += '<div class="scoreRow"><label>' + group[i][1] + '</label><input type="number" step="' + group[i][2] + '" id="' + group[i][0] + '" onchange="saveSettings()" ' + inpSm + '></div>';
                 }
             });
+
+            // Misc / Forfeit
+            h += '<h3 ' + sec + '>Forfeit & Misc</h3>';
+            h += '<label ' + lbl + '>Forfeit Rule (no lineup set)</label>';
+            h += '<select id="forfeitRule" onchange="saveSettings()" ' + inp + '><option value="zero">0 Points (no lineup)</option><option value="autoStart">Auto-Start Best Lineup</option><option value="loss">Count as Loss</option></select>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="commissionerOverride" style="width:auto" onchange="saveSettings()"> Commissioner Override Enabled</label>';
+
+            // Buttons
             h += '<div style="display:flex;gap:8px;margin-top:16px">';
-            h += '<button class="btn" style="flex:1;text-align:center" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset</button>';
+            h += '<button class="btn" style="flex:1;text-align:center" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset Scoring</button>';
             h += '<button class="btn" style="flex:1;text-align:center" onclick="showPlayersView()">\u2713 Done</button>';
             h += '</div>';
+
             document.getElementById("tableWrap").innerHTML = h;
             populateLeagueSettingsForm();
         }
@@ -3818,10 +3960,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function saveSettings() {
-            var onlyDisplay = state.ppr === parseFloat(document.getElementById("pprSelect").value) && state.superflex === document.getElementById("flexSelect").value && state.dynasty === document.getElementById("dynastyMode").checked && state.salaryEnabled === document.getElementById("salaryEnabled").checked && state.salaryCap === (parseFloat(document.getElementById("salaryCap").value) || 200) && state.leagueSize === parseInt(document.getElementById("leagueSize").value) && state.superflexCount === (parseInt(document.getElementById("lineupWildcard").value) || 1) && state.rookieFlag === document.getElementById("rookieFlag").checked && state.multiTrend === document.getElementById("multiTrend").checked && state.sellSignal === document.getElementById("sellSignal").checked && state.legendVisible === document.getElementById("legendVisible").checked && state.lineupQB === parseInt(document.getElementById("lineupQB").value) && state.lineupRB === parseInt(document.getElementById("lineupRB").value) && state.lineupWR === parseInt(document.getElementById("lineupWR").value) && state.lineupTE === parseInt(document.getElementById("lineupTE").value) && state.lineupFlex === parseInt(document.getElementById("lineupFlex").value) && state.lineupDst === parseInt(document.getElementById("lineupDst").value) && state.lineupK === parseInt(document.getElementById("lineupK").value) && state.rosterSize === parseInt(document.getElementById("rosterSize").value) && state.irSize === parseInt(document.getElementById("irSize").value);
+            var onlyDisplay = state.ppr === parseFloat(document.getElementById("pprSelect").value) && state.superflex === document.getElementById("flexSelect").value && state.dynasty === document.getElementById("dynastyMode").checked && state.salaryEnabled === document.getElementById("salaryEnabled").checked && state.salaryCap === (parseFloat(document.getElementById("salaryCap").value) || 200) && state.leagueSize === parseInt(document.getElementById("leagueSize").value) && state.superflexCount === (parseInt(document.getElementById("lineupWildcard").value) || 1) && state.rookieFlag === document.getElementById("rookieFlag").checked && state.multiTrend === document.getElementById("multiTrend").checked && state.sellSignal === document.getElementById("sellSignal").checked && state.legendVisible === document.getElementById("legendVisible").checked && state.lineupQB === parseInt(document.getElementById("lineupQB").value) && state.lineupRB === parseInt(document.getElementById("lineupRB").value) && state.lineupWR === parseInt(document.getElementById("lineupWR").value) && state.lineupTE === parseInt(document.getElementById("lineupTE").value) && state.lineupFlex === parseInt(document.getElementById("lineupFlex").value) && state.lineupDst === parseInt(document.getElementById("lineupDst").value) && state.lineupK === parseInt(document.getElementById("lineupK").value) && state.rosterSize === parseInt(document.getElementById("rosterSize").value) && state.irSize === parseInt(document.getElementById("irSize").value) && state.draftType === document.getElementById("draftType").value && state.auctionBudget === parseInt(document.getElementById("auctionBudget").value) && state.draftOrder === document.getElementById("draftOrder").value && state.playoffFormat === parseInt(document.getElementById("playoffFormat").value) && state.playoffStyle === document.getElementById("playoffStyle").value && state.tiebreaker === document.getElementById("tiebreaker").value && state.waiverPriority === document.getElementById("waiverPriority").value && state.lineupDeadline === document.getElementById("lineupDeadline").value && state.maxLineupChanges === parseInt(document.getElementById("maxLineupChanges").value) && state.minStarters === parseInt(document.getElementById("minStarters").value) && state.tradeDeadlineWeek === parseInt(document.getElementById("tradeDeadlineWeek").value) && state.vetoPeriod === parseInt(document.getElementById("vetoPeriod").value) && state.maxTradesPerWeek === parseInt(document.getElementById("maxTradesPerWeek").value) && state.maxTradesPerSeason === parseInt(document.getElementById("maxTradesPerSeason").value) && state.keeperCount === parseInt(document.getElementById("keeperCount").value) && state.rookieDraftYear === parseInt(document.getElementById("rookieDraftYear").value) && state.freeAgencyOpenWeek === parseInt(document.getElementById("freeAgencyOpenWeek").value) && state.freeAgencyCloseWeek === parseInt(document.getElementById("freeAgencyCloseWeek").value) && state.maxDynastyRoster === parseInt(document.getElementById("maxDynastyRoster").value) && state.forfeitRule === document.getElementById("forfeitRule").value && state.commissionerOverride === document.getElementById("commissionerOverride").checked;
             state.ppr = parseFloat(document.getElementById("pprSelect").value);
             state.superflex = document.getElementById("flexSelect").value;
-document.getElementById("wildcardWrap").style.display = state.superflex === "yes" ? "block" : "none";
+            document.getElementById("wildcardWrap").style.display = state.superflex === "yes" ? "block" : "none";
             state.score = {
                 passYd: parseFloat(document.getElementById("scPassYd").value) || DEFAULT_SCORE.passYd,
                 passTd: parseFloat(document.getElementById("scPassTd").value) || DEFAULT_SCORE.passTd,
@@ -3834,19 +3976,31 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 fumble: parseFloat(document.getElementById("scFumble").value) || DEFAULT_SCORE.fumble,
                 safety: parseFloat(document.getElementById("scSafety").value) || DEFAULT_SCORE.safety,
                 xp: parseFloat(document.getElementById("scXp").value) || DEFAULT_SCORE.xp,
+                xpMissed: parseFloat(document.getElementById("scXpMissed").value) || DEFAULT_SCORE.xpMissed,
                 fg: parseFloat(document.getElementById("scFg").value) || DEFAULT_SCORE.fg,
                 fg40: parseFloat(document.getElementById("scFg40").value) || DEFAULT_SCORE.fg40,
                 fg50: parseFloat(document.getElementById("scFg50").value) || DEFAULT_SCORE.fg50,
+                fgMissed: parseFloat(document.getElementById("scFgMissed").value) || DEFAULT_SCORE.fgMissed,
+                fgMissed40: parseFloat(document.getElementById("scFgMissed40").value) || DEFAULT_SCORE.fgMissed40,
+                fgMissed50: parseFloat(document.getElementById("scFgMissed50").value) || DEFAULT_SCORE.fgMissed50,
+                pick6: parseFloat(document.getElementById("scPick6").value) || DEFAULT_SCORE.pick6,
+                fumRecTD: parseFloat(document.getElementById("scFumRecTD").value) || DEFAULT_SCORE.fumRecTD,
+                kickRetTD: parseFloat(document.getElementById("scKickRetTD").value) || DEFAULT_SCORE.kickRetTD,
+                puntRetTD: parseFloat(document.getElementById("scPuntRetTD").value) || DEFAULT_SCORE.puntRetTD,
+                blockedKick: parseFloat(document.getElementById("scBlockedKick").value) || DEFAULT_SCORE.blockedKick,
+                blockedPunt: parseFloat(document.getElementById("scBlockedPunt").value) || DEFAULT_SCORE.blockedPunt,
                 defTd: parseFloat(document.getElementById("scDefTd").value) || DEFAULT_SCORE.defTd,
                 defTo: parseFloat(document.getElementById("scDefTo").value) || DEFAULT_SCORE.defTo,
                 def0: parseFloat(document.getElementById("scDef0").value) || DEFAULT_SCORE.def0,
                 def7: parseFloat(document.getElementById("scDef7").value) || DEFAULT_SCORE.def7,
                 def14: parseFloat(document.getElementById("scDef14").value) || DEFAULT_SCORE.def14,
-                def21: parseFloat(document.getElementById("scDef21").value) || DEFAULT_SCORE.def21
+                def21: parseFloat(document.getElementById("scDef21").value) || DEFAULT_SCORE.def21,
+                def28: parseFloat(document.getElementById("scDef28").value) || DEFAULT_SCORE.def28,
+                maxPtsPerWeek: parseFloat(document.getElementById("scMaxPts").value) || 0
             };
             state.rookieFlag = document.getElementById("rookieFlag").checked;
             state.dynasty = document.getElementById("dynastyMode").checked;
-state.salaryEnabled = document.getElementById("salaryEnabled").checked;
+            state.salaryEnabled = document.getElementById("salaryEnabled").checked;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
             state.leagueStartYear = parseInt(document.getElementById("leagueStartYear").value) || 2024;
             state.salaryCap = parseFloat(document.getElementById("salaryCap").value) || 200;
@@ -3865,12 +4019,33 @@ state.salaryEnabled = document.getElementById("salaryEnabled").checked;
             state.lineupK = parseInt(document.getElementById("lineupK").value) || 1;
             state.rosterSize = parseInt(document.getElementById("rosterSize").value) || 16;
             state.irSize = parseInt(document.getElementById("irSize").value) || 1;
+            state.draftType = document.getElementById("draftType").value;
+            state.auctionBudget = parseInt(document.getElementById("auctionBudget").value) || 100;
+            state.draftOrder = document.getElementById("draftOrder").value;
+            state.playoffFormat = parseInt(document.getElementById("playoffFormat").value) || 4;
+            state.playoffStyle = document.getElementById("playoffStyle").value;
+            state.tiebreaker = document.getElementById("tiebreaker").value;
+            state.waiverPriority = document.getElementById("waiverPriority").value;
+            state.lineupDeadline = document.getElementById("lineupDeadline").value;
+            state.maxLineupChanges = parseInt(document.getElementById("maxLineupChanges").value) || 99;
+            state.minStarters = parseInt(document.getElementById("minStarters").value) || 0;
+            state.tradeDeadlineWeek = parseInt(document.getElementById("tradeDeadlineWeek").value) || 14;
+            state.vetoPeriod = parseInt(document.getElementById("vetoPeriod").value) || 24;
+            state.maxTradesPerWeek = parseInt(document.getElementById("maxTradesPerWeek").value) || 2;
+            state.maxTradesPerSeason = parseInt(document.getElementById("maxTradesPerSeason").value) || 10;
+            state.keeperCount = parseInt(document.getElementById("keeperCount").value) || 2;
+            state.rookieDraftYear = parseInt(document.getElementById("rookieDraftYear").value) || 2027;
+            state.freeAgencyOpenWeek = parseInt(document.getElementById("freeAgencyOpenWeek").value) || 1;
+            state.freeAgencyCloseWeek = parseInt(document.getElementById("freeAgencyCloseWeek").value) || 4;
+            state.maxDynastyRoster = parseInt(document.getElementById("maxDynastyRoster").value) || 30;
+            state.forfeitRule = document.getElementById("forfeitRule").value;
+            state.commissionerOverride = document.getElementById("commissionerOverride").checked;
             localStorage.setItem("ffPPR", state.ppr);
             localStorage.setItem("ffFlex", state.superflex);
             localStorage.setItem("ffScore", JSON.stringify(state.score));
             localStorage.setItem("ffRookieFlag", state.rookieFlag ? "1" : "0");
             localStorage.setItem("ffDynasty", state.dynasty ? "1" : "0");
-localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
+            localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
             localStorage.setItem("ffLeagueStartYear", String(state.leagueStartYear));
             localStorage.setItem("ffSalaryCap", String(state.salaryCap));
             localStorage.setItem("ffMultiTrend", state.multiTrend ? "1" : "0");
@@ -3889,6 +4064,27 @@ localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
             localStorage.setItem("ffLineupK", String(state.lineupK));
             localStorage.setItem("ffRosterSize", String(state.rosterSize));
             localStorage.setItem("ffIrSize", String(state.irSize));
+            localStorage.setItem("ffDraftType", state.draftType);
+            localStorage.setItem("ffAuctionBudget", String(state.auctionBudget));
+            localStorage.setItem("ffDraftOrder", state.draftOrder);
+            localStorage.setItem("ffPlayoffFormat", String(state.playoffFormat));
+            localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
+            localStorage.setItem("ffTiebreaker", state.tiebreaker);
+            localStorage.setItem("ffWaiverPriority", state.waiverPriority);
+            localStorage.setItem("ffLineupDeadline", state.lineupDeadline);
+            localStorage.setItem("ffMaxLineupChanges", String(state.maxLineupChanges));
+            localStorage.setItem("ffMinStarters", String(state.minStarters));
+            localStorage.setItem("ffTradeDeadlineWeek", String(state.tradeDeadlineWeek));
+            localStorage.setItem("ffVetoPeriod", String(state.vetoPeriod));
+            localStorage.setItem("ffMaxTradesPerWeek", String(state.maxTradesPerWeek));
+            localStorage.setItem("ffMaxTradesPerSeason", String(state.maxTradesPerSeason));
+            localStorage.setItem("ffKeeperCount", String(state.keeperCount));
+            localStorage.setItem("ffRookieDraftYear", String(state.rookieDraftYear));
+            localStorage.setItem("ffFAOpenWeek", String(state.freeAgencyOpenWeek));
+            localStorage.setItem("ffFACloseWeek", String(state.freeAgencyCloseWeek));
+            localStorage.setItem("ffMaxDynastyRoster", String(state.maxDynastyRoster));
+            localStorage.setItem("ffForfeitRule", state.forfeitRule);
+            localStorage.setItem("ffCommOverride", state.commissionerOverride ? "1" : "0");
             if (!onlyDisplay) {
                 loadAll();
                 if (document.getElementById("leagueSettingsBtn").classList.contains("active")) renderLeagueSettings();
