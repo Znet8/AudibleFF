@@ -4414,14 +4414,17 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var pos = getPlayerPos(name);
             var rs = state.rosterSlots;
             var dests = [];
-            var starterKeys = ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k"];
+            var starterKeys = ["qb", "rb", "wr", "te", "flex"];
+            if (state.superflex === "yes") starterKeys.push("flex2");
+            starterKeys.push("dst", "k");
             starterKeys.forEach(function(k) {
                 var count = k === "qb" ? state.lineupQB : k === "rb" ? state.lineupRB : k === "wr" ? state.lineupWR : k === "te" ? state.lineupTE : k === "flex" ? state.lineupFlex : k === "flex2" ? state.superflexCount : k === "dst" ? state.lineupDst : state.lineupK;
                 for (var i = 0; i < count; i++) {
                     var occupant = rs[k][i];
                     if (occupant === name) continue;
                     if (getSlotPos(k).indexOf(pos) >= 0) {
-                        dests.push({ slot: k, idx: i, label: k.toUpperCase() + " " + (i + 1) });
+                        var lbl = k === "flex2" ? "Wild Card" : k.toUpperCase();
+                        dests.push({ slot: k, idx: i, label: lbl + " " + (i + 1) });
                     }
                 }
             });
@@ -4437,7 +4440,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var name = rs[slot] ? rs[slot][idx] : "";
             if (!name) return;
             var dests = getRosterDestinations(name);
-            var posLabel = slot.toUpperCase() + " " + (idx + 1);
+            var posLabel = (slot === "flex2" ? "Wild Card" : slot.toUpperCase()) + " " + (idx + 1);
             var h = '<button class="closeBtn" onclick="hideModals()">×</button>';
             h += '<h2 style="font-size:16px;margin-bottom:4px">' + name + '</h2>';
             h += '<div style="color:#888;font-size:12px;margin-bottom:12px">' + displayPos(getPlayerPos(name)) + ' · Currently in ' + posLabel + '</div>';
