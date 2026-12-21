@@ -4123,16 +4123,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("scDef21").value = s.def21;
             document.getElementById("scDef28").value = s.def28;
             document.getElementById("scMaxPts").value = s.maxPtsPerWeek;
-            document.getElementById("rookieFlag").checked = state.rookieFlag;
             document.getElementById("dynastyMode").checked = state.dynasty;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
             document.getElementById("salaryEnabled").checked = state.salaryEnabled;
             document.getElementById("salaryCapWrap").style.display = state.salaryEnabled ? "block" : "none";
             document.getElementById("leagueStartYear").value = String(state.leagueStartYear);
             document.getElementById("salaryCap").value = state.salaryCap;
-            document.getElementById("multiTrend").checked = state.multiTrend;
-            document.getElementById("sellSignal").checked = state.sellSignal;
-            document.getElementById("legendVisible").checked = state.legendVisible;
             document.getElementById("draftYear").value = String(state.draftYear);
             document.getElementById("leagueSize").value = String(state.leagueSize);
             document.getElementById("lineupQB").value = state.lineupQB;
@@ -4278,12 +4274,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div><label ' + lbl + '>IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" ' + inp + '></div>';
             h += '</div>';
 
-            // Display Options
-            h += '<h3 ' + sec + '>Display Options</h3>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="rookieFlag" style="width:auto" onchange="saveSettings()"> Show Rookie Flag</label>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="multiTrend" style="width:auto" onchange="saveSettings()"> Multi-Season Trend (3-yr)</label>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="sellSignal" style="width:auto" onchange="saveSettings()"> Sell Signal</label>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="legendVisible" style="width:auto" onchange="saveSettings()"> Show Column Legend</label>';
 
             // Scoring
             h += '<h3 ' + sec + '>Scoring</h3>';
@@ -4641,8 +4631,29 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function showOtherSettings() {
-            // TODO: wire up to the "other settings" modal
-            alert("Settings coming soon");
+            document.getElementById("burgerPanel").classList.remove("show");
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:16px;margin-bottom:12px">Settings</h2>';
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Display Options</div>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb"><input type="checkbox" id="setRookieFlag" style="width:auto" onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setMultiTrend" style="width:auto" onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> Multi-Season Trend (3-yr)</label>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setSellSignal" style="width:auto" onchange="saveDisplaySetting(\'sellSignal\',this.checked)"> Sell Signal</label>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setLegendVisible" style="width:auto" onchange="saveDisplaySetting(\'legendVisible\',this.checked)"> Show Column Legend</label>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+            document.getElementById("setRookieFlag").checked = state.rookieFlag;
+            document.getElementById("setMultiTrend").checked = state.multiTrend;
+            document.getElementById("setSellSignal").checked = state.sellSignal;
+            document.getElementById("setLegendVisible").checked = state.legendVisible;
+        }
+
+        function saveDisplaySetting(key, val) {
+            state[key] = val;
+            if (key === "rookieFlag") localStorage.setItem("ffRookieFlag", val ? "1" : "0");
+            else if (key === "multiTrend") localStorage.setItem("ffMultiTrend", val ? "1" : "0");
+            else if (key === "sellSignal") localStorage.setItem("ffSellSignal", val ? "1" : "0");
+            else if (key === "legendVisible") { localStorage.setItem("ffLegendVisible", val ? "1" : "0"); applyLegendVisibility(); }
+            renderTable();
         }
 
         function showSettings() {
@@ -4669,16 +4680,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("scDef7").value = s.def7;
             document.getElementById("scDef14").value = s.def14;
             document.getElementById("scDef21").value = s.def21;
-            document.getElementById("rookieFlag").checked = state.rookieFlag;
             document.getElementById("dynastyMode").checked = state.dynasty;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
 document.getElementById("salaryEnabled").checked = state.salaryEnabled;
 document.getElementById("salaryCapWrap").style.display = state.salaryEnabled ? "block" : "none";
             document.getElementById("leagueStartYear").value = String(state.leagueStartYear);
             document.getElementById("salaryCap").value = state.salaryCap;
-            document.getElementById("multiTrend").checked = state.multiTrend;
-            document.getElementById("sellSignal").checked = state.sellSignal;
-            document.getElementById("legendVisible").checked = state.legendVisible;
             document.getElementById("draftYear").value = String(state.draftYear);
             document.getElementById("leagueSize").value = String(state.leagueSize);
             document.getElementById("lineupQB").value = state.lineupQB;
@@ -4735,15 +4742,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 defYds: parseFloat(document.getElementById("scDefYds").value) || DEFAULT_SCORE.defYds,
                 maxPtsPerWeek: parseFloat(document.getElementById("scMaxPts").value) || 0
             };
-            state.rookieFlag = document.getElementById("rookieFlag").checked;
+            state.rookieFlag = document.getElementById("setRookieFlag") ? document.getElementById("setRookieFlag").checked : state.rookieFlag;
             state.dynasty = document.getElementById("dynastyMode").checked;
             state.salaryEnabled = document.getElementById("salaryEnabled").checked;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
             state.leagueStartYear = parseInt(document.getElementById("leagueStartYear").value) || 2024;
             state.salaryCap = parseFloat(document.getElementById("salaryCap").value) || 200;
-            state.multiTrend = document.getElementById("multiTrend").checked;
-            state.sellSignal = document.getElementById("sellSignal").checked;
-            state.legendVisible = document.getElementById("legendVisible").checked;
+            state.multiTrend = document.getElementById("setMultiTrend") ? document.getElementById("setMultiTrend").checked : state.multiTrend;
+            state.sellSignal = document.getElementById("setSellSignal") ? document.getElementById("setSellSignal").checked : state.sellSignal;
+            state.legendVisible = document.getElementById("setLegendVisible") ? document.getElementById("setLegendVisible").checked : state.legendVisible;
             state.draftYear = parseInt(document.getElementById("draftYear").value) || getSeason();
             state.leagueSize = parseInt(document.getElementById("leagueSize").value) || 12;
             state.lineupQB = parseInt(document.getElementById("lineupQB").value) || 1;
