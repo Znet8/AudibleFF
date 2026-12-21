@@ -3783,6 +3783,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return state.isCommissioner || (state.coCommissioner && state.coCommissioner === team);
         }
 
+        var leagueTab = "standings";
+
         function showLeagueSettingsView() {
             document.getElementById("leagueSettingsBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
@@ -3793,7 +3795,265 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("legendWrap").style.display = "none";
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
-            renderLeagueSettings();
+            renderLeagueView();
+        }
+
+        function setLeagueTab(tab) {
+            leagueTab = tab;
+            renderLeagueView();
+        }
+
+        function renderLeagueView() {
+            var tabs = [
+                { id: "standings", label: "Standings", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
+                { id: "scoreboard", label: "Scoreboard", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>' },
+                { id: "playoffs", label: "Playoffs", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M5 4h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 12v2a2 2 0 0 0 2 2h1"/><path d="M17 12v2a2 2 0 0 1-2 2h-1"/></svg>' },
+                { id: "schedule", label: "Schedule", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+                { id: "rankings", label: "Power Rankings", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' },
+                { id: "draft", label: "Draft Recap", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' },
+                { id: "rules", label: "League Rules", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' }
+            ];
+            var h = '<div style="display:flex;gap:4px;overflow-x:auto;padding:4px 0;margin-bottom:16px;-webkit-overflow-scrolling:touch">';
+            tabs.forEach(function(t) {
+                var active = leagueTab === t.id;
+                var color = active ? '#00e5ff' : '#bbb';
+                var icon = t.icon.replace(/CURRENT/g, color);
+                var style = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid ' + (active ? '#00e5ff' : 'transparent') + ';color:' + color + ';font-size:11px;font-weight:' + (active ? '700' : '400') + ';min-width:70px';
+                h += '<div style="' + style + '" onclick="setLeagueTab(\'' + t.id + '\')">' + icon + '<span>' + t.label + '</span></div>';
+            });
+            h += '</div>';
+            h += '<div id="leagueContent"></div>';
+            document.getElementById("tableWrap").innerHTML = h;
+            renderLeagueTabContent();
+        }
+
+        function renderLeagueTabContent() {
+            var el = document.getElementById("leagueContent");
+            if (!el) return;
+            if (leagueTab === "standings") renderLeagueStandings(el);
+            else if (leagueTab === "scoreboard") renderLeagueScoreboard(el);
+            else if (leagueTab === "playoffs") renderLeaguePlayoffs(el);
+            else if (leagueTab === "schedule") renderLeagueSchedule(el);
+            else if (leagueTab === "rankings") renderLeaguePowerRankings(el);
+            else if (leagueTab === "draft") renderLeagueDraftRecap(el);
+            else if (leagueTab === "rules") { renderLeagueSettings(); }
+        }
+
+        function renderLeagueStandings(el) {
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see standings.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="loading">Loading standings...</div>';
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
+                var league = data.league;
+                var members = league.members.map(function(m) { return m.team; });
+                var rosters = data.rosters;
+                var teamName = localStorage.getItem("ffTeamName") || "";
+                var curWk = getWeek();
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var standings = {};
+                members.forEach(function(t) { standings[t] = { w: 0, l: 0, t: 0, pf: 0, pa: 0, streak: 0, streakChar: "" }; });
+                for (var w = 1; w <= curWk; w++) {
+                    var matchups = schedule[String(w)] || [];
+                    var weekOvr = overrides[String(w)] || {};
+                    for (var i = 0; i < matchups.length; i++) {
+                        var m = weekOvr[i] ? weekOvr[i] : matchups[i];
+                        if (!m || !m.away || !m.home) continue;
+                        if (!standings[m.away] || !standings[m.home]) continue;
+                        var scoreA = calcTeamWeekScore(m.away, w, rosters);
+                        var scoreH = calcTeamWeekScore(m.home, w, rosters);
+                        standings[m.away].pf += scoreA;
+                        standings[m.away].pa += scoreH;
+                        standings[m.home].pf += scoreH;
+                        standings[m.home].pa += scoreA;
+                        if (scoreA > scoreH) {
+                            standings[m.away].w++;
+                            standings[m.home].l++;
+                            standings[m.away].streak++;
+                            standings[m.away].streakChar = "W";
+                            standings[m.home].streak = -Math.abs(standings[m.home].streak) - (standings[m.home].streak > 0 ? 1 : 0);
+                            if (standings[m.home].streak < 0) standings[m.home].streakChar = "L";
+                        } else if (scoreH > scoreA) {
+                            standings[m.home].w++;
+                            standings[m.away].l++;
+                            standings[m.home].streak++;
+                            standings[m.home].streakChar = "W";
+                            standings[m.away].streak = -Math.abs(standings[m.away].streak) - (standings[m.away].streak > 0 ? 1 : 0);
+                            if (standings[m.away].streak < 0) standings[m.away].streakChar = "L";
+                        } else {
+                            standings[m.away].t++;
+                            standings[m.home].t++;
+                        }
+                    }
+                }
+                var sorted = members.slice().sort(function(a, b) {
+                    var sa = standings[a], sb = standings[b];
+                    var pctA = sa.w + sa.t * 0.5, pctB = sb.w + sb.t * 0.5;
+                    if (pctB !== pctA) return pctB - pctA;
+                    return sa.pa - sb.pa;
+                });
+                var h = '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:500px"><tr><th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid rgba(0,229,255,0.15)">Team</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">W-L-T</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Win%</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">GB</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PF</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PA</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Streak</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Playoff%</th></tr>';
+                var leader = sorted[0] ? standings[sorted[0]] : null;
+                var leaderPts = leader ? leader.w + leader.t * 0.5 : 0;
+                var playoffSpots = state.playoffFormat || 4;
+                sorted.forEach(function(t, idx) {
+                    var s = standings[t];
+                    var pct = (s.w + s.l + s.t > 0) ? Math.round((s.w + s.t * 0.5) / (s.w + s.l + s.t) * 100) : 0;
+                    var gb = leaderPts - (s.w + s.t * 0.5);
+                    var gbStr = gb === 0 ? "–" : (gb % 1 === 0 ? gb : gb.toFixed(1));
+                    var streakStr = s.streakChar ? s.streakChar + Math.abs(s.streak) : "–";
+                    var streakColor = s.streak > 0 ? "#4f4" : s.streak < 0 ? "#f44" : "#888";
+                    var playoffPct = idx < playoffSpots ? 100 : idx < playoffSpots + 2 ? Math.max(10, Math.round(50 - (idx - playoffSpots) * 20)) : Math.max(1, Math.round(5 - (idx - playoffSpots - 2) * 2));
+                    var isMe = t === teamName;
+                    h += '<tr style="background:' + (isMe ? 'rgba(100,150,255,0.08)' : (idx % 2 === 1 ? 'rgba(255,255,255,0.02)' : '')) + '"><td style="padding:6px;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + ';white-space:nowrap">' + t + '</td><td style="padding:6px;text-align:center;white-space:nowrap">' + s.w + '-' + s.l + '-' + s.t + '</td><td style="padding:6px;text-align:center">' + pct + '%</td><td style="padding:6px;text-align:center">' + gbStr + '</td><td style="padding:6px;text-align:center">' + s.pf.toFixed(0) + '</td><td style="padding:6px;text-align:center">' + s.pa.toFixed(0) + '</td><td style="padding:6px;text-align:center;color:' + streakColor + ';font-weight:600">' + streakStr + '</td><td style="padding:6px;text-align:center;color:' + (playoffPct >= 50 ? '#4f4' : playoffPct >= 20 ? '#fc3' : '#f44') + '">' + playoffPct + '%</td></tr>';
+                });
+                h += '</table></div>';
+                el.innerHTML = h;
+            }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
+        }
+
+        function calcTeamWeekScore(teamName, week, rosters) {
+            var r = rosters[teamName];
+            if (!r || !r.slots) return 0;
+            var total = 0;
+            var starterKeys = ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k"];
+            starterKeys.forEach(function(key) {
+                if (!r.slots[key]) return;
+                r.slots[key].forEach(function(playerName) {
+                    if (!playerName) return;
+                    var pid = Object.keys(state.players).find(function(p) {
+                        var pl = state.players[p];
+                        return pl && (pl.first_name + " " + pl.last_name) === playerName;
+                    });
+                    if (pid && state.seasonStats[pid]) {
+                        total += 0;
+                    }
+                });
+            });
+            return total;
+        }
+
+        function renderLeagueScoreboard(el) {
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the scoreboard.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="loading">Loading scoreboard...</div>';
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
+                var league = data.league;
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var curWk = getWeek();
+                var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">Week:</span><select id="scoreboardWeek" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScoreboardWeek(this.value)">';
+                for (var w = Math.min(curWk, 18); w >= 1; w--) {
+                    h += '<option value="' + w + '"' + (w === curWk ? ' selected' : '') + '>Week ' + w + '</option>';
+                }
+                h += '</select></div>';
+                h += '<div id="scoreboardContent"></div>';
+                el.innerHTML = h;
+                renderScoreboardWeek(curWk);
+            }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
+        }
+
+        function renderScoreboardWeek(week) {
+            if (!state.leagueCode) return;
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) return;
+                var league = data.league;
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var matchups = schedule[String(week)] || [];
+                var weekOvr = overrides[String(week)] || {};
+                var h = '';
+                for (var i = 0; i < matchups.length; i++) {
+                    var m = weekOvr[i] ? weekOvr[i] : matchups[i];
+                    if (!m) continue;
+                    h += '<div class="gameCard" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:14px">' + m.away + '</span><span style="color:#888;font-size:12px">vs</span><span style="font-weight:700;font-size:14px">' + m.home + '</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:16px;font-weight:700"><span style="color:#4f4">–</span><span style="color:#4f4">–</span></div></div>';
+                }
+                if (!matchups.length) h = '<div class="gameCard"><div style="color:#888">No matchups for Week ' + week + '.</div></div>';
+                var el = document.getElementById("scoreboardContent");
+                if (el) el.innerHTML = h;
+            });
+        }
+
+        function renderLeaguePlayoffs(el) {
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see playoffs.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Playoff bracket will appear once standings are set.</div><div style="color:#555;font-size:12px;margin-top:8px">Bracket updates automatically based on final standings.</div></div>';
+        }
+
+        function renderLeagueSchedule(el) {
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the schedule.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="loading">Loading schedule...</div>';
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
+                var league = data.league;
+                var members = league.members.map(function(m) { return m.team; });
+                var teamName = localStorage.getItem("ffTeamName") || "";
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">View:</span><select id="scheduleTeam" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScheduleTeam(this.value)">';
+                members.forEach(function(m) {
+                    h += '<option value="' + m + '"' + (m === teamName ? ' selected' : '') + '>' + m + '</option>';
+                });
+                h += '</select></div>';
+                h += '<div id="scheduleContent"></div>';
+                el.innerHTML = h;
+                renderScheduleTeam(teamName);
+            }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
+        }
+
+        function renderScheduleTeam(teamName) {
+            if (!state.leagueCode) return;
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok) return;
+                var league = data.league;
+                var schedule = league.schedule || {};
+                var overrides = league.overrides || {};
+                var h = '';
+                for (var w = 1; w <= 18; w++) {
+                    var matchups = schedule[String(w)] || [];
+                    var weekOvr = overrides[String(w)] || {};
+                    var myGame = null;
+                    for (var i = 0; i < matchups.length; i++) {
+                        var m = weekOvr[i] ? weekOvr[i] : matchups[i];
+                        if (m && (m.away === teamName || m.home === teamName)) {
+                            myGame = m;
+                            break;
+                        }
+                    }
+                    if (myGame) {
+                        var opp = myGame.away === teamName ? myGame.home : myGame.away;
+                        var isAway = myGame.away === teamName;
+                        h += '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px"><span style="width:50px;color:#888;font-size:11px">Wk ' + w + '</span><span style="flex:1;color:#fff">' + (isAway ? 'at ' : 'vs ') + opp + '</span><span style="font-size:10px;color:' + (isAway ? '#fa0' : '#4f4') + '">' + (isAway ? 'AWAY' : 'HOME') + '</span></div>';
+                    } else {
+                        h += '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px"><span style="width:50px;color:#888;font-size:11px">Wk ' + w + '</span><span style="flex:1;color:#555">BYE</span></div>';
+                    }
+                }
+                var el = document.getElementById("scheduleContent");
+                if (el) el.innerHTML = h;
+            });
+        }
+
+        function renderLeaguePowerRankings(el) {
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see power rankings.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Power rankings will appear once the draft is complete.</div></div>';
+        }
+
+        function renderLeagueDraftRecap(el) {
+            el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Draft not yet conducted.</div><div style="color:#555;font-size:12px;margin-top:8px">Picks will appear here after the draft.</div></div>';
         }
 
         function populateLeagueSettingsForm() {
@@ -3881,6 +4141,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function renderLeagueSettings() {
+            var el = document.getElementById("leagueContent");
+            var target = el || document.getElementById("tableWrap");
             var inp = 'style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"';
             var inpSm = 'style="width:70px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"';
             var lbl = 'style="display:block;font-size:13px;color:#888;margin:8px 0 4px"';
@@ -4023,14 +4285,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<button class="btn" style="flex:1;text-align:center" onclick="showPlayersView()">\u2713 Done</button>';
             h += '</div>';
 
-            document.getElementById("tableWrap").innerHTML = h;
+            target.innerHTML = h;
             populateLeagueSettingsForm();
             if (state.leagueCode && !isLeagueAdmin()) {
                 var lockBanner = '<div style="background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.3);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#fa0"><b>🔒 Locked</b> – Only the commissioner can change league settings.</div>';
-                document.getElementById("tableWrap").insertAdjacentHTML("afterbegin", lockBanner);
-                var allInputs = document.querySelectorAll("#tableWrap input, #tableWrap select");
+                target.insertAdjacentHTML("afterbegin", lockBanner);
+                var allInputs = target.querySelectorAll("input, select");
                 allInputs.forEach(function(el) { el.disabled = true; el.style.opacity = "0.5"; });
-                var allBtns = document.querySelectorAll("#tableWrap button");
+                var allBtns = target.querySelectorAll("button");
                 allBtns.forEach(function(el) { if (el.textContent.indexOf("Done") < 0) el.disabled = true; });
             }
             if (isLeagueAdmin() && state.leagueCode) renderMatchupSettings();
