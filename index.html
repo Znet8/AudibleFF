@@ -180,7 +180,7 @@
         th {
             color: #00e5ff;
             text-shadow: 0 0 8px rgba(0, 229, 255, 0.2);
-            text-align: left;
+            text-align: center;
             padding: 8px 6px;
             border-bottom: 1px solid rgba(0, 229, 255, 0.15);
             position: sticky;
@@ -202,7 +202,17 @@
         td {
             padding: 7px 6px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            white-space: nowrap
+            white-space: nowrap;
+            text-align: center
+        }
+
+        th.sticky1,
+        th.sticky2,
+        th.sticky3,
+        td.sticky1,
+        td.sticky2,
+        td.sticky3 {
+            text-align: left
         }
 
         tr:nth-child(even) {
@@ -1067,8 +1077,8 @@
     <div id="legendWrap">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
         <div class="colLegend" id="legendBody">
-            <span><b>Wk Proj</b> = This week's projected pts</span>
-            <span><b>Wx Proj</b> = Proj adjusted for weather</span>
+            <span><b>WKP</b> = This week's projected pts</span>
+            <span><b>WXP</b> = Proj adjusted for weather</span>
             <span><b>Pts</b> = This week's actual pts</span>
             <span><b>Trend</b> = Last 2 wks vs prior 2. Green = up</span>
             <span><b>OL</b> = Line rank. 1 = best, 32 = worst</span>
@@ -3270,10 +3280,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 label: "Team"
             }, {
                 key: "proj",
-                label: "Wk Proj"
+                label: "WKP"
             }, {
                 key: "wx",
-                label: "Wx Proj"
+                label: "WXP"
             }, {
                 key: "last",
                 label: "Pts"
