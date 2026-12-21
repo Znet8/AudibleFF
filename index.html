@@ -3233,6 +3233,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             var filtered = playerArr.filter(function(p) {
                 var name = (p.first + " " + p.last).toLowerCase();
+                if (state.roster.indexOf(p.first + " " + p.last) >= 0) return false;
                 if (state.tab !== "All") {
                     var fp = p.fp || [];
                     if (state.tab === "D/ST") {
@@ -3474,7 +3475,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var valRank = state.valRanks ? state.valRanks[p.pid] : null;
                 var valHtml = getValDisplay(pos, valRank);
                 var isOnRoster = state.roster.indexOf(name) >= 0;
-                var addBtnStyle = isOnRoster ? 'background:rgba(100,255,100,0.15);border:2px solid #4f4;color:#4f4;cursor:default' : 'background:rgba(100,255,100,0.1);border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
+                var addBtnStyle = isOnRoster ? 'background:#0a1a1a;border:2px solid #4f4;color:#4f4;cursor:default' : 'background:#0a1a1a;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
                 var addBtnAction = isOnRoster ? '' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"';
                 h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + addBtnStyle + '"' + addBtnAction + '>+</button></td>';
                 h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + name + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
