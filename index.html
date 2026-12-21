@@ -2906,7 +2906,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 Object.keys(pd).forEach(function(k) {
                     var p = pd[k];
-                    if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(p.position) < 0 || p.status === "Inactive") delete pd[k];
+                    if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(p.position) < 0) delete pd[k];
                 });
                 state.players = pd;
                 var proj;
