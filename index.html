@@ -1051,10 +1051,11 @@
         <span class="btn" id="matchupBtn" onclick="showMatchupView()">Matchup</span>
         <span class="btn active" id="playersBtn" onclick="showPlayersView()">Players</span>
         <span class="btn" id="leagueSettingsBtn" onclick="showLeagueSettingsView()">League</span>
-        <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
-        <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
     </div>
-    <div style="position:relative"><input class="searchBar" id="search" placeholder="Search players..." oninput="searchAutocomplete()" autocomplete="off">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;position:relative">
+        <input class="searchBar" id="search" placeholder="Search players..." oninput="searchAutocomplete()" autocomplete="off" style="flex:1;margin-bottom:0">
+        <select class="seasonSel" id="seasonSel" onchange="changeSeason()" style="flex-shrink:0"></select>
+        <select class="seasonSel" id="weekSel" onchange="loadAll()" style="flex-shrink:0"></select>
         <div id="searchSuggest"></div>
     </div>
     <div id="legendWrap">
