@@ -2144,9 +2144,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.replacementLevels = replacement;
         }
         async function fetchAdpData(season) {
+            var cacheKey = "ffAdpData_" + season;
+            var cached = {};
+            try {
+                cached = JSON.parse(localStorage.getItem(cacheKey) || "{}");
+            } catch (e) {}
             try {
                 var r = await fetchWithTimeout("https://api.sleeper.app/projections/nfl/" + season + "?season_type=regular", 15000);
-                if (!r.ok) return {};
+                if (!r.ok) return cached;
                 var data = await r.json();
                 var adpField = "adp_ppr";
                 if (state.ppr === 0) adpField = "adp_std";
@@ -2170,9 +2175,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         if (n && n > 0 && n < 200) adp[pid] = n;
                     });
                 }
+                // Merge: keep cached entries that the API no longer returns
+                Object.keys(cached).forEach(function(pid) {
+                    if (!adp[pid]) adp[pid] = cached[pid];
+                });
+                try { localStorage.setItem(cacheKey, JSON.stringify(adp)); } catch (e) {}
                 return adp;
             } catch (e) {
-                return {};
+                return cached;
             }
         }
         async function getCurrentWeekAndSeason() {
