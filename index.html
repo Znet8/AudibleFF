@@ -2925,13 +2925,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.seasonStats = results[0];
                 state.seasonProjections = results[1];
                 Object.keys(state.players).forEach(function(k) {
-                    if (!state.seasonStats[k] && !state.seasonProjections[k]) delete state.players[k];
+                    if (!state.seasonStats[k] && !state.seasonProjections[k] && !results[2][k]) delete state.players[k];
                 });
                 Object.keys(state.players).forEach(function(k) {
                     var p = state.players[k];
                     var ss = state.seasonStats[k];
                     var sp = state.seasonProjections[k];
-                    if (!(ss && ss.weeks > 0) && !(sp && sp.total > 0)) {
+                    if (!(ss && ss.weeks > 0) && !(sp && sp.total > 0) && !results[2][k]) {
                         if (!p.news_updated || p.news_updated < (Date.now() - 63072000000)) delete state.players[k];
                     }
                 });
@@ -3253,7 +3253,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (search && name.indexOf(search) < 0) return false;
                 var sp = state.seasonProjections[p.pid];
                 var spTotal = sp ? sp.total : 0;
-                if (spTotal < 50) {
+                if (spTotal < 50 && !state.adpData[p.pid]) {
                     var wkProj = getProjPts(state.projections[p.pid]);
                     if (wkProj < 2) return false;
                 }
