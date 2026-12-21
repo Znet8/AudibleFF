@@ -2029,7 +2029,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!pl) return null;
             var fp = pl.fantasy_positions || [];
             var pos = fp.length ? fp[0] : pl.position;
-            if (pos === "D/ST" || pos === "DEF" || pos === "K") return null;
+            if (pos === "D/ST" || pos === "DEF") return null;
             var name = pl.first_name + " " + pl.last_name;
             var score = state.injuryData[name] || 0;
             if (!score) {
