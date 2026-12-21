@@ -2095,7 +2095,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 QB: [],
                 RB: [],
                 WR: [],
-                TE: []
+                TE: [],
+                K: []
             };
             Object.keys(state.seasonStats).forEach(function(pid) {
                 var ss = state.seasonStats[pid];
@@ -2116,11 +2117,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 QB: isFlex ? N * 2 : Math.max(2, Math.floor(N / 2)),
                 RB: N * 2,
                 WR: N * 2,
-                TE: Math.max(2, Math.floor(N / 2))
+                TE: Math.max(2, Math.floor(N / 2)),
+                K: 1
             };
             var replacement = {};
             var all = [];
-            ["QB", "RB", "WR", "TE"].forEach(function(pos) {
+            ["QB", "RB", "WR", "TE", "K"].forEach(function(pos) {
                 posPlayers[pos].sort(function(a, b) {
                     return b.pts - a.pts;
                 });
