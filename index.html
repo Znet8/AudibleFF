@@ -2872,6 +2872,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     pd = JSON.parse(localStorage.getItem(pc) || "null");
                 } catch (e) {}
                 if (!pd || !Object.keys(pd).length || (Date.now() - cacheTs) > 86400000) {
+                    var oldPd = pd || {};
                     try {
                         var _posList = ["QB", "RB", "WR", "TE", "K", "DEF"];
                         var _posResults = await Promise.all(_posList.map(function(pos) {
@@ -2888,8 +2889,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                                 if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(pd[k].position) < 0) pd[k].position = _posList[i];
                             });
                         });
+                        // Merge: keep previously cached players the API no longer returns
+                        Object.keys(oldPd).forEach(function(k) {
+                            if (!pd[k]) pd[k] = oldPd[k];
+                        });
                     } catch (e) {
-                        pd = {};
+                        pd = oldPd;
                     }
                     try {
                         localStorage.setItem(pc, JSON.stringify(pd));
