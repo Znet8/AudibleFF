@@ -2959,24 +2959,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 state.adpData = results[2];
                 state.injuryData = await fetchInjuryData();
-                var adpArr = Object.keys(state.adpData).filter(function(pid) { return state.players[pid]; }).map(function(pid) {
-                    return {
-                        pid: pid,
-                        v: state.adpData[pid]
-                    };
-                });
-                adpArr.sort(function(a, b) {
-                    return a.v - b.v;
-                });
-                var outCount = 0;
-                adpArr.forEach(function(e) {
-                    var pl = state.players[e.pid];
-                    if (pl && pl.injury_status === "Out") {
-                        outCount++;
-                    } else {
-                        state.adpData[e.pid] = Math.max(1, e.v - outCount);
-                    }
-                });
                 computeDefRanks();
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
                 computeValRanks();
