@@ -2404,9 +2404,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 fum_lost: 0
             };
             var pts = scorePlayer(s);
+            store[pid].weeks++;
             if (pts !== 0 || s.rec > 0 || s.rush_yd > 0 || s.pass_yd > 0) {
                 store[pid].total += pts;
-                store[pid].weeks++;
                 store[pid].rush_att += (s.rush_att || 0);
                 store[pid].targets += (s.rec_tgt || 0);
                 store[pid].pass_att += (s.pass_att || 0);
@@ -2572,7 +2572,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     addStat(store, pid, s, d.team);
                 });
             }
-            Object.keys(store).forEach(function(pid) { store[pid].weeks = currentWeek; });
+            Object.keys(store).forEach(function(pid) { store[pid].weeks = weeks; });
             return store;
         }
         async function fetchRecentWeeks(season, week) {
@@ -2809,7 +2809,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var ss = state.seasonStats[p.pid];
                 var sp = state.seasonProjections[p.pid];
                 if (ss && sp && ss.weeks > 0 && sp.total > 0) {
-                    var fairProj = (sp.total / weeksInSeason(getSeason())) * ss.weeks;
+                    var fairProj = (sp.total / weeksInSeason(getSeason())) * (state.weeksElapsed || getWeek());
                     return fairProj > 0 ? (ss.total / fairProj) * 100 : 0;
                 }
                 return 0;
@@ -2956,6 +2956,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var adpPromise = fetchAdpData(season);
                 var results = await Promise.all([fetchCurrentSeasonStats(season, week), statsAndProj, adpPromise]);
                 state.seasonStats = results[0];
+                state.weeksElapsed = week;
                 state.seasonProjections = results[1];
                 Object.keys(state.players).forEach(function(k) {
                     var pl = state.players[k];
@@ -3464,7 +3465,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
                 var vsHtml = "–";
                 if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
-                    var fairProj = (seasonProj / weeksInSeason(getSeason())) * seasonWeeks;
+                    var fairProj = (seasonProj / weeksInSeason(getSeason())) * (state.weeksElapsed || getWeek());
                     var pct = Math.round((seasonTotal / fairProj) * 100);
                     var seasonEstimate = seasonProj * (seasonTotal / fairProj);
                     var pctColor = pct > 100 ? "#4f4" : pct < 100 ? "#f44" : "#888";
