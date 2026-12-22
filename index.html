@@ -2054,9 +2054,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function getAdpDisplay(pid) {
             var adp = getAdpValue(pid);
             if (!adp) return "–";
-            var N = state.leagueSize;
-            var scaled = adp * (N / 12);
-            return scaled.toFixed(1);
+            return adp.toFixed(1);
         }
 
         function getAdpSortVal(pid) {
