@@ -2404,7 +2404,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 fum_lost: 0
             };
             var pts = scorePlayer(s);
-            store[pid].weeks++;
+            var played = (s.pass_att||0)>0 || (s.rush_att||0)>0 || (s.rec_tgt||0)>0 || (s.fgm||0)>0 || (s.xpm||0)>0 || (s.xpmiss||0)>0 || (s.pts_allow_0||0)+(s.pts_allow_1_6||0)+(s.pts_allow_7_13||0)+(s.pts_allow_14_20||0)+(s.pts_allow_21_27||0)>0;
+            if (played) store[pid].weeks++;
             if (pts !== 0 || s.rec > 0 || s.rush_yd > 0 || s.pass_yd > 0) {
                 store[pid].total += pts;
                 store[pid].rush_att += (s.rush_att || 0);
