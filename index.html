@@ -2052,19 +2052,31 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getAdpDisplay(pid) {
-            var adp = getAdpValue(pid);
-            if (!adp) return "–";
+            var rank = state.adpRanks ? state.adpRanks[pid] : null;
+            if (!rank) return "–";
             var N = state.leagueSize;
-            var scaled = Math.floor(adp * (N / 12));
-            var round = Math.ceil(scaled / N);
-            var pick = scaled - (round - 1) * N;
+            var round = Math.ceil(rank / N);
+            var pick = rank - (round - 1) * N;
             return round + "." + pick;
         }
 
         function getAdpSortVal(pid) {
-            var adp = getAdpValue(pid);
-            if (!adp) return 9999;
-            return Math.floor(adp * (state.leagueSize / 12));
+            var rank = state.adpRanks ? state.adpRanks[pid] : null;
+            if (!rank) return 9999;
+            return rank;
+        }
+
+        function computeAdpRanks() {
+            var entries = [];
+            Object.keys(state.adpData).forEach(function(pid) {
+                var adp = state.adpData[pid];
+                if (adp && adp > 0 && adp < 999) entries.push({ pid: pid, adp: adp });
+            });
+            entries.sort(function(a, b) { return a.adp - b.adp; });
+            state.adpRanks = {};
+            entries.forEach(function(e, i) {
+                state.adpRanks[e.pid] = i + 1;
+            });
         }
 
         function getValSlot(pos, rank) {
@@ -2960,6 +2972,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     }
                 });
                 state.adpData = results[2];
+                computeAdpRanks();
                 state.injuryData = await fetchInjuryData();
                 computeDefRanks();
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
