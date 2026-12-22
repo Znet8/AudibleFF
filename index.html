@@ -3563,14 +3563,267 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("tableWrap").innerHTML = h;
         }
 
-        function showPlayerModal(pid) {
+        function fetchWeeklyRaw(season) {
+            var cacheKey = "ffWeeklyRaw_" + season;
+            var cached = null;
+            try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch(e) {}
+            if (cached && Object.keys(cached).length > 0) return Promise.resolve(cached);
+            var weeks = weeksInSeason(season);
+            var promises = [];
+            for (var w = 1; w <= weeks; w++) {
+                promises.push(fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
+                    return r.json();
+                }).catch(function() { return null; }));
+            }
+            return Promise.all(promises).then(function(results) {
+                var store = {};
+                results.forEach(function(data, wi) {
+                    if (!data) return;
+                    var entries = Array.isArray(data) ? data : Object.values(data || {});
+                    entries.forEach(function(entry) {
+                        var pid = entry.player_id;
+                        if (!pid) return;
+                        var s = entry.stats || entry;
+                        if (!store[pid]) store[pid] = [];
+                        store[pid][wi] = s;
+                    });
+                });
+                try { localStorage.setItem(cacheKey, JSON.stringify(store)); } catch(e) {}
+                return store;
+            });
+        }
+
+        function fetchWeekSchedule(season) {
+            var cacheKey = "ffSchedule_" + season;
+            var cached = null;
+            try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch(e) {}
+            if (cached && Object.keys(cached).length > 0) return Promise.resolve(cached);
+            var weeks = weeksInSeason(season);
+            var promises = [];
+            for (var w = 1; w <= weeks; w++) {
+                promises.push(fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&season=" + season + "&week=" + w, 15000).then(function(r) {
+                    return r.json();
+                }).catch(function() { return null; }));
+            }
+            return Promise.all(promises).then(function(results) {
+                var schedule = {};
+                results.forEach(function(data, wi) {
+                    if (!data) return;
+                    var events = data.events || [];
+                    var weekMap = {};
+                    events.forEach(function(ev) {
+                        var c = ev.competitions[0];
+                        var home = "", away = "";
+                        c.competitors.forEach(function(x) {
+                            if (x.homeAway === "home") home = x.team.abbreviation;
+                            if (x.homeAway === "away") away = x.team.abbreviation;
+                        });
+                        if (home && away) {
+                            weekMap[home] = away;
+                            weekMap[away] = home;
+                        }
+                    });
+                    schedule[wi + 1] = weekMap;
+                });
+                try { localStorage.setItem(cacheKey, JSON.stringify(schedule)); } catch(e) {}
+                return schedule;
+            });
+        }
+
+        function getLongestFG(s) {
+            if (!s) return "–";
+            if ((s.fgm_50p || 0) > 0) return "50+";
+            if ((s.fgm_40_49 || 0) > 0) return "40-49";
+            if ((s.fgm || 0) > 0) return "1-39";
+            return "–";
+        }
+
+        function getLongestFGSeason(weeks) {
+            var best = 0;
+            weeks.forEach(function(s) {
+                if (!s) return;
+                if ((s.fgm_50p || 0) > 0) best = Math.max(best, 50);
+                else if ((s.fgm_40_49 || 0) > 0) best = Math.max(best, 40);
+                else if ((s.fgm || 0) > 0) best = Math.max(best, 1);
+            });
+            if (best >= 50) return "50+";
+            if (best >= 40) return "40-49";
+            if (best >= 1) return "1-39";
+            return "–";
+        }
+
+        function getPosSubTabs(pos) {
+            if (pos === "QB") return [{id:"pass",label:"Passing"},{id:"rush",label:"Rushing"}];
+            if (pos === "RB") return [{id:"rush",label:"Rushing"},{id:"rec",label:"Receiving"}];
+            if (pos === "WR" || pos === "TE") return [{id:"rec",label:"Receiving"},{id:"rush",label:"Rushing"}];
+            if (pos === "D/ST" || pos === "DEF") return [{id:"def",label:"D/ST"}];
+            if (pos === "K") return [{id:"kick",label:"Kicking"}];
+            return [];
+        }
+
+        function getSubTabCols(sub) {
+            if (sub === "pass") return ["Yds","TD","I/F"];
+            if (sub === "rush") return ["Att","Yds","TD","F"];
+            if (sub === "rec") return ["Tgt","Rec","Yds","TD"];
+            if (sub === "def") return ["Pts Allowed","TO","Sacks"];
+            if (sub === "kick") return ["FGM/Att","XPM/Att","Long"];
+            return [];
+        }
+
+        function renderWeekRow(week, opp, s, sub, pos) {
+            var fpts = scorePlayer(s);
+            var h = '<td style="padding:4px 6px;color:#888;font-size:11px">Wk ' + week + '</td>';
+            h += '<td style="padding:4px 6px;font-size:12px">' + (opp || "–") + '</td>';
+            h += '<td style="padding:4px 6px;font-weight:600;color:#fc3">' + fpts.toFixed(1) + '</td>';
+            if (sub === "pass") {
+                h += '<td style="padding:4px 6px">' + (s.pass_yd || 0) + '</td>';
+                h += '<td style="padding:4px 6px;color:#4f4">' + (s.pass_td || 0) + '</td>';
+                h += '<td style="padding:4px 6px;color:#f44">' + (s.pass_int || 0) + '/' + (s.fum_lost || 0) + '</td>';
+            } else if (sub === "rush") {
+                h += '<td style="padding:4px 6px">' + (s.rush_att || 0) + '</td>';
+                h += '<td style="padding:4px 6px">' + (s.rush_yd || 0) + '</td>';
+                h += '<td style="padding:4px 6px;color:#4f4">' + (s.rush_td || 0) + '</td>';
+                h += '<td style="padding:4px 6px;color:#f44">' + (s.fum_lost || 0) + '</td>';
+            } else if (sub === "rec") {
+                h += '<td style="padding:4px 6px">' + (s.rec_tgt || 0) + '</td>';
+                h += '<td style="padding:4px 6px">' + (s.rec || 0) + '</td>';
+                h += '<td style="padding:4px 6px">' + (s.rec_yd || 0) + '</td>';
+                h += '<td style="padding:4px 6px;color:#4f4">' + (s.rec_td || 0) + '</td>';
+            } else if (sub === "def") {
+                var pa = (s.pts_allow_0||0)+(s.pts_allow_1_6||0)+(s.pts_allow_7_13||0)+(s.pts_allow_14_20||0)+(s.pts_allow_21_27||0);
+                var to = (s.st_ff||0)+(s.def_td||0)+(s.fum_rec_td||0);
+                h += '<td style="padding:4px 6px">' + pa + '</td>';
+                h += '<td style="padding:4px 6px;color:#4f4">' + to + '</td>';
+                h += '<td style="padding:4px 6px">' + (s.sack||0) + '</td>';
+            } else if (sub === "kick") {
+                var fgm = s.fgm || 0;
+                var fgatt = fgm + (s.fgmiss||0) + (s.fgmiss_30_39||0) + (s.fgmiss_40_49||0) + (s.fgmiss_50p||0);
+                var xpm = s.xpm || 0;
+                var xpatt = xpm + (s.xpmiss||0);
+                h += '<td style="padding:4px 6px">' + fgm + '/' + fgatt + '</td>';
+                h += '<td style="padding:4px 6px">' + xpm + '/' + xpatt + '</td>';
+                h += '<td style="padding:4px 6px">' + getLongestFG(s) + '</td>';
+            }
+            h += '</tr>';
+            return h;
+        }
+
+        function renderSeasonTotalsBlock(label, stats, pos, isCurrent) {
+            if (!stats) return "";
+            var color = isCurrent ? "#fc3" : "#88f";
+            var h = '<div style="margin-bottom:12px">';
+            h += '<div style="font-size:12px;color:' + (isCurrent ? "#00e5ff" : "#88f") + ';font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">' + label + '</div>';
+            if (pos === "QB") {
+                if (stats.pass_yd > 0) {
+                    h += '<div class="pmRow"><span class="pmLabel">Pass Yds</span><span class="pmVal" style="color:' + color + '">' + stats.pass_yd.toLocaleString() + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Pass TD</span><span class="pmVal" style="color:' + color + '">' + stats.pass_td + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">INT</span><span class="pmVal" style="color:' + color + '">' + stats.pass_int + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Pass Att</span><span class="pmVal" style="color:' + color + '">' + stats.pass_att.toLocaleString() + '</span></div>';
+                }
+                if (stats.rush_att > 0) {
+                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rush_yd.toLocaleString() + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rush TD</span><span class="pmVal" style="color:' + color + '">' + stats.rush_td + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal" style="color:' + color + '">' + stats.rush_att + '</span></div>';
+                }
+            } else if (pos === "RB") {
+                if (stats.rush_att > 0) {
+                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rush_yd.toLocaleString() + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rush TD</span><span class="pmVal" style="color:' + color + '">' + stats.rush_td + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal" style="color:' + color + '">' + stats.rush_att + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Yds/Carry</span><span class="pmVal" style="color:' + color + '">' + (stats.rush_yd/stats.rush_att).toFixed(1) + '</span></div>';
+                }
+                if (stats.targets > 0) {
+                    h += '<div class="pmRow"><span class="pmLabel">Rec Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rec_yd.toLocaleString() + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rec TD</span><span class="pmVal" style="color:' + color + '">' + stats.rec_td + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Targets</span><span class="pmVal" style="color:' + color + '">' + stats.targets + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rec</span><span class="pmVal" style="color:' + color + '">' + stats.rec + '</span></div>';
+                }
+            } else if (pos === "WR" || pos === "TE") {
+                if (stats.targets > 0) {
+                    h += '<div class="pmRow"><span class="pmLabel">Rec Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rec_yd.toLocaleString() + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rec TD</span><span class="pmVal" style="color:' + color + '">' + stats.rec_td + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Targets</span><span class="pmVal" style="color:' + color + '">' + stats.targets + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rec</span><span class="pmVal" style="color:' + color + '">' + stats.rec + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Yds/Target</span><span class="pmVal" style="color:' + color + '">' + (stats.rec_yd/stats.targets).toFixed(1) + '</span></div>';
+                }
+                if (stats.rush_att > 0) {
+                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rush_yd.toLocaleString() + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Rush TD</span><span class="pmVal" style="color:' + color + '">' + stats.rush_td + '</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal" style="color:' + color + '">' + stats.rush_att + '</span></div>';
+                }
+            } else if (pos === "K") {
+                h += '<div class="pmRow"><span class="pmLabel">FG Made</span><span class="pmVal" style="color:' + color + '">' + (stats.fgm||0) + '</span></div>';
+                h += '<div class="pmRow"><span class="pmLabel">XP Made</span><span class="pmVal" style="color:' + color + '">' + (stats.xpm||0) + '</span></div>';
+                h += '<div class="pmRow"><span class="pmLabel">Long FG</span><span class="pmVal" style="color:' + color + '">' + (stats.longFG || "–") + '</span></div>';
+            } else if (pos === "D/ST" || pos === "DEF") {
+                h += '<div class="pmRow"><span class="pmLabel">Pts Allowed</span><span class="pmVal" style="color:' + color + '">' + (stats.ptsAllowed||0) + '</span></div>';
+                h += '<div class="pmRow"><span class="pmLabel">Takeaways</span><span class="pmVal" style="color:' + color + '">' + (stats.takeaways||0) + '</span></div>';
+                h += '<div class="pmRow"><span class="pmLabel">Sacks</span><span class="pmVal" style="color:' + color + '">' + (stats.sacks||0) + '</span></div>';
+            }
+            if (stats.fum_lost > 0) h += '<div class="pmRow"><span class="pmLabel">Fumbles Lost</span><span class="pmVal" style="color:#f44">' + stats.fum_lost + '</span></div>';
+            h += '</div>';
+            return h;
+        }
+
+        var playerModalTab = "fantasy";
+        var playerModalSubTab = "";
+
+        function setPlayerModalTab(tab) {
+            playerModalTab = tab;
+            playerModalSubTab = "";
+            renderPlayerModalTabs();
+        }
+
+        function setPlayerModalSubTab(sub) {
+            playerModalSubTab = sub;
+            renderPlayerModalTabs();
+        }
+
+        function renderPlayerModalTabs() {
+            var pid = state.modalPid;
+            if (!pid) return;
             var pl = state.players[pid];
             if (!pl) return;
-            state.modalPid = pid;
             var fp = pl.fantasy_positions || [];
             var pos = fp.length ? fp[0] : pl.position;
-            var team = pl.team;
             var name = pl.first_name + " " + pl.last_name;
+            var team = pl.team;
+            var curSeason = getSeason();
+
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="margin-bottom:4px">' + name + '</h2>';
+            h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + '</div>';
+
+            var tabs = [{id:"fantasy",label:"Fantasy"},{id:"game",label:"Game Stats"},{id:"totals",label:"Season Totals"}];
+            h += '<div style="display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid #334;padding-bottom:6px">';
+            tabs.forEach(function(t) {
+                var active = playerModalTab === t.id;
+                h += '<span onclick="setPlayerModalTab(\'' + t.id + '\')" style="padding:4px 10px;font-size:12px;cursor:pointer;color:' + (active ? "#00e5ff" : "#888") + ';font-weight:' + (active ? "700" : "400") + ';border-bottom:2px solid ' + (active ? "#00e5ff" : "transparent") + '">' + t.label + '</span>';
+            });
+            h += '</div>';
+            h += '<div id="playerModalTabContent">';
+
+            if (playerModalTab === "fantasy") {
+                h += renderFantasyTab(pid, pos, pl);
+            } else if (playerModalTab === "game") {
+                h += '<div class="loading">Loading weekly stats...</div>';
+                h += '</div>';
+                document.getElementById("playerModalContent").innerHTML = h;
+                document.getElementById("playerModal").classList.add("show");
+                loadGameStatsTab(pid, pos, pl);
+                return;
+            } else if (playerModalTab === "totals") {
+                h += renderTotalsTab(pid, pos, pl);
+            }
+            h += '</div>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function renderFantasyTab(pid, pos, pl) {
+            var name = pl.first_name + " " + pl.last_name;
+            var team = pl.team;
+            var curSeason = getSeason();
             var proj = getProjPts(state.projections[pid]);
             var sp = state.seasonProjections[pid];
             var seasonProj = sp ? sp.total : 0;
@@ -3579,7 +3832,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var seasonWeeks = ss ? ss.weeks : 0;
             var seasonAvg = ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
             var seasonEstimate = ss && ss.weeks > 0 ? (ss.total / ss.weeks) * 18 : 0;
-            var curSeason = getSeason();
             var olRank = getOLRank(team, pos);
             var olBadge = olRank ? ' <span style="color:' + getOLColor(olRank) + ';font-size:13px;font-weight:600">OL #' + olRank + '</span>' : '';
             var age = getPlayerAge(pid);
@@ -3597,10 +3849,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
             }
             var ageStr = age ? '<span style="color:' + ageColor + '">(' + age + ')</span>' : '';
-            var h = '<button class="closeBtn" onclick="hideModals()">×</button>';
-            h += '<h2>' + name + ageStr + injFull(pid) + '</h2>';
-            h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + olBadge + '</div>';
-            h += '<div class="pmSec"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> This Season (' + curSeason + ')</h4>';
+            var h = '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
             var curWkActual = state.seasonWeekly[pid];
             if (curWkActual && curWkActual.isCurrent) h += '<div class="pmRow"><span class="pmLabel">Week ' + getWeek() + ' Pts</span><span class="pmVal" style="color:#fc3">' + curWkActual.curr.toFixed(1) + '</span></div>';
             h += '<div class="pmRow"><span class="pmLabel">Week ' + getWeek() + ' Projection</span><span class="pmVal" style="color:#4f4">' + proj.toFixed(1) + '</span></div>';
@@ -3653,38 +3902,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div class="pmRow"><span class="pmLabel">Actual Total (' + seasonWeeks + ' wks)</span><span class="pmVal" style="color:#fc3">' + (seasonTotal ? seasonTotal.toFixed(0) : "–") + '</span></div>';
             h += '<div class="pmRow"><span class="pmLabel">Avg / Week</span><span class="pmVal" style="color:#fc3">' + (seasonAvg ? seasonAvg.toFixed(1) : "–") + '</span></div>';
             h += '<div class="pmRow"><span class="pmLabel">Season Estimate (pace)</span><span class="pmVal" style="color:#fc3">' + (seasonEstimate ? seasonEstimate.toFixed(0) : "–") + '</span></div>';
-            if (ss && ss.weeks > 0) {
-                var ypg = ss.total / ss.weeks;
-                if (pos === "QB" && ss.pass_yd > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Pass Yds</span><span class="pmVal">' + ss.pass_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Pass TDs</span><span class="pmVal" style="color:#4f4">' + ss.pass_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">INTs</span><span class="pmVal" style="color:#f44">' + ss.pass_int + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Pass Att</span><span class="pmVal">' + ss.pass_att.toLocaleString() + '</span></div>';
-                }
-                if (pos === "RB" && ss.rush_att > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal">' + ss.rush_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rush TDs</span><span class="pmVal" style="color:#4f4">' + ss.rush_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal">' + ss.rush_att + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Yds / Carry</span><span class="pmVal">' + (ss.rush_yd / ss.rush_att).toFixed(1) + '</span></div>';
-                }
-                if ((pos === "WR" || pos === "TE") && ss.targets > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rec Yds</span><span class="pmVal">' + ss.rec_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec TDs</span><span class="pmVal" style="color:#4f4">' + ss.rec_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Targets</span><span class="pmVal">' + ss.targets + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Receptions</span><span class="pmVal">' + ss.rec + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Yds / Target</span><span class="pmVal">' + (ss.rec_yd / ss.targets).toFixed(1) + '</span></div>';
-                }
-                if (pos === "RB" && ss.targets > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Targets</span><span class="pmVal">' + ss.targets + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec Yds</span><span class="pmVal">' + ss.rec_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec TDs</span><span class="pmVal" style="color:#4f4">' + ss.rec_td + '</span></div>';
-                }
-                if (pos === "QB" && ss.rush_att > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal">' + ss.rush_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rush TDs</span><span class="pmVal" style="color:#4f4">' + ss.rush_td + '</span></div>';
-                }
-                if (ss.fum_lost > 0) h += '<div class="pmRow"><span class="pmLabel">Fumbles Lost</span><span class="pmVal" style="color:#f44">' + ss.fum_lost + '</span></div>';
-            }
             if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
                 var fairProj = (seasonProj / weeksInSeason(getSeason())) * seasonWeeks;
                 var pct = Math.round((seasonTotal / fairProj) * 100);
@@ -3733,44 +3950,82 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div class="pmRow"><span class="pmLabel"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f44" stroke-width="2" style="vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Sell Signal</span><span class="pmVal" style="color:#f44">SELL – age ' + getPlayerAge(pid) + ' + decline</span></div>';
             }
             h += '</div>';
-            var pastStart = state.multiTrend ? Math.max(2024, curSeason - 3) : Math.max(2024, curSeason - 2);
-            for (var ys = curSeason - 1; ys >= pastStart; ys--) {
-                (function(ys) {
-                    var pastStats = state.pastSeasons[ys];
-                    var pastProj = state.pastSeasonProjections[ys];
-                    if (!pastStats && !pastProj) return;
-                    h += '<div class="pmSec"><h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> ' + ys + '</h4>';
-                    if (pastStats) {
-                        var pd3 = pastStats[pid];
-                        if (pd3) {
-                            h += '<div class="pmRow"><span class="pmLabel">Season Total</span><span class="pmVal" style="color:#88f">' + pd3.total.toFixed(0) + '</span></div>';
-                            h += '<div class="pmRow"><span class="pmLabel">Avg / Week</span><span class="pmVal" style="color:#88f">' + (pd3.weeks > 0 ? (pd3.total / pd3.weeks).toFixed(1) : "–") + '</span></div>';
-                        }
-                    }
-                    if (pastProj) {
-                        var ppd = pastProj[pid];
-                        if (ppd) {
-                            h += '<div class="pmRow"><span class="pmLabel">Season Projection</span><span class="pmVal" style="color:#f8f">' + ppd.total.toFixed(0) + '</span></div>';
-                            if (pd3 && pd3.weeks > 0 && ppd.total > 0) {
-                                var pvPct = Math.round((pd3.total / ppd.total) * 100);
-                                if (pvPct > 100) {
-                                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#4f4">▲ ' + pvPct + '%</span></div>';
-                                } else if (pvPct < 100) {
-                                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#f44">▼ ' + pvPct + '%</span></div>';
-                                } else {
-                                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#888">– 100%</span></div>';
-                                }
-                            }
-                        }
-                    }
-                    h += '</div>';
-                })(ys);
-            }
-            document.getElementById("playerModalContent").innerHTML = h;
-            document.getElementById("playerModal").classList.add("show");
+            return h;
         }
 
-        function getPastSeasonTotal(pid, season) {
+        function loadGameStatsTab(pid, pos, pl) {
+            var curSeason = getSeason();
+            var subTabs = getPosSubTabs(pos);
+            if (subTabs.length === 0) {
+                document.getElementById("playerModalTabContent").innerHTML = '<div class="loading">No game stats available for this position.</div>';
+                return;
+            }
+            if (!playerModalSubTab) playerModalSubTab = subTabs[0].id;
+            Promise.all([fetchWeeklyRaw(curSeason), fetchWeekSchedule(curSeason)]).then(function(results) {
+                var weeklyRaw = results[0];
+                var schedule = results[1];
+                var playerWeeks = weeklyRaw[pid] || [];
+                var team = pl.team;
+                var h = '<div style="display:flex;gap:4px;margin-bottom:10px">';
+                subTabs.forEach(function(st) {
+                    var active = playerModalSubTab === st.id;
+                    h += '<span onclick="setPlayerModalSubTab(\'' + st.id + '\')" style="padding:4px 10px;font-size:11px;cursor:pointer;color:' + (active ? "#00e5ff" : "#888") + ';font-weight:' + (active ? "700" : "400") + ';border-bottom:2px solid ' + (active ? "#00e5ff" : "transparent") + '">' + st.label + '</span>';
+                });
+                h += '</div>';
+                var cols = getSubTabCols(playerModalSubTab);
+                h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>';
+                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Wk</th>';
+                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Opp</th>';
+                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center">Fpts</th>';
+                cols.forEach(function(c) {
+                    h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center">' + c + '</th>';
+                });
+                h += '</tr>';
+                for (var w = 1; w <= weeksInSeason(curSeason); w++) {
+                    var s = playerWeeks[w - 1];
+                    if (!s) continue;
+                    var opp = (schedule[w] && schedule[w][team]) || "–";
+                    h += renderWeekRow(w, opp, s, playerModalSubTab, pos);
+                }
+                h += '</table></div>';
+                document.getElementById("playerModalTabContent").innerHTML = h;
+            });
+        }
+
+        function renderTotalsTab(pid, pos, pl) {
+            var curSeason = getSeason();
+            var h = "";
+            var ss = state.seasonStats[pid];
+            if (ss && ss.weeks > 0) {
+                if (pos === "K") {
+                    var rawWks = state._rawWeeklyK ? state._rawWeeklyK[pid] : null;
+                    ss.longFG = rawWks ? getLongestFGSeason(rawWks) : "–";
+                }
+                if (pos === "D/ST" || pos === "DEF") {
+                    ss.ptsAllowed = ss.ptsAllowed || 0;
+                    ss.takeaways = ss.takeaways || 0;
+                    ss.sacks = ss.sacks || 0;
+                }
+                h += renderSeasonTotalsBlock(curSeason + " (Current)", ss, pos, true);
+            }
+            var pastStart = Math.max(2024, curSeason - 4);
+            for (var ys = curSeason - 1; ys >= pastStart; ys--) {
+                var pastStats = state.pastSeasons[ys];
+                if (pastStats && pastStats[pid]) {
+                    h += renderSeasonTotalsBlock(ys, pastStats[pid], pos, false);
+                }
+            }
+            if (!h) h = '<div class="loading">No season data available.</div>';
+            return h;
+        }   
+        function showPlayerModal(pid) {
+            var pl = state.players[pid];
+            if (!pl) return;
+            state.modalPid = pid;
+            playerModalTab = "fantasy";
+            playerModalSubTab = "";
+            renderPlayerModalTabs();
+            return;
             var ps = state.pastSeasons[season];
             if (ps) {
                 var d = ps[pid];
