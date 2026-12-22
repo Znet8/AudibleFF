@@ -2056,10 +2056,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!adp) return "–";
             var N = state.leagueSize;
             var scaled = adp * (N / 12);
-            var adpInt = Math.round(scaled);
-            var round = Math.ceil(adpInt / N);
-            var pick = adpInt - (round - 1) * N;
-            return round + "." + pick;
+            return scaled.toFixed(1);
         }
 
         function getAdpSortVal(pid) {
@@ -2947,6 +2944,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.seasonStats = results[0];
                 state.seasonProjections = results[1];
                 Object.keys(state.players).forEach(function(k) {
+                    var pl = state.players[k];
+                    var nm = pl.first_name + " " + pl.last_name;
+                    if (state.roster.indexOf(nm) >= 0) return;
                     if (!state.seasonStats[k] && !state.seasonProjections[k] && !results[2][k]) delete state.players[k];
                 });
                 Object.keys(state.players).forEach(function(k) {
@@ -3233,7 +3233,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var search = (document.getElementById("search").value || "").toLowerCase();
             var playerArr = Object.keys(state.players).filter(function(pid) {
                 var pl = state.players[pid];
-                if (!pl.active || !pl.team) return false;
+                var nm = pl.first_name + " " + pl.last_name;
+                if (!pl.active || !pl.team) {
+                    if (state.roster.indexOf(nm) < 0) return false;
+                }
                 var fp = pl.fantasy_positions || [];
                 if (!fp.some(function(f) {
                         return VALID_FP.indexOf(f) >= 0;
