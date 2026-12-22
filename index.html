@@ -3708,61 +3708,57 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return h;
         }
 
-        function renderSeasonTotalsBlock(label, stats, pos, isCurrent) {
-            if (!stats) return "";
-            var color = isCurrent ? "#fc3" : "#88f";
-            var h = '<div style="margin-bottom:12px">';
-            h += '<div style="font-size:12px;color:' + (isCurrent ? "#00e5ff" : "#88f") + ';font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">' + label + '</div>';
-            if (pos === "QB") {
-                if (stats.pass_yd > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Pass Yds</span><span class="pmVal" style="color:' + color + '">' + stats.pass_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Pass TD</span><span class="pmVal" style="color:' + color + '">' + stats.pass_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">INT</span><span class="pmVal" style="color:' + color + '">' + stats.pass_int + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Pass Att</span><span class="pmVal" style="color:' + color + '">' + stats.pass_att.toLocaleString() + '</span></div>';
-                }
-                if (stats.rush_att > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rush_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rush TD</span><span class="pmVal" style="color:' + color + '">' + stats.rush_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal" style="color:' + color + '">' + stats.rush_att + '</span></div>';
-                }
-            } else if (pos === "RB") {
-                if (stats.rush_att > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rush_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rush TD</span><span class="pmVal" style="color:' + color + '">' + stats.rush_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal" style="color:' + color + '">' + stats.rush_att + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Yds/Carry</span><span class="pmVal" style="color:' + color + '">' + (stats.rush_yd/stats.rush_att).toFixed(1) + '</span></div>';
-                }
-                if (stats.targets > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rec Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rec_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec TD</span><span class="pmVal" style="color:' + color + '">' + stats.rec_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Targets</span><span class="pmVal" style="color:' + color + '">' + stats.targets + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec</span><span class="pmVal" style="color:' + color + '">' + stats.rec + '</span></div>';
-                }
-            } else if (pos === "WR" || pos === "TE") {
-                if (stats.targets > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rec Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rec_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec TD</span><span class="pmVal" style="color:' + color + '">' + stats.rec_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Targets</span><span class="pmVal" style="color:' + color + '">' + stats.targets + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rec</span><span class="pmVal" style="color:' + color + '">' + stats.rec + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Yds/Target</span><span class="pmVal" style="color:' + color + '">' + (stats.rec_yd/stats.targets).toFixed(1) + '</span></div>';
-                }
-                if (stats.rush_att > 0) {
-                    h += '<div class="pmRow"><span class="pmLabel">Rush Yds</span><span class="pmVal" style="color:' + color + '">' + stats.rush_yd.toLocaleString() + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Rush TD</span><span class="pmVal" style="color:' + color + '">' + stats.rush_td + '</span></div>';
-                    h += '<div class="pmRow"><span class="pmLabel">Carries</span><span class="pmVal" style="color:' + color + '">' + stats.rush_att + '</span></div>';
-                }
-            } else if (pos === "K") {
-                h += '<div class="pmRow"><span class="pmLabel">FG Made</span><span class="pmVal" style="color:' + color + '">' + (stats.fgm||0) + '</span></div>';
-                h += '<div class="pmRow"><span class="pmLabel">XP Made</span><span class="pmVal" style="color:' + color + '">' + (stats.xpm||0) + '</span></div>';
-                h += '<div class="pmRow"><span class="pmLabel">Long FG</span><span class="pmVal" style="color:' + color + '">' + (stats.longFG || "–") + '</span></div>';
-            } else if (pos === "D/ST" || pos === "DEF") {
-                h += '<div class="pmRow"><span class="pmLabel">Pts Allowed</span><span class="pmVal" style="color:' + color + '">' + (stats.ptsAllowed||0) + '</span></div>';
-                h += '<div class="pmRow"><span class="pmLabel">Takeaways</span><span class="pmVal" style="color:' + color + '">' + (stats.takeaways||0) + '</span></div>';
-                h += '<div class="pmRow"><span class="pmLabel">Sacks</span><span class="pmVal" style="color:' + color + '">' + (stats.sacks||0) + '</span></div>';
-            }
-            if (stats.fum_lost > 0) h += '<div class="pmRow"><span class="pmLabel">Fumbles Lost</span><span class="pmVal" style="color:#f44">' + stats.fum_lost + '</span></div>';
-            h += '</div>';
-            return h;
+        function getTotalsCols(pos) {
+            if (pos === "QB") return ["Pass Yds","Pass TD","INT","Pass Att","Rush Yds","Rush TD","Att"];
+            if (pos === "RB") return ["Rush Yds","Rush TD","Att","Yds/C","Rec Yds","Rec TD","Tgt","Rec"];
+            if (pos === "WR" || pos === "TE") return ["Rec Yds","Rec TD","Tgt","Rec","Yds/T","Rush Yds","Rush TD","Att"];
+            if (pos === "K") return ["FGM","XP","Long FG"];
+            if (pos === "D/ST" || pos === "DEF") return ["Pts Allowed","TO","Sacks"];
+            return [];
+        }
+
+        function getTotalsVals(stats, pos) {
+            if (!stats) return [];
+            if (pos === "QB") return [
+                stats.pass_yd > 0 ? stats.pass_yd.toLocaleString() : "–",
+                stats.pass_td || "–",
+                stats.pass_int || "–",
+                stats.pass_att > 0 ? stats.pass_att.toLocaleString() : "–",
+                stats.rush_att > 0 ? stats.rush_yd.toLocaleString() : "–",
+                stats.rush_att > 0 ? (stats.rush_td || 0) : "–",
+                stats.rush_att > 0 ? stats.rush_att : "–"
+            ];
+            if (pos === "RB") return [
+                stats.rush_att > 0 ? stats.rush_yd.toLocaleString() : "–",
+                stats.rush_att > 0 ? (stats.rush_td || 0) : "–",
+                stats.rush_att > 0 ? stats.rush_att : "–",
+                stats.rush_att > 0 ? (stats.rush_yd/stats.rush_att).toFixed(1) : "–",
+                stats.targets > 0 ? stats.rec_yd.toLocaleString() : "–",
+                stats.targets > 0 ? (stats.rec_td || 0) : "–",
+                stats.targets > 0 ? stats.targets : "–",
+                stats.targets > 0 ? stats.rec : "–"
+            ];
+            if (pos === "WR" || pos === "TE") return [
+                stats.targets > 0 ? stats.rec_yd.toLocaleString() : "–",
+                stats.targets > 0 ? (stats.rec_td || 0) : "–",
+                stats.targets > 0 ? stats.targets : "–",
+                stats.targets > 0 ? stats.rec : "–",
+                stats.targets > 0 ? (stats.rec_yd/stats.targets).toFixed(1) : "–",
+                stats.rush_att > 0 ? stats.rush_yd.toLocaleString() : "–",
+                stats.rush_att > 0 ? (stats.rush_td || 0) : "–",
+                stats.rush_att > 0 ? stats.rush_att : "–"
+            ];
+            if (pos === "K") return [
+                (stats.fgm||0) || "–",
+                (stats.xpm||0) || "–",
+                stats.longFG || "–"
+            ];
+            if (pos === "D/ST" || pos === "DEF") return [
+                (stats.ptsAllowed||0) || "–",
+                (stats.takeaways||0) || "–",
+                (stats.sacks||0) || "–"
+            ];
+            return [];
         }
 
         var playerModalTab = "fantasy";
@@ -3994,28 +3990,42 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function renderTotalsTab(pid, pos, pl) {
             var curSeason = getSeason();
-            var h = "";
+            var cols = getTotalsCols(pos);
+            if (!cols.length) return '<div class="loading">No stats available for this position.</div>';
+            var seasons = [];
             var ss = state.seasonStats[pid];
             if (ss && ss.weeks > 0) {
                 if (pos === "K") {
                     var rawWks = state._rawWeeklyK ? state._rawWeeklyK[pid] : null;
                     ss.longFG = rawWks ? getLongestFGSeason(rawWks) : "–";
                 }
-                if (pos === "D/ST" || pos === "DEF") {
-                    ss.ptsAllowed = ss.ptsAllowed || 0;
-                    ss.takeaways = ss.takeaways || 0;
-                    ss.sacks = ss.sacks || 0;
-                }
-                h += renderSeasonTotalsBlock(curSeason + " (Current)", ss, pos, true);
+                seasons.push({ label: curSeason + " (Current)", stats: ss, current: true });
             }
             var pastStart = Math.max(2024, curSeason - 4);
             for (var ys = curSeason - 1; ys >= pastStart; ys--) {
                 var pastStats = state.pastSeasons[ys];
                 if (pastStats && pastStats[pid]) {
-                    h += renderSeasonTotalsBlock(ys, pastStats[pid], pos, false);
+                    seasons.push({ label: String(ys), stats: pastStats[pid], current: false });
                 }
             }
-            if (!h) h = '<div class="loading">No season data available.</div>';
+            if (!seasons.length) return '<div class="loading">No season data available.</div>';
+            var h = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>';
+            h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Season</th>';
+            cols.forEach(function(c) {
+                h += '<th style="padding:6px 4px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center;white-space:nowrap">' + c + '</th>';
+            });
+            h += '</tr>';
+            seasons.forEach(function(season) {
+                var vals = getTotalsVals(season.stats, pos);
+                var color = season.current ? "#fc3" : "#88f";
+                h += '<tr style="background:' + (season.current ? "rgba(255,204,51,0.04)" : "") + '">';
+                h += '<td style="padding:6px 4px;font-weight:700;color:' + (season.current ? "#00e5ff" : "#888") + ';white-space:nowrap">' + season.label + '</td>';
+                vals.forEach(function(v) {
+                    h += '<td style="padding:6px 4px;text-align:center;color:' + color + '">' + v + '</td>';
+                });
+                h += '</tr>';
+            });
+            h += '</table></div>';
             return h;
         }   
         function showPlayerModal(pid) {
