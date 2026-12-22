@@ -2571,7 +2571,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     addStat(store, pid, s, d.team);
                 });
             }
-            Object.keys(store).forEach(function(pid) { store[pid].weeks = weeks; });
             return store;
         }
         async function fetchRecentWeeks(season, week) {
