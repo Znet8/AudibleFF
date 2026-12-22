@@ -2054,13 +2054,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function getAdpDisplay(pid) {
             var adp = getAdpValue(pid);
             if (!adp) return "–";
-            return adp.toFixed(1);
+            var N = state.leagueSize;
+            var scaled = Math.floor(adp * (N / 12));
+            var round = Math.ceil(scaled / N);
+            var pick = scaled - (round - 1) * N;
+            return round + "." + pick;
         }
 
         function getAdpSortVal(pid) {
             var adp = getAdpValue(pid);
             if (!adp) return 9999;
-            return Math.round(adp * (state.leagueSize / 12));
+            return Math.floor(adp * (state.leagueSize / 12));
         }
 
         function getValSlot(pos, rank) {
@@ -2146,7 +2150,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.replacementLevels = replacement;
         }
         async function fetchAdpData(season) {
-            var cacheKey = "ffAdpData_v2_" + season;
+            var cacheKey = "ffAdpData_" + season;
             var cached = {};
             try {
                 cached = JSON.parse(localStorage.getItem(cacheKey) || "{}");
