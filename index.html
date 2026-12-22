@@ -2118,7 +2118,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 RB: N * 2,
                 WR: N * 2,
                 TE: Math.max(2, Math.floor(N / 2)),
-                K: N
+                K: 1
             };
             var replacement = {};
             var all = [];
@@ -2128,6 +2128,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 var idx = Math.min(repCount[pos], posPlayers[pos].length) - 1;
                 replacement[pos] = posPlayers[pos][idx] ? (posPlayers[pos][idx].weeks > 0 ? posPlayers[pos][idx].pts / posPlayers[pos][idx].weeks : 0) : 0;
+                if (pos === "K") return;
                 posPlayers[pos].forEach(function(p) {
                     all.push({
                         pid: p.pid,
@@ -2141,6 +2142,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var ranks = {};
             all.forEach(function(p, i) {
                 ranks[p.pid] = i + 1;
+            });
+            posPlayers.K.sort(function(a, b) { return b.pts - a.pts; });
+            posPlayers.K.forEach(function(p, i) {
+                ranks[p.pid] = all.length + i + 1;
             });
             state.valRanks = ranks;
             state.replacementLevels = replacement;
