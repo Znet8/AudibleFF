@@ -2146,7 +2146,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.replacementLevels = replacement;
         }
         async function fetchAdpData(season) {
-            var cacheKey = "ffAdpData_" + season;
+            var cacheKey = "ffAdpData_v2_" + season;
             var cached = {};
             try {
                 cached = JSON.parse(localStorage.getItem(cacheKey) || "{}");
