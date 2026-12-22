@@ -3050,6 +3050,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 renderTabs();
                 renderTableIfActive();
                 renderMyGames();
+                var day = new Date().getDay();
+                if (day === 3) processClaims();
                 state.loaded = true;
             } catch (err) {
                 console.error("loadAll failed:", err);
@@ -3819,7 +3821,90 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playerModal").classList.add("show");
         }
 
-        function renderFantasyTab(pid, pos, pl) {
+                function getPlayerBtnHtml(pid) {
+            var pl = state.players[pid];
+            if (!pl) return "";
+            var name = pl.first_name + " " + pl.last_name;
+            var isOnRoster = state.roster.indexOf(name) >= 0;
+            var team = pl.team;
+            var playingThisWeek = state.games.some(function(g) { return g.home === team || g.away === team; });
+            if (isOnRoster) {
+                if (playingThisWeek) {
+                    return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'drop\')" style="width:100%;margin-top:10px;background:transparent;border:2px solid #fa0;color:#fa0;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">⚠ Drop (Queues for Wed)</button>';
+                } else {
+                    return '<button onclick="doRelease(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="width:100%;margin-top:10px;background:transparent;border:2px solid #f44;color:#f44;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">✕ Drop</button>';
+                }
+            } else {
+                if (playingThisWeek) {
+                    return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')" style="width:100%;margin-top:10px;background:transparent;border:2px solid #fa0;color:#fa0;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">+ Add (Queues for Wed)</button>';
+                } else {
+                    return '<button onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="width:100%;margin-top:10px;background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">+ Add</button>';
+                }
+            }
+        }
+
+        function getClaims() {
+            try { return JSON.parse(localStorage.getItem("ffClaims") || "[]"); } catch(e) { return []; }
+        }
+
+        function saveClaims(claims) {
+            localStorage.setItem("ffClaims", JSON.stringify(claims));
+        }
+
+        function queueClaim(name, action) {
+            var claims = getClaims();
+            claims.push({ name: name, action: action, ts: Date.now(), status: "pending" });
+            saveClaims(claims);
+            hideModals();
+            alert("Queued – will process Wednesday after all games.");
+        }
+
+        function processClaims() {
+            var claims = getClaims();
+            var pending = claims.filter(function(c) { return c.status === "pending"; });
+            if (!pending.length) return;
+            pending.sort(function(a, b) { return a.ts - b.ts; });
+            pending.forEach(function(c) {
+                if (c.action === "add") {
+                    if (state.roster.indexOf(c.name) >= 0) { c.status = "done"; return; }
+                    if (state.roster.length >= state.rosterSize) { c.status = "failed"; return; }
+                    quickAddPlayer(c.name);
+                    c.status = "done";
+                } else if (c.action === "drop") {
+                    if (state.roster.indexOf(c.name) < 0) { c.status = "failed"; return; }
+                    removePlayerFromRoster(c.name);
+                    c.status = "done";
+                }
+            });
+            saveClaims(claims);
+            renderRosterList();
+        }
+
+        function renderClaimsSection() {
+            var claims = getClaims();
+            var pending = claims.filter(function(c) { return c.status === "pending"; });
+            var recent = claims.filter(function(c) { return c.status !== "pending"; }).slice(-5).reverse();
+            if (!pending.length && !recent.length) return "";
+            var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 6px;font-weight:700">Claims</div>';
+            if (pending.length) {
+                pending.sort(function(a, b) { return a.ts - b.ts; });
+                pending.forEach(function(c, i) {
+                    var color = c.action === "add" ? "#fa0" : "#f44";
+                    var icon = c.action === "add" ? "+" : "✕";
+                    var time = new Date(c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                    h += '<div style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span style="flex:1">' + c.name + '</span><span style="color:#888;font-size:11px">Pending · ' + time + '</span></div>';
+                });
+            }
+            if (recent.length) {
+                recent.forEach(function(c) {
+                    var color = c.status === "done" ? "#4f4" : "#f44";
+                    var icon = c.status === "done" ? "✓" : "✗";
+                    h += '<div style="display:flex;align-items:center;padding:4px 8px;margin:2px 0;font-size:12px;opacity:0.6"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span>' + c.name + '</span><span style="color:#888;font-size:10px;margin-left:auto">' + (c.status === "done" ? "Processed" : "Failed") + '</span></div>';
+                });
+            }
+            return h;
+        }   
+            function renderFantasyTab(pid, pos, pl) {
             var name = pl.first_name + " " + pl.last_name;
             var team = pl.team;
             var curSeason = getSeason();
@@ -3848,7 +3933,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
             }
             var ageStr = age ? '<span style="color:' + ageColor + '">(' + age + ')</span>' : '';
-            var h = '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
+            var h = getPlayerBtnHtml(pid);
+            h += '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
             var curWkActual = state.seasonWeekly[pid];
             if (curWkActual && curWkActual.isCurrent) h += '<div class="pmRow"><span class="pmLabel">Week ' + getWeek() + ' Pts</span><span class="pmVal" style="color:#fc3">' + curWkActual.curr.toFixed(1) + '</span></div>';
             h += '<div class="pmRow"><span class="pmLabel">Week ' + getWeek() + ' Projection</span><span class="pmVal" style="color:#4f4">' + proj.toFixed(1) + '</span></div>';
@@ -5440,6 +5526,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (sel) {
                 h += '<div style="font-size:12px;color:#00e5ff;text-align:center;margin-top:10px;padding:6px;background:rgba(0,229,255,0.05);border-radius:4px">Tap a highlighted slot to move · Tap again to cancel</div>';
             }
+            h += renderClaimsSection();
             var tn = localStorage.getItem("ffTeamName") || "";
             h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">' + (tn ? tn : "My Roster") + '</div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
