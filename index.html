@@ -3709,9 +3709,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getTotalsCols(pos) {
-            if (pos === "QB") return ["Pass Yds","Pass TD","INT","Pass Att","Rush Yds","Rush TD","Att"];
-            if (pos === "RB") return ["Rush Yds","Rush TD","Att","Yds/C","Rec Yds","Rec TD","Tgt","Rec"];
-            if (pos === "WR" || pos === "TE") return ["Rec Yds","Rec TD","Tgt","Rec","Yds/T","Rush Yds","Rush TD","Att"];
+            if (pos === "QB") return ["Pass Yds","Pass TD","INT","Pass Att","Rush Yds","Rush TD","Att","F"];
+            if (pos === "RB") return ["Rush Yds","Rush TD","Att","Yds/C","Rec Yds","Rec TD","Tgt","Rec","F"];
+            if (pos === "WR" || pos === "TE") return ["Rec Yds","Rec TD","Tgt","Rec","Yds/T","Rush Yds","Rush TD","Att","F"];
             if (pos === "K") return ["FGM","XP","Long FG"];
             if (pos === "D/ST" || pos === "DEF") return ["Pts Allowed","TO","Sacks"];
             return [];
@@ -3726,7 +3726,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 stats.pass_att > 0 ? stats.pass_att.toLocaleString() : "–",
                 stats.rush_att > 0 ? stats.rush_yd.toLocaleString() : "–",
                 stats.rush_att > 0 ? (stats.rush_td || 0) : "–",
-                stats.rush_att > 0 ? stats.rush_att : "–"
+                stats.rush_att > 0 ? stats.rush_att : "–",
+                stats.fum_lost > 0 ? stats.fum_lost : "0"
             ];
             if (pos === "RB") return [
                 stats.rush_att > 0 ? stats.rush_yd.toLocaleString() : "–",
@@ -3736,7 +3737,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 stats.targets > 0 ? stats.rec_yd.toLocaleString() : "–",
                 stats.targets > 0 ? (stats.rec_td || 0) : "–",
                 stats.targets > 0 ? stats.targets : "–",
-                stats.targets > 0 ? stats.rec : "–"
+                stats.targets > 0 ? stats.rec : "–",
+                stats.fum_lost > 0 ? stats.fum_lost : "0"
             ];
             if (pos === "WR" || pos === "TE") return [
                 stats.targets > 0 ? stats.rec_yd.toLocaleString() : "–",
@@ -3746,7 +3748,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 stats.targets > 0 ? (stats.rec_yd/stats.targets).toFixed(1) : "–",
                 stats.rush_att > 0 ? stats.rush_yd.toLocaleString() : "–",
                 stats.rush_att > 0 ? (stats.rush_td || 0) : "–",
-                stats.rush_att > 0 ? stats.rush_att : "–"
+                stats.rush_att > 0 ? stats.rush_att : "–",
+                stats.fum_lost > 0 ? stats.fum_lost : "0"
             ];
             if (pos === "K") return [
                 (stats.fgm||0) || "–",
