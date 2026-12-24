@@ -1607,7 +1607,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             valRanks: {},
             injuryData: {},
             replacementLevels: {},
-            touchAverages: null
+            touchAverages: null,
+            waiverOrder: [],
+            claims: [],
+            leagueData: null,
+            tradeBlock: [],
+            trades: [],
+            dynastyLedger: null
         };
 
         function fetchWithTimeout(url, ms) {
@@ -3037,7 +3043,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         homeName: ht.displayName,
                         awayName: at.displayName,
                         date: new Date(e.date),
-                        venue: c.venue ? c.venue.fullName : ""
+                        venue: c.venue ? c.venue.fullName : "",
+                        state: e.status && e.status.type ? e.status.type.state : "pre",
+                        completed: e.status && e.status.type ? !!e.status.type.completed : false
                     });
                 });
                 loadAllWeather().then(function(newWx) { if (Object.keys(newWx).length > 0) { state.weatherData = newWx; renderTableIfActive(); renderMyGames(); } });
@@ -3050,10 +3058,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 renderTabs();
                 renderTableIfActive();
                 renderMyGames();
-                var day = new Date().getDay();
-                if (day === 3) processClaims();
-                var day = new Date().getDay();
-                if (day === 3) processClaims();
+                if (new Date().getDay() === 3) processClaims();
+                else reloadLeagueData();
                 state.loaded = true;
             } catch (err) {
                 console.error("loadAll failed:", err);
@@ -3519,7 +3525,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var isOnRoster = state.roster.indexOf(name) >= 0;
                 var addBtnStyle = isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : hasGame ? 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer' : 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
                 var addBtnAction = isOnRoster ? '' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"';
-                h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + (isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : hasGame ? 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer' : 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer') + '"' + (isOnRoster ? '' : hasGame ? ' onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')"' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"') + '>+</button></td>';
+                h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + (isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : canAddImmediately(name) ? 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer' : 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer') + '"' + (isOnRoster ? '' : !canAddImmediately(name) ? ' onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')"' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"') + '>+</button></td>';
                 h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + name + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
                 h += '<td class="pPos sticky2" style="color:' + posCol + '">' + posDisplay + '</td>';
                 h += '<td class="pTeam sticky3">' + p.team + '</td>';
@@ -3794,7 +3800,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var curSeason = getSeason();
 
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
-            h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h2 style="margin:0;flex:1">' + name + ' ' + getPlayerBtnHtml(pid) + '</h2></div>';
+            h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h2 style="margin:0;flex:1">' + name + ' ' + getPlayerActionBtnHtml(pid) + '</h2></div>';
             h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + '</div>';
 
             var tabs = [{id:"fantasy",label:"Fantasy"},{id:"game",label:"Game Stats"},{id:"totals",label:"Season Totals"}];
@@ -3930,6 +3936,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getClaims() {
+            if (state.leagueCode) return state.claims || [];
             try { return JSON.parse(localStorage.getItem("ffClaims") || "[]"); } catch(e) { return []; }
         }
 
@@ -3937,33 +3944,117 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffClaims", JSON.stringify(claims));
         }
 
-        function queueClaim(name, action) {
-            var claims = getClaims();
-            claims.push({ name: name, action: action, ts: Date.now(), status: "pending" });
-            saveClaims(claims);
-            hideModals();
-            alert("Queued – will process Wednesday after all games.");
+        function isWaiverDay() {
+            return new Date().getDay() === 3;
+        }
+
+        function playerGameState(team) {
+            var g = state.games.find(function(x) { return x.home === team || x.away === team; });
+            if (!g) return "none";
+            if (g.completed || g.state === "post") return "done";
+            if (g.state === "in" || (g.date && Date.now() >= g.date.getTime())) return "in";
+            return "pre";
+        }
+
+        function getPlayerTeam(name) {
+            var pid = Object.keys(state.players).find(function(p) {
+                var pl = state.players[p];
+                return pl && (pl.first_name + " " + pl.last_name) === name;
+            });
+            return pid ? state.players[pid].team : "";
+        }
+
+        function canAddImmediately(name) {
+            if (isWaiverDay()) return true;
+            var team = getPlayerTeam(name);
+            return !team || playerGameState(team) === "pre";
+        }
+
+        function rosterHasName(slots, name) {
+            if (!slots) return false;
+            return Object.keys(slots).some(function(k) {
+                return Array.isArray(slots[k]) && slots[k].indexOf(name) >= 0;
+            });
+        }
+
+        function getOtherTeamOwner(name) {
+            if (!state.leagueCode || !state.leagueData || !state.leagueData.rosters) return "";
+            var me = localStorage.getItem("ffTeamName") || "";
+            var owners = Object.keys(state.leagueData.rosters).filter(function(t) {
+                return t !== me && rosterHasName(state.leagueData.rosters[t].slots, name);
+            });
+            return owners.length ? owners[0] : "";
+        }
+
+        function reloadLeagueData(cb) {
+            if (!state.leagueCode) return;
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d.ok) return;
+                state.leagueData = d;
+                state.waiverOrder = d.waiverOrder || [];
+                state.claims = d.claims || [];
+                state.tradeBlock = d.tradeBlock || [];
+                state.trades = d.trades || [];
+                state.dynastyLedger = d.dynasty || null;
+                renderTableIfActive();
+                if (cb) cb(d);
+            }).catch(function() {});
+        }
+
+        function queueClaim(name, action, slot, idx) {
+            if (!state.leagueCode) {
+                var local = getClaims();
+                local.push({ name: name, action: action, ts: Date.now(), status: "pending" });
+                saveClaims(local);
+                hideModals();
+                alert("Queued – will process Wednesday after all games.");
+                return;
+            }
+            fetch(WORKER_URL + "league/claim", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: state.leagueCode,
+                    team: localStorage.getItem("ffTeamName") || "",
+                    name: name,
+                    action: action,
+                    slot: slot || "bench",
+                    idx: idx !== undefined ? idx : null
+                })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.ok) {
+                    state.claims = d.claims || [];
+                    hideModals();
+                    renderTableIfActive();
+                    alert("Queued – clears Wednesday in waiver order.");
+                } else {
+                    alert(d.error || "Failed to queue claim.");
+                }
+            }).catch(function() { alert("Network error."); });
         }
 
         function processClaims() {
-            var claims = getClaims();
-            var pending = claims.filter(function(c) { return c.status === "pending"; });
-            if (!pending.length) return;
-            pending.sort(function(a, b) { return a.ts - b.ts; });
-            pending.forEach(function(c) {
-                if (c.action === "add") {
-                    if (state.roster.indexOf(c.name) >= 0) { c.status = "done"; return; }
-                    if (state.roster.length >= state.rosterSize) { c.status = "failed"; return; }
-                    quickAddPlayer(c.name);
-                    c.status = "done";
-                } else if (c.action === "drop") {
-                    if (state.roster.indexOf(c.name) < 0) { c.status = "failed"; return; }
-                    removePlayerFromRoster(c.name);
-                    c.status = "done";
+            if (!state.leagueCode) return;
+            fetch(WORKER_URL + "league/claims/process", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.ok) {
+                    state.waiverOrder = d.order || [];
+                    state.claims = d.claims || [];
+                    var me = localStorage.getItem("ffTeamName") || "";
+                    if (d.rosters && d.rosters[me] && d.rosters[me].slots) {
+                        state.rosterSlots = d.rosters[me].slots;
+                        localStorage.setItem("ffRosterSlots", JSON.stringify(state.rosterSlots));
+                        syncRosterFlat();
+                    }
+                    renderTableIfActive();
+                    renderRosterList();
+                    renderMyGames();
+                    reloadLeagueData();
                 }
-            });
-            saveClaims(claims);
-            renderRosterList();
+            }).catch(function() {});
         }
 
         function showClaimsPopup() {
@@ -3996,7 +4087,29 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
         }
-            function renderFantasyTab(pid, pos, pl) {
+                    function getPlayerActionBtnHtml(pid) {
+            var pl = state.players[pid];
+            if (!pl) return "";
+            var name = pl.first_name + " " + pl.last_name;
+            var isOnRoster = state.roster.indexOf(name) >= 0;
+            var btnStyle = "display:inline-block;margin:0;background:transparent;border-radius:4px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;text-align:center";
+            if (isOnRoster) {
+                if (canAddImmediately(name)) {
+                    return '<button onclick="doRelease(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="' + btnStyle + ';border:2px solid #f44;color:#f44">Release</button>';
+                }
+                return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'drop\')" style="' + btnStyle + ';border:2px solid #fa0;color:#fa0">Release</button>';
+            }
+            var owner = getOtherTeamOwner(name);
+            if (owner) {
+                return '<button onclick="openTradeProposal(\'' + name.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')" style="' + btnStyle + ';border:2px solid #88f;color:#88f">Trade</button>';
+            }
+            if (canAddImmediately(name)) {
+                return '<button onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="' + btnStyle + ';border:2px solid rgba(100,255,100,0.5);color:#4f4">+ Add</button>';
+            }
+            return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\',\'bench\',null)" style="' + btnStyle + ';border:2px solid #fa0;color:#fa0">+ Add</button>';
+        }
+
+        function renderFantasyTab(pid, pos, pl) {
             var name = pl.first_name + " " + pl.last_name;
             var team = pl.team;
             var curSeason = getSeason();
@@ -4329,7 +4442,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 { id: "standings", label: "Standings", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>' },
                 { id: "scoreboard", label: "Scoreboard", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>' },
                 { id: "playoffs", label: "Playoffs", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
-                { id: "schedule", label: "Schedule", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+                { id: "trading", label: "Trading", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' },
+            else if (leagueTab === "schedule") renderLeagueSchedule(el);
                 { id: "rankings", label: "Power Rankings", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' },
                 { id: "draft", label: "Draft Recap", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' },
                 { id: "rules", label: "League Rules", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' }
@@ -4359,6 +4473,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (leagueTab === "standings") renderLeagueStandings(el);
             else if (leagueTab === "scoreboard") renderLeagueScoreboard(el);
             else if (leagueTab === "playoffs") renderLeaguePlayoffs(el);
+            else if (leagueTab === "trading") renderLeagueTrading(el);
             else if (leagueTab === "schedule") renderLeagueSchedule(el);
             else if (leagueTab === "rankings") renderLeaguePowerRankings(el);
             else if (leagueTab === "draft") renderLeagueDraftRecap(el);
@@ -4512,6 +4627,231 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return;
             }
             el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Playoff bracket will appear once standings are set.</div><div style="color:#555;font-size:12px;margin-top:8px">Bracket updates automatically based on final standings.</div></div>';
+        }
+
+        function formatPicks(picks) {
+            return (picks || []).map(function(pk) { return pk.year + " R" + pk.round; }).join(", ");
+        }
+
+        function getLeagueRosterNames(team) {
+            var r = state.leagueData && state.leagueData.rosters ? state.leagueData.rosters[team] : null;
+            if (!r || !r.slots) return [];
+            var out = [];
+            Object.keys(r.slots).forEach(function(k) {
+                if (!Array.isArray(r.slots[k])) return;
+                r.slots[k].forEach(function(n) { if (n && out.indexOf(n) < 0) out.push(n); });
+            });
+            return out;
+        }
+
+        function renderLeagueTrading(el) {
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to trade.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="loading">Loading trading...</div>';
+            reloadLeagueData(function(d) {
+                var me = localStorage.getItem("ffTeamName") || "";
+                var tb = d.tradeBlock || [];
+                var trades = d.trades || [];
+                var dyn = d.dynasty || null;
+                var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">Trading</div>';
+
+                h += '<div class="pmSec" style="margin-top:0"><h4>My Trade Block</h4>';
+                var myBlock = tb.filter(function(e) { return e.team === me; });
+                if (!myBlock.length) h += '<div style="color:#888;font-size:12px;margin-bottom:8px">No players listed.</div>';
+                myBlock.forEach(function(e) {
+                    h += '<div class="rosterItem"><span><b>' + e.name + '</b>' + (e.lookingFor ? ' <span style="color:#888;font-size:11px">Looking for: ' + e.lookingFor + '</span>' : '') + '</span><button onclick="toggleTradeBlock(\'' + e.name.replace(/'/g, "\\'") + '\',\'remove\')" style="background:none;border:none;color:#f44;font-size:16px;cursor:pointer">×</button></div>';
+                });
+                h += '<div style="display:flex;gap:6px;margin-top:8px"><select id="blockPlayerSel" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px;color:#fff;font-size:13px">';
+                getLeagueRosterNames(me).forEach(function(n) { h += '<option value="' + n + '">' + n + '</option>'; });
+                h += '</select><button class="btn" style="padding:6px 12px;font-size:12px" onclick="toggleTradeBlock(document.getElementById(\'blockPlayerSel\').value,\'add\')">List</button></div>';
+                h += '<input id="blockLookingFor" type="text" placeholder="Looking for in return (optional)..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;box-sizing:border-box;margin-top:6px">';
+                h += '</div>';
+
+                h += '<div class="pmSec"><h4>League Trade Block</h4>';
+                var others = tb.filter(function(e) { return e.team !== me; });
+                if (!others.length) h += '<div style="color:#888;font-size:12px">No players listed by other teams.</div>';
+                others.forEach(function(e) {
+                    h += '<div class="rosterItem"><span><b>' + e.name + '</b> <span style="color:#888;font-size:11px">' + e.team + (e.lookingFor ? ' · Wants: ' + e.lookingFor : '') + '</span></span><button class="btn" style="padding:4px 10px;font-size:11px" onclick="openTradeProposal(\'' + e.name.replace(/'/g, "\\'") + '\',\'' + e.team.replace(/'/g, "\\'") + '\')">Trade</button></div>';
+                });
+                h += '</div>';
+
+                h += '<div class="pmSec"><h4>Proposals</h4>';
+                var active = trades.filter(function(p) { return p.status === "voting"; });
+                if (!active.length) h += '<div style="color:#888;font-size:12px">No active proposals.</div>';
+                active.forEach(function(p) {
+                    var voters = p.voters || [];
+                    var votes = p.votes || {};
+                    var vetoes = voters.filter(function(t) { return votes[t] === "veto"; }).length;
+                    var threshold = Math.floor(voters.length / 2) + 1;
+                    var hrs = Math.max(0, Math.round((p.ends - Date.now()) / 3600000));
+                    var canVote = voters.indexOf(me) >= 0 && !votes[me];
+                    h += '<div class="gameCard" style="margin:8px 0"><div style="font-weight:700;color:#00e5ff;margin-bottom:6px">' + p.from + ' ⇄ ' + p.to + ' <span style="color:#888;font-size:11px;font-weight:400">· ' + hrs + 'h left</span></div>';
+                    h += '<div style="font-size:12px;color:#ccc">' + p.from + ' sends: <b>' + ((p.offer.players || []).join(", ") || "–") + '</b>' + ((p.offer.picks || []).length ? ' + ' + formatPicks(p.offer.picks) : '') + (p.offer.salary ? ' + $' + p.offer.salary : '') + '</div>';
+                    h += '<div style="font-size:12px;color:#ccc;margin-top:3px">' + p.to + ' sends: <b>' + ((p.request.players || []).join(", ") || "–") + '</b>' + ((p.request.picks || []).length ? ' + ' + formatPicks(p.request.picks) : '') + (p.request.salary ? ' + $' + p.request.salary : '') + '</div>';
+                    if (p.note) h += '<div style="font-size:11px;color:#888;margin-top:4px">Note: ' + p.note + '</div>';
+                    h += '<div style="font-size:11px;color:#fa0;margin-top:6px">Vetoes: ' + vetoes + ' / ' + threshold + ' needed (' + voters.length + ' voters)</div>';
+                    if (canVote) {
+                        h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;font-size:12px;border-color:#f44;color:#f44" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn" style="flex:1;font-size:12px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
+                    } else if (votes[me]) {
+                        h += '<div style="font-size:11px;color:#888;margin-top:6px">You voted: ' + votes[me] + '</div>';
+                    }
+                    if (isLeagueAdmin()) h += '<div style="margin-top:6px"><button class="btn" style="padding:4px 10px;font-size:11px;opacity:0.8" onclick="cancelTradeProposal(\'' + p.id + '\')">Cancel (proposal mistake)</button></div>';
+                    h += '</div>';
+                });
+                h += '</div>';
+
+                var hist = trades.filter(function(p) { return p.status !== "voting"; }).slice(-8).reverse();
+                if (hist.length) {
+                    h += '<div class="pmSec"><h4>History</h4>';
+                    hist.forEach(function(p) {
+                        h += '<div class="pmRow"><span class="pmLabel">' + p.from + ' ⇄ ' + p.to + ' (' + ((p.offer.players || []).concat(p.request.players || []).join(", ")) + ')</span><span class="pmVal" style="color:' + (p.status === "accepted" ? "#4f4" : "#f44") + '">' + p.status + '</span></div>';
+                    });
+                    h += '</div>';
+                }
+
+                if (isLeagueAdmin() && dyn) {
+                    h += '<div class="pmSec"><h4>Commissioner Ledger</h4>';
+                    h += '<div style="display:flex;gap:8px;align-items:center;font-size:12px;color:#aaa;margin-bottom:6px"><span>Salary Cap ($)</span><input id="dynCap" type="number" value="' + dyn.cap + '" style="width:80px;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"><label style="display:flex;align-items:center;gap:6px"><input id="dynPickTrade" type="checkbox" style="width:auto"' + (dyn.draftPickTrading ? ' checked' : '') + '> Allow Pick Trading</label></div>';
+                    h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Picks: ' + (dyn.years || []).map(function(y) { return y + ' R' + (dyn.rounds || []).join('/R'); }).join(' · ') + '</div>';
+                    Object.keys(dyn.salaries || {}).forEach(function(t) {
+                        h += '<div class="scoreRow"><label>' + t + ' salary ($)</label><input id="dynSal_' + t.replace(/\W/g, '_') + '" data-dynteam="' + t + '" class="dynSalInput" type="number" value="' + dyn.salaries[t] + '" style="width:80px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"></div>';
+                    });
+                    h += '<button class="btn" style="padding:6px 14px;font-size:12px;margin-top:8px" onclick="saveDynastyLedger()">Save Ledger</button></div>';
+                }
+                el.innerHTML = h;
+            });
+        }
+
+        function saveDynastyLedger() {
+            var salaries = {};
+            document.querySelectorAll(".dynSalInput").forEach(function(inp) {
+                salaries[inp.getAttribute("data-dynteam")] = parseFloat(inp.value) || 0;
+            });
+            fetch(WORKER_URL + "league/dynasty", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: state.leagueCode,
+                    requestedBy: localStorage.getItem("ffTeamName") || "",
+                    update: true,
+                    cap: parseFloat(document.getElementById("dynCap").value) || 0,
+                    draftPickTrading: document.getElementById("dynPickTrade").checked,
+                    salaries: salaries
+                })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.ok) renderLeagueTrading(document.getElementById("leagueContent"));
+                else alert(d.error || "Failed");
+            });
+        }
+
+        function toggleTradeBlock(name, action) {
+            var lf = document.getElementById("blockLookingFor");
+            var lookingFor = lf ? lf.value.trim() : "";
+            if (lf && action === "add") lf.value = "";
+            fetch(WORKER_URL + "league/trade-block", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: state.leagueCode,
+                    team: localStorage.getItem("ffTeamName") || "",
+                    name: name,
+                    action: action,
+                    lookingFor: lookingFor
+                })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d.ok) alert(d.error || "Failed");
+                else renderLeagueTrading(document.getElementById("leagueContent"));
+            });
+        }
+
+        function castTradeVote(proposalId, vote) {
+            fetch(WORKER_URL + "league/trade-vote", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, proposalId: proposalId, team: localStorage.getItem("ffTeamName") || "", vote: vote })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d.ok) alert(d.error || "Failed");
+                else renderLeagueTrading(document.getElementById("leagueContent"));
+            });
+        }
+
+        function cancelTradeProposal(proposalId) {
+            var reason = prompt("Reason for cancelling (proposal mistake):");
+            if (!reason || !reason.trim()) return;
+            fetch(WORKER_URL + "league/trade-cancel", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, proposalId: proposalId, requestedBy: localStorage.getItem("ffTeamName") || "", reason: reason })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d.ok) alert(d.error || "Failed");
+                else renderLeagueTrading(document.getElementById("leagueContent"));
+            });
+        }
+
+        var tpPicks = { offer: [], request: [] };
+
+        function tpAddPick(side) {
+            var y = document.getElementById("tpPickYear").value;
+            var r = parseInt(document.getElementById("tpPickRound").value, 10);
+            tpPicks[side].push({ year: y, round: r });
+            document.getElementById("tp" + (side === "offer" ? "Offer" : "Request") + "Picks").textContent = (side === "offer" ? "Sending: " : "Asking: ") + formatPicks(tpPicks[side]);
+        }
+
+        function openTradeProposal(targetName, owner) {
+            if (!state.leagueCode) return;
+            reloadLeagueData(function(d) {
+                var me = localStorage.getItem("ffTeamName") || "";
+                var dyn = d.dynasty || null;
+                tpPicks = { offer: [], request: [] };
+                var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+                h += '<h2 style="font-size:16px;margin-bottom:10px">Propose Trade</h2>';
+                h += '<div style="font-size:12px;color:#888;margin-bottom:10px"><b style="color:#00e5ff">' + me + '</b> ⇄ <b style="color:#00e5ff">' + owner + '</b></div>';
+                h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin-bottom:4px">You send (' + me + ')</div>';
+                getLeagueRosterNames(me).forEach(function(n) {
+                    h += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;padding:3px 0"><input type="checkbox" class="tpOfferPlayer" value="' + n + '" style="width:auto"> ' + n + '</label>';
+                });
+                h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">You receive (' + owner + ')</div>';
+                getLeagueRosterNames(owner).forEach(function(n) {
+                    h += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;padding:3px 0"><input type="checkbox" class="tpRequestPlayer" value="' + n + '" style="width:auto"' + (n === targetName ? ' checked' : '') + '> ' + n + '</label>';
+                });
+                if (dyn && dyn.draftPickTrading) {
+                    h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Draft Picks</div>';
+                    h += '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><select id="tpPickYear" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.years || []).map(function(y) { return '<option value="' + y + '">' + y + '</option>'; }).join('') + '</select><select id="tpPickRound" style="width:60px;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.rounds || [1, 2, 3, 4]).map(function(r) { return '<option value="' + r + '">R' + r + '</option>'; }).join('') + '</select><button class="btn" style="padding:4px 8px;font-size:11px" onclick="tpAddPick(\'offer\')">Send</button><button class="btn" style="padding:4px 8px;font-size:11px" onclick="tpAddPick(\'request\')">Ask</button></div>';
+                    h += '<div id="tpOfferPicks" style="font-size:12px;color:#fa0"></div><div id="tpRequestPicks" style="font-size:12px;color:#88f"></div>';
+                }
+                if (dyn && dyn.cap > 0) {
+                    h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Salary ($)</div>';
+                    h += '<div style="display:flex;gap:8px"><div style="flex:1"><label style="font-size:11px;color:#888">You absorb from ' + owner + '</label><input id="tpOfferSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div><div style="flex:1"><label style="font-size:11px;color:#888">' + owner + ' absorbs from you</label><input id="tpRequestSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div></div>';
+                }
+                h += '<label style="display:block;font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Note</label>';
+                h += '<input id="tpNote" type="text" placeholder="Optional message..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:8px;color:#fff;font-size:13px;box-sizing:border-box">';
+                h += '<button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="submitTradeProposal(\'' + me.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Submit Proposal (24h Vote)</button>';
+                document.getElementById("playerModalContent").innerHTML = h;
+                document.getElementById("playerModal").classList.add("show");
+            });
+        }
+
+        function submitTradeProposal(from, to) {
+            var offer = {
+                players: Array.prototype.slice.call(document.querySelectorAll(".tpOfferPlayer:checked")).map(function(x) { return x.value; }),
+                picks: tpPicks.offer,
+                salary: parseFloat((document.getElementById("tpOfferSalary") || {}).value) || 0
+            };
+            var request = {
+                players: Array.prototype.slice.call(document.querySelectorAll(".tpRequestPlayer:checked")).map(function(x) { return x.value; }),
+                picks: tpPicks.request,
+                salary: parseFloat((document.getElementById("tpRequestSalary") || {}).value) || 0
+            };
+            fetch(WORKER_URL + "league/trade-propose", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, from: from, to: to, offer: offer, request: request, note: (document.getElementById("tpNote") || {}).value || "" })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d.ok) alert(d.error || "Failed");
+                else { hideModals(); alert("Proposal submitted – 24 hour league vote."); renderLeagueTrading(document.getElementById("leagueContent")); }
+            });
         }
 
         function renderLeagueSchedule(el) {
