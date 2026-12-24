@@ -1062,11 +1062,28 @@
             color: #4f4
         }
 
-        .rosterLiveStats {
+                    var c = e.competitions[0];
+                    var ht = "",
+                        at = "";
+                    c.competitors.forEach(function(x) {
+                        if (x.homeAway === "home") ht = x.team;
+                        if (x.homeAway === "away") at = x.team;
+                    });
+                    state.games.push({
+                        home: ht.abbreviation,
+                        away: at.abbreviation,
+                        homeName: ht.displayName,
+                        awayName: at.displayName,
+                        date: new Date(e.date),
+                        venue: c.venue ? c.venue.fullName : "",
+                        state: e.status && e.status.type ? e.status.type.state : "pre",
+                        completed: e.status && e.status.type ? !!e.status.type.completed : false
+                    });
+
+        .rosterGameInfo {
             display: block;
-            font-size: 10px;
-            color: #8cf;
-            margin-top: 2px
+            white-space: normal;
+            margin-top: 4px
         }
 
         @media(max-width:768px) {
@@ -3116,10 +3133,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 ev.forEach(function(e) {
                     var c = e.competitions[0];
                     var ht = "",
-                        at = "";
+                        at = "",
+                        hs = "",
+                        as = "";
                     c.competitors.forEach(function(x) {
-                        if (x.homeAway === "home") ht = x.team;
-                        if (x.homeAway === "away") at = x.team;
+                        if (x.homeAway === "home") { ht = x.team; hs = x.score || ""; }
+                        if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
                     });
                     state.games.push({
                         home: ht.abbreviation,
@@ -3129,7 +3148,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         date: new Date(e.date),
                         venue: c.venue ? c.venue.fullName : "",
                         state: e.status && e.status.type ? e.status.type.state : "pre",
-                        completed: e.status && e.status.type ? !!e.status.type.completed : false
+                        completed: e.status && e.status.type ? !!e.status.type.completed : false,
+                        period: e.status ? e.status.period : null,
+                        clock: e.status ? (e.status.displayClock || "") : "",
+                        shortDetail: e.status && e.status.type ? (e.status.type.shortDetail || "") : "",
+                        homeScore: hs,
+                        awayScore: as
                     });
                 });
                 loadAllWeather().then(function(newWx) { if (Object.keys(newWx).length > 0) { state.weatherData = newWx; renderTableIfActive(); renderMyGames(); } });
@@ -3152,6 +3176,37 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
             }
         }
+        async function refreshGameStatus(season, week) {
+            try {
+                var sb = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + week, 15000).then(function(r) { return r.json(); });
+                var games = [];
+                (sb.events || []).forEach(function(e) {
+                    var c = e.competitions[0];
+                    var ht = "", at = "", hs = "", as = "";
+                    c.competitors.forEach(function(x) {
+                        if (x.homeAway === "home") { ht = x.team; hs = x.score || ""; }
+                        if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
+                    });
+                    games.push({
+                        home: ht.abbreviation,
+                        away: at.abbreviation,
+                        homeName: ht.displayName,
+                        awayName: at.displayName,
+                        date: new Date(e.date),
+                        venue: c.venue ? c.venue.fullName : "",
+                        state: e.status && e.status.type ? e.status.type.state : "pre",
+                        completed: e.status && e.status.type ? !!e.status.type.completed : false,
+                        period: e.status ? e.status.period : null,
+                        clock: e.status ? (e.status.displayClock || "") : "",
+                        shortDetail: e.status && e.status.type ? (e.status.type.shortDetail || "") : "",
+                        homeScore: hs,
+                        awayScore: as
+                    });
+                });
+                if (games.length) state.games = games;
+            } catch (err) {}
+        }
+
         async function loadAllWeather() {
             var data = {};
             var today = new Date().toISOString().slice(0, 10);
@@ -6039,7 +6094,17 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var when = g.date.toLocaleDateString([], { weekday: "short" }) + ' ' + g.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
             var gs = playerGameState(team);
             var status = gs === "done" ? ' <span style="color:#bcd">FINAL</span>' : gs === "in" ? ' <span style="color:#4f4">LIVE</span>' : '';
-            return ' <span class="rosterGameInfo" style="color:#d2e6f5;font-size:11px;font-weight:600">' + (g.away === team ? '@' : 'vs') + ' ' + opp + ' · ' + when + '</span>' + status;
+            var live = "";
+            if (gs === "in" || gs === "done") {
+                if (g.homeScore !== undefined && g.homeScore !== "" && g.awayScore !== undefined && g.awayScore !== "") {
+                    live += ' · ' + g.home + ' ' + g.homeScore + '–' + g.awayScore + ' ' + g.away;
+                }
+                if (gs === "in") {
+                    var clockStr = g.shortDetail || ((g.period ? (g.period > 4 ? "OT" : "Q" + g.period) : "") + (g.clock ? " " + g.clock : "")).trim();
+                    if (clockStr) live += ' · ' + clockStr;
+                }
+            }
+            return ' <span class="rosterGameInfo" style="color:#d2e6f5;font-size:11px;font-weight:600">' + (g.away === team ? '@' : 'vs') + ' ' + opp + ' · ' + when + live + '</span>' + status;
         }
 
         function rosterRowScoreHtml(name) {
@@ -6814,6 +6879,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var season = cur.season;
                 var weekSel2 = document.getElementById("weekSel");
                 var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
+                await refreshGameStatus(season, week);
                 state.teamDefRaw = {};
                 state.teamPassDefRaw = {};
                 var newStats = await fetchCurrentSeasonStats(season, week);
