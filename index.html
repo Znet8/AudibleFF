@@ -3517,9 +3517,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var valRank = state.valRanks ? state.valRanks[p.pid] : null;
                 var valHtml = getValDisplay(pos, valRank);
                 var isOnRoster = state.roster.indexOf(name) >= 0;
-                var addBtnStyle = isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
+                var addBtnStyle = isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : hasGame ? 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer' : 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
                 var addBtnAction = isOnRoster ? '' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"';
-                h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + addBtnStyle + '"' + addBtnAction + '>+</button></td>';
+                h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + (isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : hasGame ? 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer' : 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer') + '"' + (isOnRoster ? '' : hasGame ? ' onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')"' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"') + '>+</button></td>';
                 h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + name + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
                 h += '<td class="pPos sticky2" style="color:' + posCol + '">' + posDisplay + '</td>';
                 h += '<td class="pTeam sticky3">' + p.team + '</td>';
@@ -3794,7 +3794,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var curSeason = getSeason();
 
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
-            h += '<h2 style="margin-bottom:4px">' + name + '</h2>';
+            h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h2 style="margin:0;flex:1">' + name + ' ' + getPlayerBtnHtml(pid) + '</h2></div>';
             h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + '</div>';
 
             var tabs = [{id:"fantasy",label:"Fantasy"},{id:"game",label:"Game Stats"},{id:"totals",label:"Season Totals"}];
@@ -4025,8 +4025,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
             }
             var ageStr = age ? '<span style="color:' + ageColor + '">(' + age + ')</span>' : '';
-            var h = getPlayerBtnHtml(pid);
-            h += '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
+            var h = '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
             var curWkActual = state.seasonWeekly[pid];
             if (curWkActual && curWkActual.isCurrent) h += '<div class="pmRow"><span class="pmLabel">Week ' + getWeek() + ' Pts</span><span class="pmVal" style="color:#fc3">' + curWkActual.curr.toFixed(1) + '</span></div>';
             h += '<div class="pmRow"><span class="pmLabel">Week ' + getWeek() + ' Projection</span><span class="pmVal" style="color:#4f4">' + proj.toFixed(1) + '</span></div>';
