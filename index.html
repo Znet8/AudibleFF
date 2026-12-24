@@ -1116,6 +1116,65 @@
             }
         }
 
+        .searchRow {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 10px;
+            position: relative;
+            flex-wrap: nowrap
+        }
+
+        .searchRow .searchBar {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: none;
+            margin-bottom: 0;
+            padding: 8px 8px 8px 32px;
+            font-size: 14px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300e5ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 8px center
+        }
+
+        .searchRow .seasonSel {
+            flex: 0 0 auto;
+            padding: 8px 4px;
+            font-size: 12px
+        }
+
+        .searchRow #seasonSel {
+            max-width: 110px
+        }
+
+        .searchRow #weekSel {
+            max-width: 84px
+        }
+
+        @media(max-width:768px) {
+            .searchRow {
+                gap: 4px
+            }
+
+            .searchRow .searchBar {
+                padding: 8px 6px 8px 28px;
+                background-position: 6px center
+            }
+
+            .searchRow .seasonSel {
+                padding: 8px 3px;
+                font-size: 11px
+            }
+
+            .searchRow #seasonSel {
+                max-width: 92px
+            }
+
+            .searchRow #weekSel {
+                max-width: 72px
+            }
+        }
+
     </style>
 </head>
 
@@ -1145,10 +1204,10 @@
         <span class="btn active" id="playersBtn" onclick="showPlayersView()">Players</span>
         <span class="btn" id="leagueSettingsBtn" onclick="showLeagueSettingsView()">League</span>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;position:relative;flex-wrap:nowrap">
-        <input class="searchBar" id="search" placeholder="Search players..." oninput="searchAutocomplete()" autocomplete="off" style="flex:1 1 120px;min-width:80px;max-width:200px;margin-bottom:0;padding:8px 10px;font-size:14px">
-        <select class="seasonSel" id="seasonSel" onchange="changeSeason()" style="flex-shrink:0;padding:8px 6px;font-size:12px;max-width:90px"></select>
-        <select class="seasonSel" id="weekSel" onchange="loadAll()" style="flex-shrink:0;padding:8px 6px;font-size:12px;max-width:80px"></select>
+    <div class="searchRow">
+        <input class="searchBar" id="search" placeholder="" oninput="searchAutocomplete()" autocomplete="off" aria-label="Search players">
+        <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
+        <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
         <div id="searchSuggest"></div>
     </div>
     <div id="legendWrap">
