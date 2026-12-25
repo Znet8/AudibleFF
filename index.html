@@ -1159,6 +1159,98 @@
             }
         }
 
+        #topBar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 80;
+            padding: 5px 20px 4px;
+            background: rgba(15, 38, 38, 0.96);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(0, 229, 255, 0.14);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35)
+        }
+
+        #topBarSpacer {
+            height: var(--topbar-h, 86px);
+            margin: -20px -20px 0 -20px;
+            pointer-events: none
+        }
+
+        #topBar .brandRow {
+            display: flex;
+            align-items: baseline;
+            gap: 0 10px;
+            flex-wrap: wrap;
+            row-gap: 0;
+            padding-right: 48px
+        }
+
+        #topBar .brandTag {
+            font-size: 14px;
+            color: #888;
+            letter-spacing: 1px
+        }
+
+        #topBar #headerTeam {
+            font-size: 10px;
+            color: #00e5ff;
+            letter-spacing: 0.5px
+        }
+
+        #topBar .brandSub {
+            font-size: 10px;
+            color: #888;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            line-height: 1.1;
+            margin-top: 1px
+        }
+
+        #topBar .updated {
+            font-size: 12px;
+            color: #00e5ff;
+            line-height: 1.2;
+            margin: 2px 0 4px
+        }
+
+        #topBar .btnRow {
+            margin-bottom: 0
+        }
+
+        #topBarSpacer + .searchRow {
+            margin-top: 8px
+        }
+
+        th,
+        th.sticky0,
+        th.sticky1,
+        th.sticky2,
+        th.sticky3 {
+            top: var(--topbar-h, 0px)
+        }
+
+        @media(max-width:768px) {
+            #topBar {
+                background: rgba(26, 53, 53, 0.96)
+            }
+
+            #topBar .btnRow {
+                gap: 4px
+            }
+
+            #topBar .btnRow .btn {
+                padding: 6px 4px;
+                min-width: 0
+            }
+
+            .tableWrap {
+                --topbar-h: 0px
+            }
+        }
+
     </style>
 </head>
 
@@ -1177,17 +1269,18 @@
         <div class="burgerSection"><div class="burgerSettings" onclick="openSupportModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><circle cx="12" cy="17" r="1" fill="#00e5ff" stroke="none"></circle></svg> Support</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="document.getElementById('burgerPanel').classList.remove('show');showOtherSettings()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</div></div>
     </div>
-    <div style="margin:-12px -12px 4px -12px;padding:6px 12px">
-        <div style="display:flex;align-items:baseline;gap:10px"><h1 style="font-size:16px;margin:0;line-height:1">AudibleFF</h1><span style="font-size:14px;color:#888;letter-spacing:1px">Adjust. Execute.</span><span id="headerTeam" style="font-size:10px;color:#00e5ff;letter-spacing:0.5px"></span></div>
-        <div style="margin-top:2px"><span style="font-size:10px;color:#888;letter-spacing:0.5px;text-transform:uppercase">Advanced Fantasy Football</span></div>
+    <div id="topBar">
+        <div class="brandRow"><h1 style="font-size:16px;margin:0;line-height:1">AudibleFF</h1><span class="brandTag">Adjust. Execute.</span><span id="headerTeam"></span></div>
+        <div class="brandSub">Advanced Fantasy Football</div>
+        <div class="updated" id="ts"></div>
+        <div class="btnRow">
+            <span class="btn" id="rosterBtn" onclick="showRosterView()">Team</span>
+            <span class="btn" id="matchupBtn" onclick="showMatchupView()">Matchup</span>
+            <span class="btn active" id="playersBtn" onclick="showPlayersView()">Players</span>
+            <span class="btn" id="leagueSettingsBtn" onclick="showLeagueSettingsView()">League</span>
+        </div>
     </div>
-    <div class="updated" id="ts" style="margin-top:8px"></div>
-    <div class="btnRow">
-        <span class="btn" id="rosterBtn" onclick="showRosterView()">Team</span>
-        <span class="btn" id="matchupBtn" onclick="showMatchupView()">Matchup</span>
-        <span class="btn active" id="playersBtn" onclick="showPlayersView()">Players</span>
-        <span class="btn" id="leagueSettingsBtn" onclick="showLeagueSettingsView()">League</span>
-    </div>
+    <div id="topBarSpacer" aria-hidden="true"></div>
     <div class="searchRow">
         <input class="searchBar" id="search" placeholder="" oninput="searchAutocomplete()" autocomplete="off" aria-label="Search players">
         <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
@@ -7684,6 +7777,17 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 }
             }
         })();
+
+        function syncTopBarHeight() {
+            var bar = document.getElementById("topBar");
+            if (!bar) return;
+            document.documentElement.style.setProperty("--topbar-h", bar.getBoundingClientRect().height + "px");
+        }
+        var topBarEl = document.getElementById("topBar");
+        syncTopBarHeight();
+        window.addEventListener("resize", syncTopBarHeight);
+        window.addEventListener("load", syncTopBarHeight);
+        if (topBarEl && window.ResizeObserver) new ResizeObserver(syncTopBarHeight).observe(topBarEl);
 
         buildSeasonDropdown();
         buildWeekDropdown();
