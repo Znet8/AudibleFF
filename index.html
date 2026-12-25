@@ -4235,6 +4235,31 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
         }
+        function renderClaimsSection() {
+            var claims = getClaims();
+            var pending = claims.filter(function(c) { return c.status === "pending"; });
+            var recent = claims.filter(function(c) { return c.status !== "pending"; }).slice(-5).reverse();
+            if (!pending.length && !recent.length) return "";
+            var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 6px;font-weight:700">Claims</div>';
+            if (pending.length) {
+                pending.sort(function(a, b) { return (a.seq || 0) - (b.seq || 0) || a.ts - b.ts; });
+                pending.forEach(function(c, i) {
+                    var color = c.action === "add" ? "#fa0" : "#f44";
+                    var icon = c.action === "add" ? "+" : "✕";
+                    var time = new Date(c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                    h += '<div style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span style="flex:1">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px">Pending · ' + time + '</span><span style="display:flex;gap:4px;margin-left:8px"><button data-claim-act="up" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 6px"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-claim-act="down" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 6px"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button data-claim-act="remove" data-claim-id="' + (c.id || String(c.ts)) + '" title="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:11px;padding:2px 6px">×</button></span></div>';
+                });
+            }
+            if (recent.length) {
+                recent.forEach(function(c) {
+                    var color = c.status === "done" ? "#4f4" : "#f44";
+                    var icon = c.status === "done" ? "✓" : "✗";
+                    h += '<div style="display:flex;align-items:center;padding:4px 8px;margin:2px 0;font-size:12px;opacity:0.6"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span>' + shortName(c.name) + '</span><span style="color:#888;font-size:10px;margin-left:auto">' + (c.status === "done" ? "Processed" : "Failed") + '</span></div>';
+                });
+            }
+            return h;
+        }
+
                     function getPlayerActionBtnHtml(pid) {
             var pl = state.players[pid];
             if (!pl) return "";
