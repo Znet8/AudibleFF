@@ -2539,11 +2539,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 rush_yd: 0,
                 rec_yd: 0,
                 rec: 0,
-                fum_lost: 0
+                fum_lost: 0,
+                fgm: 0,
+                xpm: 0,
+                longFG: 0
             };
             var pts = scorePlayer(s);
             var played = (s.pass_att||0)>0 || (s.rush_att||0)>0 || (s.rec_tgt||0)>0 || (s.fgm||0)>0 || (s.xpm||0)>0 || (s.xpmiss||0)>0 || (s.pts_allow_0||0)+(s.pts_allow_1_6||0)+(s.pts_allow_7_13||0)+(s.pts_allow_14_20||0)+(s.pts_allow_21_27||0)>0;
             if (played) store[pid].weeks++;
+            store[pid].fgm += (s.fgm || 0);
+            store[pid].xpm += (s.xpm || 0);
+            var fgBest = (s.fgm_50p || 0) > 0 ? 3 : (s.fgm_40_49 || 0) > 0 ? 2 : (s.fgm || 0) > 0 ? 1 : 0;
+            if (fgBest > store[pid].longFG) store[pid].longFG = fgBest;
             if (pts !== 0 || s.rec > 0 || s.rush_yd > 0 || s.pass_yd > 0) {
                 store[pid].total += pts;
                 store[pid].rush_att += (s.rush_att || 0);
@@ -3133,7 +3140,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var pastStart = state.multiTrend ? Math.max(2024, season - 3) : Math.max(2024, season - 2);
                 for (var ps = season - 1; ps >= pastStart; ps--) {
                     (function(ps) {
-                        var psCache = "ffPastStats_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
+                        var psCache = "ffPastStats_v2_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
                         var psCached = null;
                         try {
                             psCached = JSON.parse(localStorage.getItem(psCache) || "null");
@@ -3970,7 +3977,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (pos === "K") return [
                 (stats.fgm||0) || "–",
                 (stats.xpm||0) || "–",
-                stats.longFG || "–"
+                stats.longFG >= 3 ? "50+" : stats.longFG >= 2 ? "40-49" : stats.longFG >= 1 ? "1-39" : "–"
             ];
             if (pos === "D/ST" || pos === "DEF") return [
                 (stats.ptsAllowed||0) || "–",
@@ -4461,10 +4468,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var seasons = [];
             var ss = state.seasonStats[pid];
             if (ss && ss.weeks > 0) {
-                if (pos === "K") {
-                    var rawWks = state._rawWeeklyK ? state._rawWeeklyK[pid] : null;
-                    ss.longFG = rawWks ? getLongestFGSeason(rawWks) : "–";
-                }
                 seasons.push({ label: curSeason + " (Current)", stats: ss, current: true });
             }
             var pastStart = Math.max(2024, curSeason - 4);
