@@ -1311,10 +1311,7 @@
             if (!pl) return "";
             var nm = pl.first_name + " " + pl.last_name;
             var st = pl.injury_status || "";
-            if (!st || st === "Probable") {
-                var base = nm.replace(/\s+(II|III|IV|Jr\.?|Sr\.?)$/, "");
-                if ((state.injuryData[nm] || 0) > 0 || (state.injuryData[base] || 0) > 0) st = "Out";
-            }
+            if (st === "Probable") st = "";
             var onIR = state.rosterSlots.ir.indexOf(nm) >= 0;
             if ((!st || st === "Probable") && !onIR) return "";
             var label = (st && st !== "Probable") ? st : "IR";
