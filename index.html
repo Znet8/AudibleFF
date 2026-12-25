@@ -2549,8 +2549,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (played) store[pid].weeks++;
             store[pid].fgm += (s.fgm || 0);
             store[pid].xpm += (s.xpm || 0);
-            var fgBest = (s.fgm_50p || 0) > 0 ? 3 : (s.fgm_40_49 || 0) > 0 ? 2 : (s.fgm || 0) > 0 ? 1 : 0;
-            if (fgBest > store[pid].longFG) store[pid].longFG = fgBest;
+            if ((s.fgm_lng || 0) > store[pid].longFG) store[pid].longFG = s.fgm_lng || 0;
             if (pts !== 0 || s.rec > 0 || s.rush_yd > 0 || s.pass_yd > 0) {
                 store[pid].total += pts;
                 store[pid].rush_att += (s.rush_att || 0);
@@ -3140,7 +3139,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var pastStart = state.multiTrend ? Math.max(2024, season - 3) : Math.max(2024, season - 2);
                 for (var ps = season - 1; ps >= pastStart; ps--) {
                     (function(ps) {
-                        var psCache = "ffPastStats_v2_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
+                        var psCache = "ffPastStats_v3_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
                         var psCached = null;
                         try {
                             psCached = JSON.parse(localStorage.getItem(psCache) || "null");
@@ -3854,25 +3853,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getLongestFG(s) {
-            if (!s) return "–";
-            if ((s.fgm_50p || 0) > 0) return "50+";
-            if ((s.fgm_40_49 || 0) > 0) return "40-49";
-            if ((s.fgm || 0) > 0) return "1-39";
-            return "–";
+            if (!s || !(s.fgm_lng > 0)) return "–";
+            return String(s.fgm_lng);
         }
 
         function getLongestFGSeason(weeks) {
             var best = 0;
             weeks.forEach(function(s) {
-                if (!s) return;
-                if ((s.fgm_50p || 0) > 0) best = Math.max(best, 50);
-                else if ((s.fgm_40_49 || 0) > 0) best = Math.max(best, 40);
-                else if ((s.fgm || 0) > 0) best = Math.max(best, 1);
+                if (s && (s.fgm_lng || 0) > best) best = s.fgm_lng;
             });
-            if (best >= 50) return "50+";
-            if (best >= 40) return "40-49";
-            if (best >= 1) return "1-39";
-            return "–";
+            return best > 0 ? String(best) : "–";
         }
 
         function getPosSubTabs(pos) {
@@ -3977,7 +3967,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (pos === "K") return [
                 (stats.fgm||0) || "–",
                 (stats.xpm||0) || "–",
-                stats.longFG >= 3 ? "50+" : stats.longFG >= 2 ? "40-49" : stats.longFG >= 1 ? "1-39" : "–"
+                stats.longFG ? String(stats.longFG) : "–"
             ];
             if (pos === "D/ST" || pos === "DEF") return [
                 (stats.ptsAllowed||0) || "–",
@@ -4834,12 +4824,319 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        function loadLeagueScores(throughWeek) {
+            var season = state.nflSeason || getSeason();
+            var wk = parseInt(throughWeek, 10) || state.nflWeek || getWeek();
+            wk = Math.max(1, Math.min(18, wk));
+            return Promise.all([
+                fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }),
+                fetchWeeklyRawFresh(season, wk).catch(function() { return {}; })
+            ]).then(function(results) {
+                var data = results[0];
+                if (!data || !data.ok) throw new Error("League not found");
+                return {
+                    data: data,
+                    weeklyRaw: results[1] || {},
+                    pidIndex: buildPidIndex(),
+                    season: season,
+                    curWk: wk
+                };
+            });
+        }
+
+        function computeLeagueStandings(data, weeklyRaw, pidIndex, throughWeek) {
+            var league = data.league || {};
+            var members = (league.members || []).map(function(m) { return m.team; });
+            var rosters = data.rosters || {};
+            var schedule = league.schedule || {};
+            var overrides = league.overrides || {};
+            var standings = {};
+            members.forEach(function(t) {
+                standings[t] = { team: t, w: 0, l: 0, t: 0, pf: 0, pa: 0, gp: 0, streak: 0, streakChar: "", scores: [] };
+            });
+            var weekScores = {};
+            var weeksPlayed = 0;
+            for (var w = 1; w <= throughWeek; w++) {
+                var matchups = schedule[String(w)] || [];
+                var weekOvr = overrides[String(w)] || {};
+                var wkMap = {};
+                var playedThisWeek = false;
+                for (var i = 0; i < matchups.length; i++) {
+                    var m = weekOvr[i] ? weekOvr[i] : matchups[i];
+                    if (!m || !m.away || !m.home) continue;
+                    if (!standings[m.away] || !standings[m.home]) continue;
+                    var scoreA = calcTeamWeekScore(m.away, w, rosters, weeklyRaw, pidIndex);
+                    var scoreH = calcTeamWeekScore(m.home, w, rosters, weeklyRaw, pidIndex);
+                    if (scoreA === 0 && scoreH === 0) continue;
+                    playedThisWeek = true;
+                    var sa = standings[m.away];
+                    var sh = standings[m.home];
+                    sa.pf += scoreA;
+                    sa.pa += scoreH;
+                    sa.gp++;
+                    sh.pf += scoreH;
+                    sh.pa += scoreA;
+                    sh.gp++;
+                    sa.scores.push({ week: w, pts: scoreA, opp: m.home });
+                    sh.scores.push({ week: w, pts: scoreH, opp: m.away });
+                    wkMap[m.away] = scoreA;
+                    wkMap[m.home] = scoreH;
+                    if (scoreA > scoreH) {
+                        sa.w++;
+                        sa.streak = sa.streak > 0 ? sa.streak + 1 : 1;
+                        sa.streakChar = "W";
+                        sh.l++;
+                        sh.streak = sh.streak < 0 ? sh.streak - 1 : -1;
+                        sh.streakChar = "L";
+                    } else if (scoreH > scoreA) {
+                        sh.w++;
+                        sh.streak = sh.streak > 0 ? sh.streak + 1 : 1;
+                        sh.streakChar = "W";
+                        sa.l++;
+                        sa.streak = sa.streak < 0 ? sa.streak - 1 : -1;
+                        sa.streakChar = "L";
+                    } else {
+                        sa.t++;
+                        sh.t++;
+                        sa.streak = 0;
+                        sh.streak = 0;
+                        sa.streakChar = "T";
+                        sh.streakChar = "T";
+                    }
+                }
+                if (playedThisWeek) {
+                    weekScores[String(w)] = wkMap;
+                    weeksPlayed++;
+                }
+            }
+            var sorted = members.slice().sort(function(a, b) {
+                var sa = standings[a];
+                var sb = standings[b];
+                var pctA = sa.w + sa.t * 0.5;
+                var pctB = sb.w + sb.t * 0.5;
+                if (pctB !== pctA) return pctB - pctA;
+                return sa.pa - sb.pa;
+            });
+            return { members: members, standings: standings, sorted: sorted, weekScores: weekScores, weeksPlayed: weeksPlayed };
+        }
+
+        function computeLeaguePowerRankings(info) {
+            var members = info.members;
+            var standings = info.standings;
+            var weekKeys = Object.keys(info.weekScores);
+            var raw = {};
+            var ppgs = [];
+            var l3s = [];
+            members.forEach(function(t) {
+                var s = standings[t];
+                var gp = s.gp;
+                var allWins = 0;
+                var allTotal = 0;
+                weekKeys.forEach(function(wk) {
+                    var map = info.weekScores[wk];
+                    if (!map || map[t] === undefined) return;
+                    var mine = map[t];
+                    Object.keys(map).forEach(function(o) {
+                        if (o === t) return;
+                        allTotal++;
+                        if (mine > map[o]) allWins++;
+                        else if (mine === map[o]) allWins += 0.5;
+                    });
+                });
+                var recent = s.scores.slice(-3);
+                var l3Total = 0;
+                recent.forEach(function(x) { l3Total += x.pts; });
+                var row = {
+                    team: t,
+                    gp: gp,
+                    winPct: gp > 0 ? (s.w + s.t * 0.5) / gp : 0,
+                    allPct: allTotal > 0 ? allWins / allTotal : 0,
+                    ppg: gp > 0 ? s.pf / gp : 0,
+                    l3: recent.length ? l3Total / recent.length : 0
+                };
+                raw[t] = row;
+                if (gp > 0) {
+                    ppgs.push(row.ppg);
+                    l3s.push(row.l3);
+                }
+            });
+            var minPpg = ppgs.length ? Math.min.apply(null, ppgs) : 0;
+            var maxPpg = ppgs.length ? Math.max.apply(null, ppgs) : 0;
+            var minL3 = l3s.length ? Math.min.apply(null, l3s) : 0;
+            var maxL3 = l3s.length ? Math.max.apply(null, l3s) : 0;
+            var list = members.map(function(t) {
+                var r = raw[t];
+                var ppgNorm = maxPpg > minPpg ? (r.ppg - minPpg) / (maxPpg - minPpg) : (r.gp > 0 ? 0.5 : 0);
+                var l3Norm = maxL3 > minL3 ? (r.l3 - minL3) / (maxL3 - minL3) : (r.gp > 0 ? 0.5 : 0);
+                var score = r.gp > 0 ? (r.allPct * 45 + r.winPct * 20 + ppgNorm * 20 + l3Norm * 15) : 0;
+                return {
+                    team: t,
+                    gp: r.gp,
+                    score: score,
+                    allPct: r.allPct,
+                    winPct: r.winPct,
+                    ppg: r.ppg,
+                    l3: r.l3
+                };
+            });
+            list.sort(function(a, b) {
+                if (b.score !== a.score) return b.score - a.score;
+                if (b.winPct !== a.winPct) return b.winPct - a.winPct;
+                return b.ppg - a.ppg;
+            });
+            list.forEach(function(x, i) { x.rank = i + 1; });
+            return list;
+        }
+
+        function buildLeagueBracket(seeds) {
+            var n = seeds.length;
+            if (n < 2) return [];
+            var size = 2;
+            while (size < n) size *= 2;
+            var order = [1, 2];
+            while (order.length < size) {
+                var next = [];
+                var total = order.length * 2 + 1;
+                order.forEach(function(s) {
+                    next.push(s);
+                    next.push(total - s);
+                });
+                order = next;
+            }
+            var roundCount = Math.round(Math.log(size) / Math.log(2));
+            function roundTitle(ri) {
+                var fromEnd = roundCount - 1 - ri;
+                if (fromEnd === 0) return "Final";
+                if (fromEnd === 1) return "Semifinals";
+                if (fromEnd === 2) return "Quarterfinals";
+                return "Round " + (ri + 1);
+            }
+            function roundAbbr(ri) {
+                var fromEnd = roundCount - 1 - ri;
+                if (fromEnd === 0) return "F";
+                if (fromEnd === 1) return "SF";
+                if (fromEnd === 2) return "QF";
+                return "R" + (ri + 1);
+            }
+            function nextSide(game, abbr, gameIdx) {
+                if (game.known) return { seed: game.known, locked: true };
+                return { label: "Winner " + abbr + (gameIdx + 1) };
+            }
+            var rounds = [];
+            var firstGames = [];
+            for (var i = 0; i < size; i += 2) {
+                var aSeed = order[i];
+                var bSeed = order[i + 1];
+                var a = aSeed <= n ? { seed: aSeed } : null;
+                var b = bSeed <= n ? { seed: bSeed } : null;
+                var known = null;
+                if (!a) known = bSeed <= n ? bSeed : null;
+                else if (!b) known = aSeed;
+                firstGames.push({ a: a, b: b, known: known });
+            }
+            rounds.push({ title: roundTitle(0), abbr: roundAbbr(0), games: firstGames });
+            for (var ri = 1; ri < roundCount; ri++) {
+                var prev = rounds[ri - 1];
+                var games = [];
+                for (var gi = 0; gi < prev.games.length; gi += 2) {
+                    games.push({
+                        a: nextSide(prev.games[gi], prev.abbr, gi),
+                        b: nextSide(prev.games[gi + 1], prev.abbr, gi + 1),
+                        known: null
+                    });
+                }
+                rounds.push({ title: roundTitle(ri), abbr: roundAbbr(ri), games: games });
+            }
+            return rounds;
+        }
+
+        function renderLeagueBracket(rounds, seeds, teamName) {
+            var h = '<div style="display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;align-items:stretch">';
+            rounds.forEach(function(rd) {
+                h += '<div style="flex:0 0 200px;min-width:200px;display:flex;flex-direction:column;gap:8px">';
+                h += '<div style="font-size:10px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;text-align:center">' + rd.title + '</div>';
+                h += '<div style="display:flex;flex-direction:column;justify-content:space-around;gap:10px;flex:1">';
+                rd.games.forEach(function(g) {
+                    h += '<div style="background:rgba(0,229,255,0.03);border:1px solid rgba(0,229,255,0.12);border-radius:8px;padding:6px 8px">';
+                    [g.a, g.b].forEach(function(side) {
+                        if (!side) {
+                            h += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;color:#555"><span style="width:18px;text-align:center;font-size:10px;color:#444">-</span>Bye</div>';
+                        } else if (side.label) {
+                            h += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;color:#666;font-style:italic"><span style="width:18px"></span>' + side.label + '</div>';
+                        } else {
+                            var sd = seeds[side.seed - 1];
+                            var isMe = sd.team === teamName;
+                            var seedColor = side.seed === 1 ? "#ffd54f" : side.seed === 2 ? "#ddd" : side.seed === 3 ? "#cd7f32" : "#888";
+                            h += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0">';
+                            h += '<span style="width:18px;text-align:center;font-size:10px;font-weight:700;color:' + seedColor + '">' + side.seed + '</span>';
+                            h += '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:' + (isMe ? '#00e5ff' : (side.locked ? '#fff' : '#ddd')) + ';font-weight:' + (isMe ? '700' : (side.locked ? '600' : '400')) + '">' + sd.team + '</span>';
+                            h += '<span style="font-size:10px;color:#666">' + sd.record + '</span>';
+                            h += '</div>';
+                        }
+                    });
+                    h += '</div>';
+                });
+                h += '</div></div>';
+            });
+            h += '</div>';
+            return h;
+        }
+
         function renderLeaguePlayoffs(el) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see playoffs.</div></div>';
                 return;
             }
-            el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Playoff bracket will appear once standings are set.</div><div style="color:#555;font-size:12px;margin-top:8px">Bracket updates automatically based on final standings.</div></div>';
+            el.innerHTML = '<div class="loading">Loading playoff picture...</div>';
+            loadLeagueScores().then(function(ctx) {
+                var cur = computeLeagueStandings(ctx.data, ctx.weeklyRaw, ctx.pidIndex, ctx.curWk);
+                if (cur.weeksPlayed === 0) {
+                    el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">No games played yet.</div><div style="color:#555;font-size:12px;margin-top:8px">The projected playoff bracket will appear after Week 1.</div></div>';
+                    return;
+                }
+                var spots = Math.min(state.playoffFormat || 4, cur.sorted.length);
+                if (spots < 2) {
+                    el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Need at least 2 teams to project playoffs.</div></div>';
+                    return;
+                }
+                var style = state.playoffStyle || "single";
+                var styleLabel = style === "double" ? "Double Elimination" : style === "points" ? "Points-Based" : "Single Elimination";
+                var teamName = localStorage.getItem("ffTeamName") || "";
+                var seeds = cur.sorted.slice(0, spots).map(function(t, idx) {
+                    var s = cur.standings[t];
+                    return { seed: idx + 1, team: t, record: s.w + "-" + s.l + "-" + s.t, pf: s.pf };
+                });
+                var lastWeek = 0;
+                Object.keys(cur.weekScores).forEach(function(w) {
+                    var wn = parseInt(w, 10);
+                    if (wn > lastWeek) lastWeek = wn;
+                });
+                var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">Playoffs</div><span style="font-size:10px;color:#ffd54f;border:1px solid rgba(255,213,79,0.3);background:rgba(255,213,79,0.06);border-radius:10px;padding:2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">Projected</span></div>';
+                h += '<div style="font-size:11px;color:#888;margin-bottom:14px">Top ' + spots + ' &middot; ' + styleLabel + ' &middot; through Week ' + lastWeek + ' &middot; if the season ended today</div>';
+                if (style === "points") {
+                    h += '<div class="gameCard" style="margin-bottom:10px"><div style="font-size:13px;font-weight:700;color:#00e5ff;margin-bottom:6px">Points-Based Playoffs</div><div style="font-size:12px;color:#888;line-height:1.5">The top ' + spots + ' teams qualify. The champion is the team with the most cumulative points over the playoff weeks.</div></div>';
+                    h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:420px"><tr><th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Seed</th><th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Team</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Record</th><th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PF</th></tr>';
+                    seeds.forEach(function(sd, idx) {
+                        var isMe = sd.team === teamName;
+                        h += '<tr style="background:' + (isMe ? 'rgba(100,150,255,0.08)' : (idx % 2 === 1 ? 'rgba(255,255,255,0.02)' : '')) + '"><td style="padding:6px;color:#888">' + sd.seed + '</td><td style="padding:6px;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + '">' + sd.team + '</td><td style="padding:6px;text-align:center">' + sd.record + '</td><td style="padding:6px;text-align:center">' + sd.pf.toFixed(1) + '</td></tr>';
+                    });
+                    h += '</table></div>';
+                    el.innerHTML = h;
+                    return;
+                }
+                var rounds = buildLeagueBracket(seeds);
+                if (style === "double") {
+                    h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;margin-bottom:6px">Winners Bracket</div>';
+                }
+                h += renderLeagueBracket(rounds, seeds, teamName);
+                if (style === "double") {
+                    h += '<div class="gameCard" style="margin-top:8px"><div style="font-size:12px;font-weight:700;color:#00e5ff;margin-bottom:4px">Losers Bracket</div><div style="font-size:12px;color:#888;line-height:1.5">Teams that lose in the winners bracket drop to the losers bracket. The losers bracket winner meets the winners bracket champion in the Grand Final.</div></div>';
+                }
+                h += '<div style="font-size:11px;color:#555;margin-top:8px">Projection only - bracket updates as the standings change.</div>';
+                el.innerHTML = h;
+            }).catch(function() {
+                el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load playoff picture.</div></div>';
+            });
         }
 
         function formatPicks(picks) {
@@ -5128,11 +5425,174 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see power rankings.</div></div>';
                 return;
             }
-            el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Power rankings will appear once the draft is complete.</div></div>';
+            el.innerHTML = '<div class="loading">Loading power rankings...</div>';
+            loadLeagueScores().then(function(ctx) {
+                var cur = computeLeagueStandings(ctx.data, ctx.weeklyRaw, ctx.pidIndex, ctx.curWk);
+                if (cur.weeksPlayed === 0) {
+                    el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">No completed matchups yet.</div><div style="color:#555;font-size:12px;margin-top:8px">Power rankings will appear after the first week of games.</div></div>';
+                    return;
+                }
+                var ratings = computeLeaguePowerRankings(cur);
+                var lastWeek = 0;
+                Object.keys(cur.weekScores).forEach(function(w) {
+                    var wn = parseInt(w, 10);
+                    if (wn > lastWeek) lastWeek = wn;
+                });
+                var prevRanks = {};
+                if (lastWeek > 1) {
+                    var prev = computeLeagueStandings(ctx.data, ctx.weeklyRaw, ctx.pidIndex, lastWeek - 1);
+                    if (prev.weeksPlayed > 0) {
+                        computeLeaguePowerRankings(prev).forEach(function(p) { prevRanks[p.team] = p.rank; });
+                    }
+                }
+                var teamName = localStorage.getItem("ffTeamName") || "";
+                var h = '<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">Power Rankings</div><div style="font-size:11px;color:#888">Through Week ' + lastWeek + '</div></div>';
+                h += '<div style="font-size:11px;color:#666;margin-bottom:12px">Weekly strength index (0-100)</div>';
+                h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px"><tr>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">#</th>';
+                h += '<th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Team</th>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Record</th>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PF</th>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PPG</th>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">All-Play</th>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">L3</th>';
+                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Power</th></tr>';
+                ratings.forEach(function(r, idx) {
+                    var s = cur.standings[r.team];
+                    var isMe = r.team === teamName;
+                    var move = '<span style="color:#555">-</span>';
+                    if (prevRanks[r.team]) {
+                        var d = prevRanks[r.team] - r.rank;
+                        if (d > 0) move = '<span style="color:#4f4;font-weight:700">&#9650;' + d + '</span>';
+                        else if (d < 0) move = '<span style="color:#f44;font-weight:700">&#9660;' + Math.abs(d) + '</span>';
+                    }
+                    var rankColor = r.rank === 1 ? "#ffd54f" : r.rank <= 3 ? "#00e5ff" : "#aaa";
+                    var bg = isMe ? "rgba(100,150,255,0.08)" : (idx % 2 === 1 ? "rgba(255,255,255,0.02)" : "");
+                    h += '<tr style="background:' + bg + '">';
+                    h += '<td style="padding:7px 6px;text-align:center;white-space:nowrap"><span style="font-weight:700;color:' + rankColor + '">' + r.rank + '</span> <span style="font-size:10px">' + move + '</span></td>';
+                    h += '<td style="padding:7px 6px;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + ';white-space:nowrap">' + r.team + '</td>';
+                    h += '<td style="padding:7px 6px;text-align:center;white-space:nowrap">' + s.w + '-' + s.l + '-' + s.t + '</td>';
+                    h += '<td style="padding:7px 6px;text-align:center">' + s.pf.toFixed(1) + '</td>';
+                    h += '<td style="padding:7px 6px;text-align:center">' + r.ppg.toFixed(1) + '</td>';
+                    h += '<td style="padding:7px 6px;text-align:center">' + Math.round(r.allPct * 100) + '%</td>';
+                    h += '<td style="padding:7px 6px;text-align:center">' + r.l3.toFixed(1) + '</td>';
+                    h += '<td style="padding:7px 6px;text-align:center"><span style="font-weight:700;color:#4f4">' + r.score.toFixed(1) + '</span><div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:3px;width:64px"><div style="height:4px;width:' + Math.max(0, Math.min(100, r.score)).toFixed(0) + '%;background:linear-gradient(90deg,#00e5ff,#4f4);border-radius:2px"></div></div></td>';
+                    h += '</tr>';
+                });
+                h += '</table></div>';
+                h += '<div style="font-size:11px;color:#555;line-height:1.5;margin-top:10px">Power Score = 45% All-Play Win% (weekly score vs every team) + 20% Win% + 20% Points Per Game + 15% Last 3 Weeks. Arrows compare to the prior week.</div>';
+                el.innerHTML = h;
+            }).catch(function() {
+                el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load power rankings.</div></div>';
+            });
         }
 
+        var draftRecapData = null;
+
         function renderLeagueDraftRecap(el) {
-            el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Draft not yet conducted.</div><div style="color:#555;font-size:12px;margin-top:8px">Picks will appear here after the draft.</div></div>';
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the draft recap.</div></div>';
+                return;
+            }
+            el.innerHTML = '<div class="loading">Loading draft recap...</div>';
+            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data || !data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
+                draftRecapData = data;
+                var members = ((data.league || {}).members || []).map(function(m) { return m.team; });
+                if (!members.length) { el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">No teams in this league yet.</div></div>'; return; }
+                var teamName = localStorage.getItem("ffTeamName") || "";
+                if (members.indexOf(teamName) < 0) teamName = members[0];
+                var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:6px">Draft Recap</div>';
+                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Draft picks are not recorded yet. Showing each team\'s current roster with ADP, value, and projections.</div>';
+                h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">Team:</span><select id="draftRecapTeam" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderDraftRecapTeam(this.value)">';
+                members.forEach(function(m) {
+                    h += '<option value="' + m.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '"' + (m === teamName ? ' selected' : '') + '>' + m + '</option>';
+                });
+                h += '</select></div><div id="draftRecapContent"></div>';
+                el.innerHTML = h;
+                renderDraftRecapTeam(teamName);
+            }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load draft recap.</div></div>'; });
+        }
+
+        function renderDraftRecapTeam(team) {
+            var el = document.getElementById("draftRecapContent");
+            if (!el || !draftRecapData) return;
+            var roster = draftRecapData.rosters ? draftRecapData.rosters[team] : null;
+            if (!roster || !roster.slots) {
+                el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:13px">No roster synced for this team yet.</div></div>';
+                return;
+            }
+            var names = [];
+            Object.keys(roster.slots).forEach(function(k) {
+                if (!Array.isArray(roster.slots[k])) return;
+                roster.slots[k].forEach(function(n) { if (n && names.indexOf(n) < 0) names.push(n); });
+            });
+            var pidIdx = buildPidIndex();
+            var projList = [];
+            Object.keys(state.seasonProjections || {}).forEach(function(pid) {
+                var sp = state.seasonProjections[pid];
+                if (sp && sp.total > 0) projList.push({ pid: pid, total: sp.total });
+            });
+            projList.sort(function(a, b) { return b.total - a.total; });
+            var projRank = {};
+            projList.forEach(function(p, i) { projRank[p.pid] = i + 1; });
+            var rows = names.map(function(name) {
+                var pid = pidIdx[name];
+                var pl = pid ? state.players[pid] : null;
+                var pos = pl ? ((pl.fantasy_positions && pl.fantasy_positions[0]) || pl.position || "") : "";
+                var adpRank = pid && state.adpRanks ? state.adpRanks[pid] : null;
+                var adpDisp = adpRank ? getAdpDisplay(pid) : "-";
+                var valRank = pid && state.valRanks ? state.valRanks[pid] : null;
+                var valDisp = valRank ? getValDisplay(pos, valRank) : "-";
+                var sp = pid ? state.seasonProjections[pid] : null;
+                var proj = sp && sp.total > 0 ? sp.total : 0;
+                var diff = adpRank && pid && projRank[pid] ? adpRank - projRank[pid] : null;
+                return { name: name, pos: pos, adpRank: adpRank || 9999, adpDisp: adpDisp, valDisp: valDisp, proj: proj, diff: diff };
+            });
+            rows.sort(function(a, b) {
+                if (a.adpRank !== b.adpRank) return a.adpRank - b.adpRank;
+                return b.proj - a.proj;
+            });
+            var totalProj = 0;
+            var adpSum = 0;
+            var adpN = 0;
+            var steals = 0;
+            var reaches = 0;
+            rows.forEach(function(x) {
+                totalProj += x.proj;
+                if (x.adpRank < 9999) { adpSum += x.adpRank; adpN++; }
+                if (x.diff !== null) {
+                    if (x.diff >= 12) steals++;
+                    else if (x.diff <= -12) reaches++;
+                }
+            });
+            var h = '<div class="gameCard" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px"><span style="font-size:15px;font-weight:700;color:#00e5ff">' + team + '</span><span style="font-size:11px;color:#888">' + rows.length + ' players &middot; Proj ' + totalProj.toFixed(0) + ' pts' + (adpN ? ' &middot; Avg ADP ' + (adpSum / adpN).toFixed(1) : '') + '</span></div>';
+            if (steals || reaches) {
+                h += '<div style="font-size:11px;color:#888;margin-top:4px">' + (steals ? '<span style="color:#4f4">' + steals + ' value hit' + (steals === 1 ? '' : 's') + '</span>' : '') + (steals && reaches ? ' &middot; ' : '') + (reaches ? '<span style="color:#f44">' + reaches + ' reach' + (reaches === 1 ? '' : 'es') + '</span>' : '') + ' <span style="color:#555">(ADP vs projected rank)</span></div>';
+            }
+            h += '</div>';
+            if (!rows.length) {
+                el.innerHTML = h + '<div class="gameCard"><div style="color:#888;font-size:13px">No players on this roster yet.</div></div>';
+                return;
+            }
+            h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:500px"><tr>';
+            h += '<th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Player</th>';
+            h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Pos</th>';
+            h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">ADP</th>';
+            h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Val</th>';
+            h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Proj</th>';
+            h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Draft</th></tr>';
+            rows.forEach(function(x, idx) {
+                var tag = '<span style="color:#444">-</span>';
+                if (x.diff !== null) {
+                    if (x.diff >= 12) tag = '<span style="color:#4f4;font-weight:700">Steal +' + x.diff + '</span>';
+                    else if (x.diff <= -12) tag = '<span style="color:#f44;font-weight:700">Reach ' + x.diff + '</span>';
+                    else tag = '<span style="color:#777">' + (x.diff > 0 ? '+' + x.diff : x.diff) + '</span>';
+                }
+                h += '<tr style="background:' + (idx % 2 === 1 ? 'rgba(255,255,255,0.02)' : '') + '"><td style="padding:6px;white-space:nowrap">' + x.name + '</td><td style="padding:6px;text-align:center;color:#888">' + (x.pos || '-') + '</td><td style="padding:6px;text-align:center">' + x.adpDisp + '</td><td style="padding:6px;text-align:center">' + x.valDisp + '</td><td style="padding:6px;text-align:center">' + (x.proj > 0 ? x.proj.toFixed(0) : '-') + '</td><td style="padding:6px;text-align:center;white-space:nowrap">' + tag + '</td></tr>';
+            });
+            h += '</table></div>';
+            el.innerHTML = h;
         }
 
         function populateLeagueSettingsForm() {
