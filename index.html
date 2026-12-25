@@ -3025,6 +3025,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 document.getElementById("myGames").innerHTML = "";
                 var cur = await getCurrentWeekAndSeason();
                 var season = cur.season;
+                state.nflSeason = season;
+                state.nflWeek = cur.week;
                 var weekSel2 = document.getElementById("weekSel");
                 var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
                 var pc = "ffPlayers_" + season;
@@ -3782,6 +3784,28 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 try { localStorage.setItem(cacheKey, JSON.stringify(store)); } catch(e) {}
                 return store;
+            });
+        }
+
+        function fetchWeeklyRawFresh(season, week) {
+            return fetchWeeklyRaw(season).then(function(store) {
+                if (!store) store = {};
+                if (!week || week < 1 || week > weeksInSeason(season)) return store;
+                return fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(r) {
+                    return r.json();
+                }).then(function(data) {
+                    if (!data) return store;
+                    var entries = Array.isArray(data) ? data : Object.values(data || {});
+                    entries.forEach(function(entry) {
+                        var pid = entry.player_id;
+                        if (!pid) return;
+                        var s = entry.stats || entry;
+                        if (!store[pid]) store[pid] = [];
+                        store[pid][week - 1] = s;
+                    });
+                    try { localStorage.setItem("ffWeeklyRaw_" + season, JSON.stringify(store)); } catch(e) {}
+                    return store;
+                }).catch(function() { return store; });
             });
         }
 
@@ -4603,13 +4627,21 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return;
             }
             el.innerHTML = '<div class="loading">Loading standings...</div>';
-            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+            var season = state.nflSeason || getSeason();
+            var weekToRefresh = state.nflWeek || getWeek();
+            Promise.all([
+                fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }),
+                fetchWeeklyRawFresh(season, weekToRefresh).catch(function() { return {}; })
+            ]).then(function(results) {
+                var data = results[0];
+                var weeklyRaw = results[1] || {};
+                var pidIndex = buildPidIndex();
                 if (!data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
                 var league = data.league;
                 var members = league.members.map(function(m) { return m.team; });
                 var rosters = data.rosters;
                 var teamName = localStorage.getItem("ffTeamName") || "";
-                var curWk = getWeek();
+                var curWk = Math.max(1, Math.min(18, weekToRefresh));
                 var schedule = league.schedule || {};
                 var overrides = league.overrides || {};
                 var standings = {};
@@ -4621,29 +4653,34 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         var m = weekOvr[i] ? weekOvr[i] : matchups[i];
                         if (!m || !m.away || !m.home) continue;
                         if (!standings[m.away] || !standings[m.home]) continue;
-                        var scoreA = calcTeamWeekScore(m.away, w, rosters);
-                        var scoreH = calcTeamWeekScore(m.home, w, rosters);
+                        var scoreA = calcTeamWeekScore(m.away, w, rosters, weeklyRaw, pidIndex);
+                        var scoreH = calcTeamWeekScore(m.home, w, rosters, weeklyRaw, pidIndex);
+                        if (scoreA === 0 && scoreH === 0) continue;
                         standings[m.away].pf += scoreA;
                         standings[m.away].pa += scoreH;
                         standings[m.home].pf += scoreH;
                         standings[m.home].pa += scoreA;
                         if (scoreA > scoreH) {
                             standings[m.away].w++;
-                            standings[m.home].l++;
-                            standings[m.away].streak++;
+                            standings[m.away].streak = standings[m.away].streak > 0 ? standings[m.away].streak + 1 : 1;
                             standings[m.away].streakChar = "W";
-                            standings[m.home].streak = -Math.abs(standings[m.home].streak) - (standings[m.home].streak > 0 ? 1 : 0);
-                            if (standings[m.home].streak < 0) standings[m.home].streakChar = "L";
+                            standings[m.home].l++;
+                            standings[m.home].streak = standings[m.home].streak < 0 ? standings[m.home].streak - 1 : -1;
+                            standings[m.home].streakChar = "L";
                         } else if (scoreH > scoreA) {
                             standings[m.home].w++;
-                            standings[m.away].l++;
-                            standings[m.home].streak++;
+                            standings[m.home].streak = standings[m.home].streak > 0 ? standings[m.home].streak + 1 : 1;
                             standings[m.home].streakChar = "W";
-                            standings[m.away].streak = -Math.abs(standings[m.away].streak) - (standings[m.away].streak > 0 ? 1 : 0);
-                            if (standings[m.away].streak < 0) standings[m.away].streakChar = "L";
+                            standings[m.away].l++;
+                            standings[m.away].streak = standings[m.away].streak < 0 ? standings[m.away].streak - 1 : -1;
+                            standings[m.away].streakChar = "L";
                         } else {
                             standings[m.away].t++;
+                            standings[m.away].streak = 0;
+                            standings[m.away].streakChar = "T";
                             standings[m.home].t++;
+                            standings[m.home].streak = 0;
+                            standings[m.home].streakChar = "T";
                         }
                     }
                 }
@@ -4662,7 +4699,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var pct = (s.w + s.l + s.t > 0) ? Math.round((s.w + s.t * 0.5) / (s.w + s.l + s.t) * 100) : 0;
                     var gb = leaderPts - (s.w + s.t * 0.5);
                     var gbStr = gb === 0 ? "–" : (gb % 1 === 0 ? gb : gb.toFixed(1));
-                    var streakStr = s.streakChar ? s.streakChar + Math.abs(s.streak) : "–";
+                    var streakStr = s.streakChar ? (s.streakChar === "T" ? "T" : s.streakChar + Math.abs(s.streak)) : "–";
                     var streakColor = s.streak > 0 ? "#4f4" : s.streak < 0 ? "#f44" : "#888";
                     var playoffPct = idx < playoffSpots ? 100 : idx < playoffSpots + 2 ? Math.max(10, Math.round(50 - (idx - playoffSpots) * 20)) : Math.max(1, Math.round(5 - (idx - playoffSpots - 2) * 2));
                     var isMe = t === teamName;
@@ -4673,22 +4710,32 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
         }
 
-        function calcTeamWeekScore(teamName, week, rosters) {
-            var r = rosters[teamName];
-            if (!r || !r.slots) return 0;
+        function buildPidIndex() {
+            var idx = {};
+            Object.keys(state.players).forEach(function(pid) {
+                var pl = state.players[pid];
+                if (!pl) return;
+                idx[pl.first_name + " " + pl.last_name] = pid;
+            });
+            return idx;
+        }
+
+        function calcTeamWeekScore(teamName, week, rosters, weeklyRaw, pidIndex) {
+            var r = rosters ? rosters[teamName] : null;
+            if (!r || !r.slots || !weeklyRaw) return 0;
+            if (!pidIndex) pidIndex = buildPidIndex();
             var total = 0;
             var starterKeys = ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k"];
             starterKeys.forEach(function(key) {
                 if (!r.slots[key]) return;
                 r.slots[key].forEach(function(playerName) {
                     if (!playerName) return;
-                    var pid = Object.keys(state.players).find(function(p) {
-                        var pl = state.players[p];
-                        return pl && (pl.first_name + " " + pl.last_name) === playerName;
-                    });
-                    if (pid && state.seasonStats[pid]) {
-                        total += 0;
-                    }
+                    var pid = pidIndex[playerName];
+                    if (!pid) return;
+                    var weeks = weeklyRaw[pid];
+                    var raw = weeks ? weeks[week - 1] : null;
+                    if (!raw) return;
+                    total += scorePlayer(raw);
                 });
             });
             return total;
@@ -4705,7 +4752,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var league = data.league;
                 var schedule = league.schedule || {};
                 var overrides = league.overrides || {};
-                var curWk = getWeek();
+                var curWk = Math.max(1, Math.min(18, state.nflWeek || getWeek()));
                 var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">Week:</span><select id="scoreboardWeek" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScoreboardWeek(this.value)">';
                 for (var w = Math.min(curWk, 18); w >= 1; w--) {
                     h += '<option value="' + w + '"' + (w === curWk ? ' selected' : '') + '>Week ' + w + '</option>';
@@ -4719,22 +4766,43 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function renderScoreboardWeek(week) {
             if (!state.leagueCode) return;
-            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) return;
+            week = parseInt(week, 10) || 1;
+            var season = state.nflSeason || getSeason();
+            var el = document.getElementById("scoreboardContent");
+            Promise.all([
+                fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }),
+                fetchWeeklyRawFresh(season, week).catch(function() { return {}; })
+            ]).then(function(results) {
+                var data = results[0];
+                var weeklyRaw = results[1] || {};
+                if (!data.ok || !el) return;
                 var league = data.league;
+                var rosters = data.rosters || {};
                 var schedule = league.schedule || {};
                 var overrides = league.overrides || {};
-                var matchups = schedule[String(week)] || [];
+                var matchups = (schedule[String(week)] || []).slice();
                 var weekOvr = overrides[String(week)] || {};
+                var pidIndex = buildPidIndex();
                 var h = '';
                 for (var i = 0; i < matchups.length; i++) {
-                    var m = weekOvr[i] ? weekOvr[i] : matchups[i];
-                    if (!m) continue;
-                    h += '<div class="gameCard" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:14px">' + m.away + '</span><span style="color:#888;font-size:12px">vs</span><span style="font-weight:700;font-size:14px">' + m.home + '</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:16px;font-weight:700"><span style="color:#4f4">–</span><span style="color:#4f4">–</span></div></div>';
+                    if (weekOvr[i]) matchups[i] = weekOvr[i];
+                    var m = matchups[i];
+                    if (!m || !m.away || !m.home) continue;
+                    var scoreA = calcTeamWeekScore(m.away, week, rosters, weeklyRaw, pidIndex);
+                    var scoreH = calcTeamWeekScore(m.home, week, rosters, weeklyRaw, pidIndex);
+                    var played = scoreA !== 0 || scoreH !== 0;
+                    var aWin = played && scoreA > scoreH;
+                    var hWin = played && scoreH > scoreA;
+                    var aColor = !played ? '#888' : aWin ? '#4f4' : hWin ? '#888' : '#fc3';
+                    var hColor = !played ? '#888' : hWin ? '#4f4' : aWin ? '#888' : '#fc3';
+                    var aDisp = played ? scoreA.toFixed(1) : '–';
+                    var hDisp = played ? scoreH.toFixed(1) : '–';
+                    h += '<div class="gameCard" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:14px;color:' + (aWin ? '#4f4' : '#fff') + '">' + m.away + '</span><span style="color:#888;font-size:12px">vs</span><span style="font-weight:700;font-size:14px;color:' + (hWin ? '#4f4' : '#fff') + '">' + m.home + '</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:16px;font-weight:700"><span style="color:' + aColor + '">' + aDisp + '</span><span style="color:' + hColor + '">' + hDisp + '</span></div></div>';
                 }
                 if (!matchups.length) h = '<div class="gameCard"><div style="color:#888">No matchups for Week ' + week + '.</div></div>';
-                var el = document.getElementById("scoreboardContent");
-                if (el) el.innerHTML = h;
+                el.innerHTML = h;
+            }).catch(function() {
+                if (el) el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load scoreboard.</div></div>';
             });
         }
 
@@ -6843,6 +6911,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (!anyLive) return;
                 var cur = await getCurrentWeekAndSeason();
                 var season = cur.season;
+                state.nflSeason = season;
+                state.nflWeek = cur.week;
                 var weekSel2 = document.getElementById("weekSel");
                 var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
                 await refreshGameStatus(season, week);
