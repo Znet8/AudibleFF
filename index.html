@@ -1062,24 +1062,6 @@
             color: #4f4
         }
 
-                    var c = e.competitions[0];
-                    var ht = "",
-                        at = "";
-                    c.competitors.forEach(function(x) {
-                        if (x.homeAway === "home") ht = x.team;
-                        if (x.homeAway === "away") at = x.team;
-                    });
-                    state.games.push({
-                        home: ht.abbreviation,
-                        away: at.abbreviation,
-                        homeName: ht.displayName,
-                        awayName: at.displayName,
-                        date: new Date(e.date),
-                        venue: c.venue ? c.venue.fullName : "",
-                        state: e.status && e.status.type ? e.status.type.state : "pre",
-                        completed: e.status && e.status.type ? !!e.status.type.completed : false
-                    });
-
         .rosterGameInfo {
             display: block;
             white-space: normal;
@@ -1126,9 +1108,9 @@
         }
 
         .searchRow .searchBar {
-            flex: 1 1 auto;
+            flex: 0 1 180px;
             min-width: 0;
-            max-width: none;
+            max-width: 220px;
             margin-bottom: 0;
             padding: 8px 8px 8px 32px;
             font-size: 14px;
@@ -1157,6 +1139,8 @@
             }
 
             .searchRow .searchBar {
+                flex: 1 1 auto;
+                max-width: none;
                 padding: 8px 6px 8px 28px;
                 background-position: 6px center
             }
@@ -4026,113 +4010,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
         }
-
-                function getPlayerBtnHtml(pid) {
-            var pl = state.players[pid];
-            if (!pl) return "";
-            var name = pl.first_name + " " + pl.last_name;
-            var isOnRoster = state.roster.indexOf(name) >= 0;
-            var team = pl.team;
-            var playingThisWeek = state.games.some(function(g) { return g.home === team || g.away === team; });
-            if (isOnRoster) {
-                if (playingThisWeek) {
-                    return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'drop\')" style="width:100%;margin-top:10px;background:transparent;border:2px solid #fa0;color:#fa0;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">⚠ Drop (Queues for Wed)</button>';
-                } else {
-                    return '<button onclick="doRelease(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="width:100%;margin-top:10px;background:transparent;border:2px solid #f44;color:#f44;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">✕ Drop</button>';
-                }
-            } else {
-                if (playingThisWeek) {
-                    return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')" style="width:100%;margin-top:10px;background:transparent;border:2px solid #fa0;color:#fa0;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">+ Add (Queues for Wed)</button>';
-                } else {
-                    return '<button onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="width:100%;margin-top:10px;background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;border-radius:4px;padding:8px;font-size:13px;font-weight:700;cursor:pointer">+ Add</button>';
-                }
-            }
-        }
-
-        function getClaims() {
-            try { return JSON.parse(localStorage.getItem("ffClaims") || "[]"); } catch(e) { return []; }
-        }
-
-        function saveClaims(claims) {
-            localStorage.setItem("ffClaims", JSON.stringify(claims));
-        }
-
-        function queueClaim(name, action) {
-            var claims = getClaims();
-            claims.push({ name: name, action: action, ts: Date.now(), status: "pending" });
-            saveClaims(claims);
-            hideModals();
-            alert("Queued – will process Wednesday after all games.");
-        }
-
-        function processClaims() {
-            var claims = getClaims();
-            var pending = claims.filter(function(c) { return c.status === "pending"; });
-            if (!pending.length) return;
-            pending.sort(function(a, b) { return a.ts - b.ts; });
-            pending.forEach(function(c) {
-                if (c.action === "add") {
-                    if (state.roster.indexOf(c.name) >= 0) { c.status = "done"; return; }
-                    if (state.roster.length >= state.rosterSize) { c.status = "failed"; return; }
-                    quickAddPlayer(c.name);
-                    c.status = "done";
-                } else if (c.action === "drop") {
-                    if (state.roster.indexOf(c.name) < 0) { c.status = "failed"; return; }
-                    removePlayerFromRoster(c.name);
-                    c.status = "done";
-                }
-            });
-            saveClaims(claims);
-            renderRosterList();
-        }
-
-        function renderClaimsSection() {
-            var claims = getClaims();
-            var pending = claims.filter(function(c) { return c.status === "pending"; });
-            var recent = claims.filter(function(c) { return c.status !== "pending"; }).slice(-5).reverse();
-            if (!pending.length && !recent.length) return "";
-            var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 6px;font-weight:700">Claims</div>';
-            if (pending.length) {
-                pending.sort(function(a, b) { return (a.seq || 0) - (b.seq || 0) || a.ts - b.ts; });
-                pending.forEach(function(c, i) {
-                    var color = c.action === "add" ? "#fa0" : "#f44";
-                    var icon = c.action === "add" ? "+" : "✕";
-                    var time = new Date(c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                    h += '<div style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span style="flex:1">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px">Pending · ' + time + '</span><span style="display:flex;gap:4px;margin-left:8px"><button data-claim-act="up" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 6px"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-claim-act="down" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 6px"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button data-claim-act="remove" data-claim-id="' + (c.id || String(c.ts)) + '" title="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:11px;padding:2px 6px">×</button></span></div>';
-                });
-            }
-            if (recent.length) {
-                recent.forEach(function(c) {
-                    var color = c.status === "done" ? "#4f4" : "#f44";
-                    var icon = c.status === "done" ? "✓" : "✗";
-                    h += '<div style="display:flex;align-items:center;padding:4px 8px;margin:2px 0;font-size:12px;opacity:0.6"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span>' + shortName(c.name) + '</span><span style="color:#888;font-size:10px;margin-left:auto">' + (c.status === "done" ? "Processed" : "Failed") + '</span></div>';
-                });
-            }
-            return h;
-        }   
-                    function getPlayerBtnHtml(pid) {
-            var pl = state.players[pid];
-            if (!pl) return "";
-            var name = pl.first_name + " " + pl.last_name;
-            var isOnRoster = state.roster.indexOf(name) >= 0;
-            var team = pl.team;
-            var playingThisWeek = state.games.some(function(g) { return g.home === team || g.away === team; });
-            var btnStyle = "display:inline-block;margin:8px 0;background:transparent;border-radius:4px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;min-width:80px;text-align:center";
-            if (isOnRoster) {
-                if (playingThisWeek) {
-                    return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'drop\')" style="' + btnStyle + ';border:2px solid #fa0;color:#fa0">⚠ Drop</button>';
-                } else {
-                    return '<button onclick="doRelease(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="' + btnStyle + ';border:2px solid #f44;color:#f44">✕ Drop</button>';
-                }
-            } else {
-                if (playingThisWeek) {
-                    return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')" style="' + btnStyle + ';border:2px solid #fa0;color:#fa0">+ Add</button>';
-                } else {
-                    return '<button onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="' + btnStyle + ';border:2px solid rgba(100,255,100,0.5);color:#4f4">+ Add</button>';
-                }
-            }
-        }
-
+  
         function getClaims() {
             if (state.leagueCode) return state.claims || [];
             try { return JSON.parse(localStorage.getItem("ffClaims") || "[]"); } catch(e) { return []; }
@@ -4574,13 +4452,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             playerModalTab = "fantasy";
             playerModalSubTab = "";
             renderPlayerModalTabs();
-            return;
-            var ps = state.pastSeasons[season];
-            if (ps) {
-                var d = ps[pid];
-                if (d) return d.total.toFixed(0);
-            }
-            return "–";
         }
 
         function getPastSeasonAvg(pid, season) {
@@ -5512,7 +5383,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div class="pmRow"><span class="pmLabel">Link</span><span class="pmVal" style="font-size:11px;word-break:break-all;max-width:200px">' + WORKER_URL + 'join/' + state.leagueCode + '</span></div>';
                 h += '<div style="margin-top:12px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="copyLeagueLink()">Copy Invite Link</button></div>';
                 if (state.isCommissioner) {
-                    h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="hideModals();showLeagueSettingsView()">Set Matchups</button></div>';
+                    h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="hideModals();leagueTab=\'rules\';showLeagueSettingsView()">Set Matchups</button></div>';
                     h += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #334">';
                     h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Co-Commissioner</div>';
                     h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Second person who can also edit league settings.</div>';
@@ -5575,6 +5446,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function createLeague() {
             var name = document.getElementById("lgName").value.trim();
             var team = localStorage.getItem("ffTeamName") || "Commissioner";
+            localStorage.setItem("ffTeamName", team);
+            var ht = document.getElementById("headerTeam");
+            if (ht) ht.textContent = team;
             if (!name) { alert("Enter a league name."); return; }
             fetch(WORKER_URL + "league/create", {
                 method: "POST",
@@ -5734,10 +5608,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             else if (key === "multiTrend") localStorage.setItem("ffMultiTrend", val ? "1" : "0");
             else if (key === "sellSignal") localStorage.setItem("ffSellSignal", val ? "1" : "0");
             else if (key === "legendVisible") { localStorage.setItem("ffLegendVisible", val ? "1" : "0"); applyLegendVisibility(); }
-            renderTable();
+            renderTableIfActive();
         }
 
         function showSettings() {
+            leagueTab = "rules";
+            showLeagueSettingsView();
+            return;
             document.getElementById("pprSelect").value = state.ppr;
             document.getElementById("flexSelect").value = state.superflex;
             var s = state.score;
@@ -5784,44 +5661,56 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function saveSettings() {
-            var onlyDisplay = state.ppr === parseFloat(document.getElementById("pprSelect").value) && state.superflex === document.getElementById("flexSelect").value && state.dynasty === document.getElementById("dynastyMode").checked && state.salaryEnabled === document.getElementById("salaryEnabled").checked && state.salaryCap === (parseFloat(document.getElementById("salaryCap").value) || 200) && state.leagueSize === parseInt(document.getElementById("leagueSize").value) && state.superflexCount === (parseInt(document.getElementById("lineupWildcard").value) || 1) && state.rookieFlag === document.getElementById("rookieFlag").checked && state.multiTrend === document.getElementById("multiTrend").checked && state.sellSignal === document.getElementById("sellSignal").checked && state.legendVisible === document.getElementById("legendVisible").checked && state.lineupQB === parseInt(document.getElementById("lineupQB").value) && state.lineupRB === parseInt(document.getElementById("lineupRB").value) && state.lineupWR === parseInt(document.getElementById("lineupWR").value) && state.lineupTE === parseInt(document.getElementById("lineupTE").value) && state.lineupFlex === parseInt(document.getElementById("lineupFlex").value) && state.lineupDst === parseInt(document.getElementById("lineupDst").value) && state.lineupK === parseInt(document.getElementById("lineupK").value) && state.rosterSize === parseInt(document.getElementById("rosterSize").value) && state.irSize === parseInt(document.getElementById("irSize").value) && state.draftType === document.getElementById("draftType").value && state.auctionBudget === parseInt(document.getElementById("auctionBudget").value) && state.draftOrder === document.getElementById("draftOrder").value && state.playoffFormat === parseInt(document.getElementById("playoffFormat").value) && state.playoffStyle === document.getElementById("playoffStyle").value && state.tiebreaker === document.getElementById("tiebreaker").value && state.waiverPriority === document.getElementById("waiverPriority").value && state.lineupDeadline === document.getElementById("lineupDeadline").value && state.maxLineupChanges === parseInt(document.getElementById("maxLineupChanges").value) && state.minStarters === parseInt(document.getElementById("minStarters").value) && state.tradeDeadlineWeek === parseInt(document.getElementById("tradeDeadlineWeek").value) && state.vetoPeriod === parseInt(document.getElementById("vetoPeriod").value) && state.maxTradesPerWeek === parseInt(document.getElementById("maxTradesPerWeek").value) && state.maxTradesPerSeason === parseInt(document.getElementById("maxTradesPerSeason").value) && state.keeperCount === parseInt(document.getElementById("keeperCount").value) && state.rookieDraftYear === parseInt(document.getElementById("rookieDraftYear").value) && state.freeAgencyOpenWeek === parseInt(document.getElementById("freeAgencyOpenWeek").value) && state.freeAgencyCloseWeek === parseInt(document.getElementById("freeAgencyCloseWeek").value) && state.maxDynastyRoster === parseInt(document.getElementById("maxDynastyRoster").value) && state.forfeitRule === document.getElementById("forfeitRule").value && state.commissionerOverride === document.getElementById("commissionerOverride").checked;
+            function intField(id, fb) {
+                var raw = document.getElementById(id).value;
+                if (raw === "" || raw === null) return fb;
+                var n = parseInt(raw, 10);
+                return isNaN(n) ? fb : n;
+            }
+            var onlyDisplay = false;
             state.ppr = parseFloat(document.getElementById("pprSelect").value);
             state.superflex = document.getElementById("flexSelect").value;
             document.getElementById("wildcardWrap").style.display = state.superflex === "yes" ? "block" : "none";
+            function scoreVal(id, fb) {
+                var raw = document.getElementById(id).value;
+                if (raw === "" || raw === null) return fb;
+                var n = parseFloat(raw);
+                return isNaN(n) ? fb : n;
+            }
             state.score = {
-                passYd: parseFloat(document.getElementById("scPassYd").value) || DEFAULT_SCORE.passYd,
-                passTd: parseFloat(document.getElementById("scPassTd").value) || DEFAULT_SCORE.passTd,
-                int: parseFloat(document.getElementById("scInt").value) || DEFAULT_SCORE.int,
-                rushYd: parseFloat(document.getElementById("scRushYd").value) || DEFAULT_SCORE.rushYd,
-                rushTd: parseFloat(document.getElementById("scRushTd").value) || DEFAULT_SCORE.rushTd,
-                recvYd: parseFloat(document.getElementById("scRecvYd").value) || DEFAULT_SCORE.recvYd,
-                recvTd: parseFloat(document.getElementById("scRecvTd").value) || DEFAULT_SCORE.recvTd,
-                twoPt: parseFloat(document.getElementById("scTwoPt").value) || DEFAULT_SCORE.twoPt,
-                fumble: parseFloat(document.getElementById("scFumble").value) || DEFAULT_SCORE.fumble,
-                safety: parseFloat(document.getElementById("scSafety").value) || DEFAULT_SCORE.safety,
-                xp: parseFloat(document.getElementById("scXp").value) || DEFAULT_SCORE.xp,
-                xpMissed: parseFloat(document.getElementById("scXpMissed").value) || DEFAULT_SCORE.xpMissed,
-                fg: parseFloat(document.getElementById("scFg").value) || DEFAULT_SCORE.fg,
-                fg40: parseFloat(document.getElementById("scFg40").value) || DEFAULT_SCORE.fg40,
-                fg50: parseFloat(document.getElementById("scFg50").value) || DEFAULT_SCORE.fg50,
-                fgMissed: parseFloat(document.getElementById("scFgMissed").value) || DEFAULT_SCORE.fgMissed,
-                fgMissed40: parseFloat(document.getElementById("scFgMissed40").value) || DEFAULT_SCORE.fgMissed40,
-                fgMissed50: parseFloat(document.getElementById("scFgMissed50").value) || DEFAULT_SCORE.fgMissed50,
-                pick6: parseFloat(document.getElementById("scPick6").value) || DEFAULT_SCORE.pick6,
-                fumRecTD: parseFloat(document.getElementById("scFumRecTD").value) || DEFAULT_SCORE.fumRecTD,
-                kickRetTD: parseFloat(document.getElementById("scKickRetTD").value) || DEFAULT_SCORE.kickRetTD,
-                puntRetTD: parseFloat(document.getElementById("scPuntRetTD").value) || DEFAULT_SCORE.puntRetTD,
-                blockedKick: parseFloat(document.getElementById("scBlockedKick").value) || DEFAULT_SCORE.blockedKick,
-                blockedPunt: parseFloat(document.getElementById("scBlockedPunt").value) || DEFAULT_SCORE.blockedPunt,
-                defTd: parseFloat(document.getElementById("scDefTd").value) || DEFAULT_SCORE.defTd,
-                defTo: parseFloat(document.getElementById("scDefTo").value) || DEFAULT_SCORE.defTo,
-                def0: parseFloat(document.getElementById("scDef0").value) || DEFAULT_SCORE.def0,
-                def7: parseFloat(document.getElementById("scDef7").value) || DEFAULT_SCORE.def7,
-                def14: parseFloat(document.getElementById("scDef14").value) || DEFAULT_SCORE.def14,
-                def21: parseFloat(document.getElementById("scDef21").value) || DEFAULT_SCORE.def21,
-                def28: parseFloat(document.getElementById("scDef28").value) || DEFAULT_SCORE.def28,
-                defYds: parseFloat(document.getElementById("scDefYds").value) || DEFAULT_SCORE.defYds,
-                maxPtsPerWeek: parseFloat(document.getElementById("scMaxPts").value) || 0
+                passYd: scoreVal("scPassYd", DEFAULT_SCORE.passYd),
+                passTd: scoreVal("scPassTd", DEFAULT_SCORE.passTd),
+                int: scoreVal("scInt", DEFAULT_SCORE.int),
+                rushYd: scoreVal("scRushYd", DEFAULT_SCORE.rushYd),
+                rushTd: scoreVal("scRushTd", DEFAULT_SCORE.rushTd),
+                recvYd: scoreVal("scRecvYd", DEFAULT_SCORE.recvYd),
+                recvTd: scoreVal("scRecvTd", DEFAULT_SCORE.recvTd),
+                twoPt: scoreVal("scTwoPt", DEFAULT_SCORE.twoPt),
+                fumble: scoreVal("scFumble", DEFAULT_SCORE.fumble),
+                safety: scoreVal("scSafety", DEFAULT_SCORE.safety),
+                xp: scoreVal("scXp", DEFAULT_SCORE.xp),
+                xpMissed: scoreVal("scXpMissed", DEFAULT_SCORE.xpMissed),
+                fg: scoreVal("scFg", DEFAULT_SCORE.fg),
+                fg40: scoreVal("scFg40", DEFAULT_SCORE.fg40),
+                fg50: scoreVal("scFg50", DEFAULT_SCORE.fg50),
+                fgMissed: scoreVal("scFgMissed", DEFAULT_SCORE.fgMissed),
+                fgMissed40: scoreVal("scFgMissed40", DEFAULT_SCORE.fgMissed40),
+                fgMissed50: scoreVal("scFgMissed50", DEFAULT_SCORE.fgMissed50),
+                pick6: scoreVal("scPick6", DEFAULT_SCORE.pick6),
+                fumRecTD: scoreVal("scFumRecTD", DEFAULT_SCORE.fumRecTD),
+                kickRetTD: scoreVal("scKickRetTD", DEFAULT_SCORE.kickRetTD),
+                puntRetTD: scoreVal("scPuntRetTD", DEFAULT_SCORE.puntRetTD),
+                blockedKick: scoreVal("scBlockedKick", DEFAULT_SCORE.blockedKick),
+                blockedPunt: scoreVal("scBlockedPunt", DEFAULT_SCORE.blockedPunt),
+                defTd: scoreVal("scDefTd", DEFAULT_SCORE.defTd),
+                defTo: scoreVal("scDefTo", DEFAULT_SCORE.defTo),
+                def0: scoreVal("scDef0", DEFAULT_SCORE.def0),
+                def7: scoreVal("scDef7", DEFAULT_SCORE.def7),
+                def14: scoreVal("scDef14", DEFAULT_SCORE.def14),
+                def21: scoreVal("scDef21", DEFAULT_SCORE.def21),
+                def28: scoreVal("scDef28", DEFAULT_SCORE.def28),
+                defYds: scoreVal("scDefYds", DEFAULT_SCORE.defYds),
+                maxPtsPerWeek: scoreVal("scMaxPts", 0)
             };
             state.rookieFlag = document.getElementById("setRookieFlag") ? document.getElementById("setRookieFlag").checked : state.rookieFlag;
             state.dynasty = document.getElementById("dynastyMode").checked;
@@ -5835,15 +5724,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.draftYear = parseInt(document.getElementById("draftYear").value) || getSeason();
             state.leagueSize = parseInt(document.getElementById("leagueSize").value) || 12;
             state.lineupQB = parseInt(document.getElementById("lineupQB").value) || 1;
-            state.lineupRB = parseInt(document.getElementById("lineupRB").value) || 2;
-            state.lineupWR = parseInt(document.getElementById("lineupWR").value) || 2;
-            state.lineupTE = parseInt(document.getElementById("lineupTE").value) || 1;
-            state.lineupFlex = parseInt(document.getElementById("lineupFlex").value) || 1;
+            state.lineupRB = intField("lineupRB", 2);
+            state.lineupWR = intField("lineupWR", 2);
+            state.lineupTE = intField("lineupTE", 1);
+            state.lineupFlex = intField("lineupFlex", 1);
             state.superflexCount = parseInt(document.getElementById("lineupWildcard").value) || 1;
-            state.lineupDst = parseInt(document.getElementById("lineupDst").value) || 1;
-            state.lineupK = parseInt(document.getElementById("lineupK").value) || 1;
+            state.lineupDst = intField("lineupDst", 1);
+            state.lineupK = intField("lineupK", 1);
             state.rosterSize = parseInt(document.getElementById("rosterSize").value) || 16;
-            state.irSize = parseInt(document.getElementById("irSize").value) || 1;
+            state.irSize = intField("irSize", 1);
             state.draftType = document.getElementById("draftType").value;
             state.auctionBudget = parseInt(document.getElementById("auctionBudget").value) || 100;
             state.draftOrder = document.getElementById("draftOrder").value;
@@ -5852,19 +5741,20 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.tiebreaker = document.getElementById("tiebreaker").value;
             state.waiverPriority = document.getElementById("waiverPriority").value;
             state.lineupDeadline = document.getElementById("lineupDeadline").value;
-            state.maxLineupChanges = parseInt(document.getElementById("maxLineupChanges").value) || 99;
-            state.minStarters = parseInt(document.getElementById("minStarters").value) || 0;
+            state.maxLineupChanges = intField("maxLineupChanges", 99);
+            state.minStarters = intField("minStarters", 0);
             state.tradeDeadlineWeek = parseInt(document.getElementById("tradeDeadlineWeek").value) || 14;
-            state.vetoPeriod = parseInt(document.getElementById("vetoPeriod").value) || 24;
-            state.maxTradesPerWeek = parseInt(document.getElementById("maxTradesPerWeek").value) || 2;
-            state.maxTradesPerSeason = parseInt(document.getElementById("maxTradesPerSeason").value) || 10;
-            state.keeperCount = parseInt(document.getElementById("keeperCount").value) || 2;
+            state.vetoPeriod = intField("vetoPeriod", 24);
+            state.maxTradesPerWeek = intField("maxTradesPerWeek", 2);
+            state.maxTradesPerSeason = intField("maxTradesPerSeason", 10);
+            state.keeperCount = intField("keeperCount", 2);
             state.rookieDraftYear = parseInt(document.getElementById("rookieDraftYear").value) || 2027;
             state.freeAgencyOpenWeek = parseInt(document.getElementById("freeAgencyOpenWeek").value) || 1;
             state.freeAgencyCloseWeek = parseInt(document.getElementById("freeAgencyCloseWeek").value) || 4;
             state.maxDynastyRoster = parseInt(document.getElementById("maxDynastyRoster").value) || 30;
             state.forfeitRule = document.getElementById("forfeitRule").value;
             state.commissionerOverride = document.getElementById("commissionerOverride").checked;
+            state.draftPickTrading = document.getElementById("draftPickTrading").checked;
             localStorage.setItem("ffPPR", state.ppr);
             localStorage.setItem("ffFlex", state.superflex);
             localStorage.setItem("ffScore", JSON.stringify(state.score));
@@ -5933,6 +5823,23 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 document.getElementById("teamNameDisplay").style.display = "flex";
                 renderMyGames();
             }
+        }
+
+        function promptTeamName() {
+            var cur = localStorage.getItem("ffTeamName") || "";
+            var v = prompt("Team name:", cur);
+            if (v === null) return;
+            v = v.trim();
+            if (!v) return;
+            if (v === cur) return;
+            if (state.leagueCode && cur && !confirm("You're in a league. Changing your team name may disconnect you from your league roster (" + cur + "). Continue anyway?")) return;
+            localStorage.setItem("ffTeamName", v);
+            var ht = document.getElementById("headerTeam");
+            if (ht) ht.textContent = v;
+            var tt = document.getElementById("teamNameText");
+            if (tt) tt.textContent = v;
+            if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+            renderMyGames();
         }
 
         function editTeamName() {
@@ -6303,7 +6210,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             h += renderClaimsSection();
             var tn = localStorage.getItem("ffTeamName") || "";
             var claimsCount = getClaims().filter(function(c) { return c.status === "pending"; }).length;
-            h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font-size:17px;font-weight:600;color:#00e5ff">' + (tn ? tn : "My Roster") + '</span><button onclick="showClaimsPopup()" style="background:transparent;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:4px 10px;font-size:11px;color:#00e5ff;cursor:pointer;font-weight:600">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></div>' + h;
+            h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><span style="font-size:17px;font-weight:600;color:#00e5ff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (tn ? tn : "My Roster") + '</span><span style="display:flex;gap:6px;flex-shrink:0"><button onclick="promptTeamName()" style="background:transparent;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:4px 10px;font-size:11px;color:#00e5ff;cursor:pointer;font-weight:600">Edit Name</button><button onclick="showClaimsPopup()" style="background:transparent;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:4px 10px;font-size:11px;color:#00e5ff;cursor:pointer;font-weight:600">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
         }
 
@@ -6977,7 +6884,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 localStorage.setItem("ffTeamName", tn);
                 localStorage.setItem("ffUserRegistered", "1");
                 document.getElementById("welcomeOverlay").style.display = "none";
-                renderTable();
+                var ht = document.getElementById("headerTeam");
+                if (ht) ht.textContent = tn;
+                renderTableIfActive();
+                if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
                 renderMyGames();
             } else {
                 document.getElementById("emailInput").style.borderColor = v ? "" : "#f44";
@@ -6993,6 +6903,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var storedPass = localStorage.getItem("ffUserPass");
             if (v && pw && v === storedEmail && hashPw(pw) === storedPass) {
                 document.getElementById("welcomeOverlay").style.display = "none";
+                var tn = localStorage.getItem("ffTeamName") || "";
+                var ht = document.getElementById("headerTeam");
+                if (ht) ht.textContent = tn;
             } else if (v && pw && storedEmail && v !== storedEmail) {
                 document.getElementById("emailInput").style.borderColor = "#f44";
                 document.getElementById("emailInput").placeholder = "Email not found. Sign up first.";
