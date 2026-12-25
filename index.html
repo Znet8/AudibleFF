@@ -2358,10 +2358,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function buildWeekDropdown() {
-            var curWk = getWeek();
-            var h = '<option value="auto">Auto (Wk ' + curWk + ')</option>';
+            var curWk = state.nflWeek || getWeek();
+            var h = '<option value="auto" selected>Auto (Wk ' + curWk + ')</option>';
             for (var w = 18; w >= 1; w--) {
-                h += '<option value="' + w + '"' + (w === curWk ? ' selected' : '') + '>Week ' + w + '</option>';
+                h += '<option value="' + w + '">Week ' + w + '</option>';
             }
             document.getElementById("weekSel").innerHTML = h;
         }
@@ -4644,9 +4644,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             el.innerHTML = '<div class="loading">Loading standings...</div>';
             var season = state.nflSeason || getSeason();
             var weekToRefresh = state.nflWeek || getWeek();
+            var rawRefresh = Promise.resolve(null);
+            [weekToRefresh, weekToRefresh - 1].forEach(function(w) {
+                if (w >= 1) rawRefresh = rawRefresh.then(function() { return fetchWeeklyRawFresh(season, w); });
+            });
             Promise.all([
                 fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }),
-                fetchWeeklyRawFresh(season, weekToRefresh).catch(function() { return {}; })
+                rawRefresh.catch(function() { return {}; })
             ]).then(function(results) {
                 var data = results[0];
                 var weeklyRaw = results[1] || {};
@@ -4722,6 +4726,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 h += '</table></div>';
                 el.innerHTML = h;
+                lastStandingsRender = Date.now();
             }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
         }
 
@@ -7422,13 +7427,26 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (e.target === m) hideModals();
             });
         });
+        var lastLightRefresh = 0;
+        var lastStandingsRender = 0;
+        var lastStandingsAutoKey = "";
         async function lightRefresh() {
             try {
+                lastLightRefresh = Date.now();
                 var now = Date.now();
-                var threeHrs = 3 * 60 * 60 * 1000;
-                var anyLive = state.games.some(function(g) {
-                    return now >= g.date.getTime() && now <= g.date.getTime() + threeHrs;
+                var liveWindow = 4 * 60 * 60 * 1000 + 15 * 60 * 1000;
+                var anyLive = (state.games || []).some(function(g) {
+                    if (g.completed || g.state === "post") return false;
+                    if (g.state === "in") return true;
+                    var t = g.date ? g.date.getTime() : 0;
+                    return now >= t - 10 * 60000 && now <= t + liveWindow;
                 });
+                if (!anyLive && !(state.games || []).length) {
+                    var d = new Date();
+                    var day = d.getDay();
+                    var hr = d.getHours();
+                    if ((day === 0 && hr >= 9) || (day === 1 && (hr < 1 || hr >= 12)) || ((day === 4 || day === 6) && hr >= 12)) anyLive = true;
+                }
                 if (!anyLive) return;
                 var cur = await getCurrentWeekAndSeason();
                 var season = cur.season;
@@ -7447,10 +7465,39 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 computeValRanks();
                 computeTouchAverages();
                 renderTableIfActive();
+                renderMyGames();
                 if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                if (state.leagueCode && document.getElementById("leagueSettingsBtn").classList.contains("active") && leagueTab === "scoreboard") {
+                    var sbSel = document.getElementById("scoreboardWeek");
+                    renderScoreboardWeek(sbSel ? sbSel.value : week);
+                }
+                var tsEl = document.getElementById("ts");
+                if (tsEl) tsEl.textContent = "Week " + week + " · " + season + " · Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
             } catch (e) {}
         }
-        setInterval(lightRefresh, 120000);
+        function refreshStandingsOnTuesday() {
+            if (document.hidden) return;
+            if (!state.leagueCode) return;
+            var btn = document.getElementById("leagueSettingsBtn");
+            if (!btn || !btn.classList.contains("active") || leagueTab !== "standings") return;
+            var d = new Date();
+            if (d.getDay() !== 2) return;
+            var key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+            if (lastStandingsAutoKey === key) return;
+            lastStandingsAutoKey = key;
+            var renderedToday = lastStandingsRender > 0 && new Date(lastStandingsRender).toDateString() === d.toDateString();
+            if (renderedToday) return;
+            var el = document.getElementById("leagueContent");
+            if (!el) return;
+            renderLeagueStandings(el);
+        }
+        setInterval(function() {
+            if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
+            refreshStandingsOnTuesday();
+        }, 15000);
+        document.addEventListener("visibilitychange", function() {
+            if (!document.hidden && Date.now() - lastLightRefresh >= 110000) lightRefresh();
+        });
         document.body.insertAdjacentHTML("beforeend", '<button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:\'smooth\'})" title="Scroll to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg></button><button id="refreshBtn" onclick="loadAll()" title="Refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg><span style="display:block;font-size:7px;color:#00e5ff;margin-top:1px">Refresh</span></button>');
         window.addEventListener("scroll", function() {
             var b = document.getElementById("scrollTopBtn");
