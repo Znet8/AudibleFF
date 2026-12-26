@@ -8024,6 +8024,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function chatUpdateUnread() {
+            var modal = document.getElementById("chatModal");
+            if (modal) chatState.open = modal.classList.contains("show");
             var dot = document.getElementById("chatDot");
             if (dot) dot.style.display = (!chatState.open && chatHasUnread()) ? "block" : "none";
             chatRenderTabs();
@@ -8113,7 +8115,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
             if (st) st.textContent = chatState.error || "";
             el.scrollTop = el.scrollHeight;
-            if (chatState.open && state.leagueCode) chatMarkSeen(chatState.channel);
+            var cm = document.getElementById("chatModal");
+            var chatShown = !!(cm && cm.classList.contains("show"));
+            chatState.open = chatShown;
+            if (chatShown && state.leagueCode) chatMarkSeen(chatState.channel);
             chatUpdateUnread();
         }
 
@@ -8293,7 +8298,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         setInterval(function() {
-            if (document.hidden || chatState.open) return;
+            if (document.hidden) return;
+            var cm = document.getElementById("chatModal");
+            if (cm && cm.classList.contains("show")) return;
             if (!state.leagueCode || !chatMe()) return;
             if (!window.crypto || !window.crypto.subtle) return;
             chatFetch();
