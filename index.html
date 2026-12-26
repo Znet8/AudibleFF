@@ -952,6 +952,177 @@
             border-radius: 1px
         }
 
+        #chatBtn {
+            position: fixed;
+            top: 12px;
+            right: 60px;
+            z-index: 90;
+            width: 40px;
+            height: 40px;
+            background: #1a2a2a;
+            border: 2px solid rgba(0, 229, 255, 0.5);
+            border-radius: 2px 8px 2px 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.15), inset 0 0 6px rgba(0, 229, 255, 0.05)
+        }
+
+        #chatBtn:hover {
+            background: #2a3a3a
+        }
+
+        #chatModal .modalBox {
+            max-width: 520px;
+            height: 78vh;
+            max-height: 640px;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            box-sizing: border-box;
+            overflow: hidden
+        }
+
+        .chatHeader {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 2px;
+            padding-right: 28px
+        }
+
+        .chatLock {
+            font-size: 10px;
+            color: #6a8;
+            margin-bottom: 10px
+        }
+
+        .chatTabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+            flex-shrink: 0
+        }
+
+        .chatTab {
+            background: transparent;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 4px;
+            color: #99a;
+            font-size: 11px;
+            padding: 4px 9px;
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        .chatTab.active {
+            color: #00e5ff;
+            border-color: #00e5ff;
+            background: rgba(0, 229, 255, 0.08);
+            font-weight: 700
+        }
+
+        .chatMessages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 2px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 120px
+        }
+
+        .chatMsg {
+            max-width: 82%;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        .chatMsg.mine {
+            align-self: flex-end;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.25)
+        }
+
+        .chatMsg.theirs {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08)
+        }
+
+        .chatMeta {
+            font-size: 10px;
+            color: #889;
+            margin-bottom: 2px
+        }
+
+        .chatMsg.mine .chatMeta {
+            color: #00e5ff;
+            text-align: right
+        }
+
+        .chatEmpty {
+            color: #889;
+            font-size: 12px;
+            text-align: center;
+            margin: auto;
+            padding: 20px
+        }
+
+        .chatInputRow {
+            display: flex;
+            gap: 6px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0, 229, 255, 0.12);
+            flex-shrink: 0
+        }
+
+        .chatInputRow input {
+            flex: 1;
+            min-width: 0;
+            background: #0a1a1a;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 6px;
+            padding: 9px 10px;
+            color: #fff;
+            font-size: 14px;
+            box-sizing: border-box
+        }
+
+        .chatInputRow button {
+            background: #1a2a2a;
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            border-radius: 2px 8px 2px 8px;
+            padding: 0 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .chatInputRow button:disabled {
+            opacity: 0.5;
+            cursor: default
+        }
+
+        .chatStatus {
+            font-size: 11px;
+            color: #f66;
+            min-height: 14px;
+            margin-top: 6px;
+            text-align: center
+        }
+
         #burgerPanel {
             position: fixed;
             top: 58px;
@@ -1185,7 +1356,7 @@
             gap: 0 10px;
             flex-wrap: wrap;
             row-gap: 0;
-            padding-right: 48px
+            padding-right: 106px
         }
 
         #topBar .brandTag {
@@ -1238,12 +1409,43 @@
             }
 
             #topBar .btnRow {
-                gap: 4px
+                gap: 4px;
+                margin-right: 2px
             }
 
             #topBar .btnRow .btn {
                 padding: 6px 4px;
                 min-width: 0
+            }
+
+            #burgerBtn {
+                top: 7px;
+                right: 8px;
+                width: 30px;
+                height: 30px;
+                border-width: 1.5px;
+                gap: 3px
+            }
+
+            #burgerBtn span {
+                width: 14px
+            }
+
+            #chatBtn {
+                top: 7px;
+                right: 42px;
+                width: 30px;
+                height: 30px;
+                border-width: 1.5px
+            }
+
+            #chatBtn svg {
+                width: 15px;
+                height: 15px
+            }
+
+            #topBar .brandRow {
+                padding-right: 78px
             }
 
             .tableWrap {
@@ -1261,6 +1463,9 @@
             <p style="font-size:14px;color:#888;letter-spacing:1px;margin:0 0 12px">Adjust. Execute.</p>
             <p style="font-size:10px;color:#888;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:24px">Advanced Fantasy Football</p><input id="emailInput" type="email" placeholder="Enter your email..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:12px 14px;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px"><input id="passInput" type="password" placeholder="Create a password..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:12px 14px;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px"><input id="teamNameInput" type="text" placeholder="Team name..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:12px 14px;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px" onkeydown="if(event.key==='Enter')saveEmail()"><button class="btn" style="width:100%;text-align:center;margin-bottom:8px" onclick="saveEmail()">Sign Up</button><button class="btn" style="width:100%;text-align:center;margin-bottom:8px;opacity:0.8" onclick="loginEmail()">Log In</button><button class="btn" style="width:100%;text-align:center;opacity:0.6" onclick="skipWelcome()">Skip for Later</button>
         </div>
+    </div>
+    <div id="chatBtn" onclick="toggleLeagueChat()" title="League Chat" role="button" aria-label="League chat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="13" y2="13"></line></svg>
     </div>
     <div id="burgerBtn" onclick="toggleBurger()"><span></span><span></span><span></span></div>
     <div id="burgerPanel">
@@ -1354,6 +1559,20 @@
             </div>
             <button style="width:100%;background:#1a2a2a;color:#00e5ff;border:1px solid rgba(0,229,255,0.4);border-radius:2px 8px 2px 8px;padding:8px 14px;font-size:14px;cursor:pointer;box-shadow:0 0 6px rgba(0,229,255,0.1)" onclick="submitSupport()">Submit</button>
             <div id="supportStatus" style="font-size:11px;margin-top:8px;text-align:center"></div>
+        </div>
+    </div>
+    <div class="modal" id="chatModal">
+        <div class="modalBox">
+            <button class="closeBtn" onclick="closeLeagueChat()">×</button>
+            <div class="chatHeader"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> League Chat</div>
+            <div class="chatLock">🔒 End-to-end encrypted · only your league can read these messages</div>
+            <div class="chatTabs" id="chatTabs"></div>
+            <div class="chatMessages" id="chatMessages"></div>
+            <div class="chatInputRow">
+                <input id="chatInput" type="text" maxlength="1000" placeholder="Message your league..." autocomplete="off" onkeydown="if(event.key==='Enter')sendChatMessage()">
+                <button id="chatSendBtn" onclick="sendChatMessage()">Send</button>
+            </div>
+            <div class="chatStatus" id="chatStatus"></div>
         </div>
     </div>
     <div class="modal" id="playerModal">
@@ -7510,6 +7729,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function hideModals() {
             state.modalPid = null;
+            closeLeagueChat();
             document.getElementById("rosterModal").classList.remove("show");
             document.getElementById("playerModal").classList.remove("show");
             document.getElementById("accountModal").classList.remove("show");
@@ -7664,6 +7884,308 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
         })();
         var WORKER_URL = "https://curly-mountain-ebd8.zzzff.workers.dev/";
+
+        /* ===== E2E League Chat ===== */
+        var chatState = {
+            open: false,
+            channel: "league",
+            teams: [],
+            messages: [],
+            seenCids: {},
+            seenEnvIds: {},
+            keyLeague: "",
+            pollTimer: null,
+            polling: false,
+            loaded: false,
+            error: "",
+            sending: false
+        };
+        var chatKeyCache = {};
+
+        function chatMe() { return localStorage.getItem("ffTeamName") || ""; }
+
+        function chatEsc(s) {
+            return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function chatAttr(s) {
+            return String(s).replace(/\\/g, "\\\\").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "\\'");
+        }
+
+        function chatB64(buf) {
+            var b = new Uint8Array(buf), s = "";
+            for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+            return btoa(s);
+        }
+
+        function chatUnb64(str) {
+            var s = atob(str), b = new Uint8Array(s.length);
+            for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+            return b;
+        }
+
+        function chatScope(channel) {
+            if (channel === "league") return "league";
+            var other = channel.slice(3), me = chatMe();
+            return "dm|" + JSON.stringify([me, other].sort());
+        }
+
+        async function chatKey(scope) {
+            if (chatKeyCache[scope]) return chatKeyCache[scope];
+            var enc = new TextEncoder();
+            var code = (state.leagueCode || "").toUpperCase();
+            var base = await crypto.subtle.importKey("raw", enc.encode("audibleff-chat-v1|" + code + "|" + scope), "PBKDF2", false, ["deriveKey"]);
+            var key = await crypto.subtle.deriveKey(
+                { name: "PBKDF2", salt: enc.encode("audibleff|" + code), iterations: 150000, hash: "SHA-256" },
+                base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+            );
+            chatKeyCache[scope] = key;
+            return key;
+        }
+
+        async function chatEncrypt(scope, obj) {
+            var key = await chatKey(scope);
+            var iv = crypto.getRandomValues(new Uint8Array(12));
+            var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+            return { iv: chatB64(iv), ct: chatB64(ct) };
+        }
+
+        async function chatDecrypt(scope, env) {
+            try {
+                var key = await chatKey(scope);
+                var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: chatUnb64(env.iv) }, key, chatUnb64(env.ct));
+                return JSON.parse(new TextDecoder().decode(pt));
+            } catch (e) { return null; }
+        }
+
+        function chatLoadTeams() {
+            if (!state.leagueCode) { chatState.teams = []; return Promise.resolve(); }
+            return fetchWithTimeout(WORKER_URL + "league/" + encodeURIComponent(state.leagueCode), 10000)
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d && d.ok) {
+                        state.leagueData = d;
+                        chatState.teams = (d.league && d.league.members ? d.league.members : []).map(function(m) { return m.team; });
+                    }
+                }).catch(function() {});
+        }
+
+        function chatRenderTabs() {
+            var el = document.getElementById("chatTabs");
+            if (!el) return;
+            var me = chatMe();
+            var h = '<button class="chatTab' + (chatState.channel === "league" ? " active" : "") + '" onclick="setChatChannel(\'league\')">League</button>';
+            chatState.teams.forEach(function(t) {
+                if (!t || t === me) return;
+                var ch = "dm:" + t;
+                h += '<button class="chatTab' + (chatState.channel === ch ? " active" : "") + '" onclick="setChatChannel(\'' + chatAttr(ch) + '\')">' + chatEsc(t) + '</button>';
+            });
+            el.innerHTML = h;
+        }
+
+        function chatRender() {
+            var el = document.getElementById("chatMessages");
+            var st = document.getElementById("chatStatus");
+            if (!el) return;
+            if (!state.leagueCode) {
+                el.innerHTML = '<div class="chatEmpty">Join or create a league to chat with your league.</div>';
+                if (st) st.textContent = "";
+                return;
+            }
+            if (chatState.error && !chatState.loaded && !chatState.messages.length) {
+                el.innerHTML = '<div class="chatEmpty">' + chatEsc(chatState.error) + '</div>';
+            } else if (!chatState.loaded && !chatState.messages.length) {
+                el.innerHTML = '<div class="chatEmpty">Connecting to encrypted chat...</div>';
+            } else {
+                var me = chatMe();
+                var list = chatState.messages.filter(function(m) { return m.channel === chatState.channel; });
+                if (!list.length) {
+                    el.innerHTML = '<div class="chatEmpty">' + (chatState.channel === "league" ? "No messages yet. Say something to your league!" : "No messages yet. This is a private encrypted chat.") + '</div>';
+                } else {
+                    var h = "";
+                    list.forEach(function(m) {
+                        var mine = m.from === me;
+                        var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : m.from) + ' · ' + t + '</div>' + chatEsc(m.text) + '</div>';
+                    });
+                    el.innerHTML = h;
+                }
+            }
+            if (st) st.textContent = chatState.error || "";
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function setChatChannel(ch) {
+            chatState.channel = ch;
+            chatRenderTabs();
+            chatRender();
+        }
+
+        async function chatDecode(list) {
+            var me = chatMe();
+            var scopes = ["league"];
+            chatState.teams.forEach(function(t) {
+                if (t && t !== me) scopes.push("dm|" + JSON.stringify([me, t].sort()));
+            });
+            for (var i = 0; i < list.length; i++) {
+                var env = list[i];
+                if (!env || !env.iv || !env.ct) continue;
+                var envId = env.id || (env.ts + ":" + env.iv);
+                if (chatState.seenEnvIds[envId]) continue;
+                chatState.seenEnvIds[envId] = true;
+                var payload = null;
+                for (var j = 0; j < scopes.length && !payload; j++) {
+                    payload = await chatDecrypt(scopes[j], env);
+                }
+                if (!payload || payload.text === undefined) continue;
+                var cid = payload.cid || envId;
+                if (chatState.seenCids[cid]) continue;
+                chatState.seenCids[cid] = true;
+                var channel = "league";
+                if (payload.channel && payload.channel.indexOf("dm:") === 0) {
+                    var to = payload.channel.slice(3);
+                    channel = "dm:" + (to === me ? payload.from : to);
+                }
+                chatState.messages.push({
+                    cid: cid,
+                    from: payload.from || env.team || "Unknown",
+                    text: String(payload.text),
+                    ts: payload.ts || env.ts || Date.now(),
+                    channel: channel
+                });
+            }
+            chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
+        }
+
+        function chatFetch() {
+            if (!state.leagueCode || chatState.polling) return;
+            chatState.polling = true;
+            fetchWithTimeout(WORKER_URL + "league/chat?code=" + encodeURIComponent(state.leagueCode), 12000)
+                .then(function(r) {
+                    if (!r.ok) throw new Error("HTTP " + r.status);
+                    return r.json();
+                })
+                .then(async function(d) {
+                    if (d && d.ok === false) throw new Error(d.error || "Chat error");
+                    var list = Array.isArray(d) ? d : (d && Array.isArray(d.messages) ? d.messages : []);
+                    chatState.error = "";
+                    await chatDecode(list);
+                    chatState.loaded = true;
+                    chatRenderTabs();
+                    chatRender();
+                })
+                .catch(function(e) {
+                    chatState.error = "Chat unavailable: " + (e.message || "network") + ". Add the league/chat route to your worker.";
+                    chatRender();
+                })
+                .then(function() { chatState.polling = false; });
+        }
+
+        async function sendChatMessage() {
+            if (!state.leagueCode) return;
+            var input = document.getElementById("chatInput");
+            var st = document.getElementById("chatStatus");
+            var text = ((input && input.value) || "").trim();
+            if (!text || chatState.sending) return;
+            var me = chatMe();
+            if (!me) { if (st) st.textContent = "Set your team name first (Team → Edit Name)."; return; }
+            chatState.sending = true;
+            var btn = document.getElementById("chatSendBtn");
+            if (btn) btn.disabled = true;
+            try {
+                var channel = chatState.channel;
+                var cid = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+                var payload = { from: me, text: text, ts: Date.now(), cid: cid, channel: channel };
+                var env = await chatEncrypt(chatScope(channel), payload);
+                var r = await fetch(WORKER_URL + "league/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, iv: env.iv, ct: env.ct })
+                });
+                var d = await r.json().catch(function() { return {}; });
+                if (!r.ok || (d && d.ok === false)) throw new Error((d && d.error) || ("HTTP " + r.status));
+                chatState.seenCids[cid] = true;
+                if (d && d.message && d.message.id) chatState.seenEnvIds[d.message.id] = true;
+                chatState.messages.push({ cid: cid, from: me, text: text, ts: payload.ts, channel: channel });
+                chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
+                chatState.error = "";
+                input.value = "";
+                chatRender();
+            } catch (e) {
+                chatState.error = "Send failed: " + (e.message || "network");
+                chatRender();
+            } finally {
+                chatState.sending = false;
+                if (btn) btn.disabled = false;
+                if (input) input.focus();
+            }
+        }
+
+        function openLeagueChat() {
+            var m = document.getElementById("chatModal");
+            if (!m) return;
+            document.getElementById("burgerPanel").classList.remove("show");
+            m.classList.add("show");
+            chatState.open = true;
+            chatState.channel = "league";
+            chatState.error = "";
+            chatState.loaded = false;
+            var me = chatMe();
+            var keyId = (state.leagueCode || "") + "|" + me;
+            if (chatState.keyLeague !== keyId) {
+                chatState.keyLeague = keyId;
+                chatKeyCache = {};
+                chatState.messages = [];
+                chatState.seenCids = {};
+                chatState.seenEnvIds = {};
+            }
+            if (!state.leagueCode) {
+                chatState.teams = [];
+                chatState.loaded = true;
+                chatRenderTabs();
+                chatRender();
+                return;
+            }
+            if (!window.crypto || !window.crypto.subtle) {
+                chatState.error = "Encrypted chat needs HTTPS / a secure browser context.";
+                chatState.loaded = true;
+                chatRenderTabs();
+                chatRender();
+                return;
+            }
+            if (!me) {
+                chatState.error = "Set your team name first (Team → Edit Name).";
+                chatState.loaded = true;
+                chatRenderTabs();
+                chatRender();
+                return;
+            }
+            chatRenderTabs();
+            chatRender();
+            chatLoadTeams().then(function() {
+                if (!chatState.open) return;
+                chatRenderTabs();
+                chatFetch();
+            });
+            if (chatState.pollTimer) clearInterval(chatState.pollTimer);
+            chatState.pollTimer = setInterval(function() {
+                if (chatState.open && state.leagueCode && chatMe()) chatFetch();
+            }, 5000);
+            setTimeout(function() { var inp = document.getElementById("chatInput"); if (inp) inp.focus(); }, 100);
+        }
+
+        function toggleLeagueChat() {
+            var m = document.getElementById("chatModal");
+            if (m && m.classList.contains("show")) closeLeagueChat();
+            else openLeagueChat();
+        }
+
+        function closeLeagueChat() {
+            chatState.open = false;
+            if (chatState.pollTimer) { clearInterval(chatState.pollTimer); chatState.pollTimer = null; }
+            var m = document.getElementById("chatModal");
+            if (m) m.classList.remove("show");
+        }
 
         function submitSupport() {
             var type = document.getElementById("supportType").value;
