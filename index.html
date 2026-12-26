@@ -3627,7 +3627,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
                 var sb;
                 try {
-                    sb = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + week, 15000).then(function(r) {
+                    sb = await fetchWithTimeout("https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + week, 15000).then(function(r) {
                         return r.json();
                     });
                 } catch (e) {
@@ -3685,7 +3685,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
         async function refreshGameStatus(season, week) {
             try {
-                var sb = await fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + week, 15000).then(function(r) { return r.json(); });
+                var sb = await fetchWithTimeout("https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + week, 15000).then(function(r) { return r.json(); });
                 var games = [];
                 (sb.events || []).forEach(function(e) {
                     var c = e.competitions[0];
@@ -4280,7 +4280,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var weeks = weeksInSeason(season);
             var promises = [];
             for (var w = 1; w <= weeks; w++) {
-                promises.push(fetchWithTimeout("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&season=" + season + "&week=" + w, 15000).then(function(r) {
+                promises.push(fetchWithTimeout("https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=" + season + "&seasontype=2&week=" + w, 15000).then(function(r) {
                     return r.json();
                 }).catch(function() { return null; }));
             }
@@ -4521,7 +4521,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function canAddImmediately(name) {
             if (isWaiverDay()) return true;
             var team = getPlayerTeam(name);
-            return !team || playerGameState(team) === "pre";
+            if (!team) return true;
+            var gs = playerGameState(team);
+            return gs === "pre" || gs === "none";
         }
 
         function rosterHasName(slots, name) {
