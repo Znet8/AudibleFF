@@ -2773,7 +2773,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 cached = JSON.parse(localStorage.getItem(cacheKey) || "{}");
             } catch (e) {}
             try {
-                var r = await fetchWithTimeout("https://api.sleeper.app/projections/nfl/" + season + "?season_type=regular", 15000);
+                var r = await fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "?season_type=regular", 15000);
                 if (!r.ok) return cached;
                 var data = await r.json();
                 var adpField = "adp_ppr";
@@ -2810,7 +2810,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
         async function getCurrentWeekAndSeason() {
             try {
-                var r = await fetchWithTimeout("https://api.sleeper.app/v1/state/nfl", 10000);
+                var r = await fetchWithTimeout(WORKER_URL + "sleeper/v1/state/nfl", 10000);
                 var d = await r.json();
                 return {
                     season: d.season,
@@ -3080,7 +3080,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         async function fetchSeasonStats(season, weeks) {
             var statsPromises = [];
             for (var w = 1; w <= weeks; w++) {
-                statsPromises.push(fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
+                statsPromises.push(fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
                     return r.json();
                 }).catch(function() {
                     return [];
@@ -3131,7 +3131,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 } else {
                     promises.push({
                         week: w,
-                        p: fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
+                        p: fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
                             return r.json();
                         }).catch(function() {
                             return [];
@@ -3139,7 +3139,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     });
                 }
             }
-            var curP = fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + currentWeek + "?season_type=regular", 15000).then(function(r) {
+            var curP = fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + currentWeek + "?season_type=regular", 15000).then(function(r) {
                 return r.json();
             }).catch(function() {
                 return [];
@@ -3214,7 +3214,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var results = await Promise.all(
                 weeksToCheck.map(function(w) {
                     return fetchWithTimeout(
-                        "https://api.sleeper.app/stats/nfl/" + season + "/" + w + "?season_type=regular",
+                        WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular",
                         15000
                     ).then(function(r) { return r.json(); }).catch(function() { return []; });
                 })
@@ -3245,7 +3245,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
                 async function fetchLiveWeekStats(season, week) {
-            var data = await fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(r) { return r.json(); }).catch(function() { return []; });
+            var data = await fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(r) { return r.json(); }).catch(function() { return []; });
             var store = {};
             if (Array.isArray(data)) {
                 data.forEach(function(entry) { if (entry.player_id) store[entry.player_id] = entry.stats || entry; });
@@ -3292,7 +3292,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var playerWeekCounts = {};
             var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
             var projResults = await Promise.all(projWeeks.map(function(w) {
-                return fetchWithTimeout("https://api.sleeper.app/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
+                return fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
                     if (!r.ok) throw r.status;
                     return r.json();
                 }).catch(function() { return null; });
@@ -3517,7 +3517,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     try {
                         var _posList = ["QB", "RB", "WR", "TE", "K", "DEF"];
                         var _posResults = await Promise.all(_posList.map(function(pos) {
-                            return fetchWithTimeout("https://api.sleeper.app/v1/players/nfl?position=" + pos + "&active=true", 15000).then(function(r) {
+                            return fetchWithTimeout(WORKER_URL + "sleeper/v1/players/nfl?position=" + pos + "&active=true", 15000).then(function(r) {
                                 return r.json();
                             }).catch(function() {
                                 return {};
@@ -3552,7 +3552,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.players = pd;
                 var proj;
                 try {
-                    var pr = await fetchWithTimeout("https://api.sleeper.app/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000);
+                    var pr = await fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000);
                     if (!pr.ok) throw pr.status;
                     proj = await pr.json();
                 } catch (e) {
@@ -3738,9 +3738,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var co = S[t];
                 if (!co) return;
                 var ds = game.date.toISOString().slice(0, 10);
-                var cutoff = new Date(Date.now() - 85 * 86400000).toISOString().slice(0, 10);
-                var base = ds >= cutoff ? "https://api.open-meteo.com/v1/forecast/" : "https://archive-api.open-meteo.com/v1/archive/";
-                var wu = base + "?latitude=" + co[0] + "&longitude=" + co[1] + "&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation_probability,weathercode&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=UTC&start_date=" + ds + "&end_date=" + ds;
+                var wu = WORKER_URL + "weather?lat=" + co[0] + "&lon=" + co[1] + "&date=" + ds;
                 promises.push(fetchWithTimeout(wu, 10000).then(function(r) {
                     return r.json();
                 }).then(function(w) {
@@ -4239,7 +4237,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var weeks = weeksInSeason(season);
             var promises = [];
             for (var w = 1; w <= weeks; w++) {
-                promises.push(fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
+                promises.push(fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
                     return r.json();
                 }).catch(function() { return null; }));
             }
@@ -4265,7 +4263,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return fetchWeeklyRaw(season).then(function(store) {
                 if (!store) store = {};
                 if (!week || week < 1 || week > weeksInSeason(season)) return store;
-                return fetchWithTimeout("https://api.sleeper.app/stats/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(r) {
+                return fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(r) {
                     return r.json();
                 }).then(function(data) {
                     if (!data) return store;
