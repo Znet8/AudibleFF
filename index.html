@@ -574,8 +574,10 @@
 
         .colLegend {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 4px 16px;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: repeat(9, auto);
+            grid-auto-flow: column;
+            gap: 4px 12px;
             margin-bottom: 10px;
             font-size: 11px;
             color: #888;
@@ -586,13 +588,22 @@
         }
 
         .colLegend span {
-            white-space: nowrap
+            min-width: 0;
+            line-height: 1.35;
+            overflow-wrap: anywhere
         }
 
         .colLegend b {
             color: #00e5ff;
             font-weight: 600;
             margin-right: 2px
+        }
+
+        @media(max-width:768px) {
+            .colLegend {
+                gap: 4px 8px;
+                padding: 8px 8px
+            }
         }
 
         .pmRow {
@@ -1628,23 +1639,23 @@
     <div id="legendWrap">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
         <div class="colLegend" id="legendBody">
-            <span><b>WKP</b> = This week's projected pts</span>
-            <span><b>WXP</b> = Proj adjusted for weather</span>
-            <span><b>Pts</b> = This week's actual pts</span>
-            <span><b>Trend</b> = Last 2 wks vs prior 2. Green = up</span>
-            <span><b>OL</b> = Line rank. 1 = best, 32 = worst</span>
-            <span><b>Avg</b> = Avg pts/wk this season</span>
-            <span><b>Total</b> = Season total pts</span>
-            <span><b>vs %</b> = Actual vs proj (wks played). >100% = ahead</span>
-            <span><b>S Proj</b> = Full season proj total</span>
-            <span><b>Inj</b> = Injury risk. Higher = worse</span>
-            <span><b>ADP</b> = Proj draft slot. Lower = earlier</span>
-            <span><b>Val</b> = Should've been drafted here</span>
-            <span><b>Eff</b> = Value per $. Higher = better</span>
-            <span><b>FPOE</b> = Pts over expected. Higher = better</span>
-            <span><b>TD%</b> = TD rate per touch. Higher = better</span>
-            <span><b>$/Pick</b> = Value per pick. Higher = better</span>
-            <span><b>Sell?</b> = Aging + declining. SELL = trade</span>
+            <span><b>WKP</b> = This week's proj</span>
+            <span><b>WXP</b> = Weather-adj. proj</span>
+            <span><b>Pts</b> = This week's actual</span>
+            <span><b>Trend</b> = Last 2 vs prior 2</span>
+            <span><b>OL</b> = Line rank, 1 = best</span>
+            <span><b>Avg</b> = Pts per week</span>
+            <span><b>Total</b> = Season points</span>
+            <span><b>vs %</b> = Actual vs proj</span>
+            <span><b>S Proj</b> = Season proj total</span>
+            <span><b>Inj</b> = Injury risk</span>
+            <span><b>ADP</b> = Projected draft slot</span>
+            <span><b>Val</b> = Expected draft slot</span>
+            <span><b>Eff</b> = Value per $</span>
+            <span><b>FPOE</b> = Pts over expected</span>
+            <span><b>TD%</b> = TD rate per touch</span>
+            <span><b>$/Pick</b> = Value per pick</span>
+            <span><b>Sell?</b> = Age + decline</span>
         </div>
     </div>
     <div class="tabs" id="tabs"></div>
