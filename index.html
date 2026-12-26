@@ -974,6 +974,7 @@
         }
 
         #chatModal .modalBox {
+            position: relative;
             max-width: 520px;
             height: 78vh;
             max-height: 640px;
@@ -982,6 +983,38 @@
             padding: 16px;
             box-sizing: border-box;
             overflow: hidden
+        }
+
+        #chatModal .closeBtn {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            float: none;
+            line-height: 1;
+            z-index: 2
+        }
+
+        #chatDot {
+            display: none;
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #ff3b3b;
+            border: 2px solid #0f2626;
+            box-shadow: 0 0 6px rgba(255, 59, 59, 0.7)
+        }
+
+        .tabDot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ff3b3b;
+            margin-left: 4px;
+            vertical-align: middle
         }
 
         .chatHeader {
@@ -1466,6 +1499,7 @@
     </div>
     <div id="chatBtn" onclick="toggleLeagueChat()" title="League Chat" role="button" aria-label="League chat">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="13" y2="13"></line></svg>
+        <span id="chatDot"></span>
     </div>
     <div id="burgerBtn" onclick="toggleBurger()"><span></span><span></span><span></span></div>
     <div id="burgerPanel">
@@ -7890,7 +7924,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             open: false,
             channel: "league",
             teams: [],
+            teamsLoaded: false,
             messages: [],
+            seen: {},
             seenCids: {},
             seenEnvIds: {},
             keyLeague: "",
@@ -7930,6 +7966,69 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return "dm|" + JSON.stringify([me, other].sort());
         }
 
+        function chatSeenKey() {
+            return "ffChatSeen_" + (state.leagueCode || "") + "_" + chatMe();
+        }
+
+        function chatSeenLoad() {
+            try {
+                chatState.seen = JSON.parse(localStorage.getItem(chatSeenKey()) || "{}") || {};
+            } catch (e) { chatState.seen = {}; }
+        }
+
+        function chatSeenSave() {
+            try { localStorage.setItem(chatSeenKey(), JSON.stringify(chatState.seen || {})); } catch (e) {}
+        }
+
+        function chatEnsureSession() {
+            var keyId = (state.leagueCode || "") + "|" + chatMe();
+            if (chatState.keyLeague === keyId) return;
+            chatState.keyLeague = keyId;
+            chatKeyCache = {};
+            chatState.messages = [];
+            chatState.seenCids = {};
+            chatState.seenEnvIds = {};
+            chatState.teams = [];
+            chatState.teamsLoaded = false;
+            chatState.loaded = false;
+            chatState.error = "";
+            chatSeenLoad();
+        }
+
+        function chatChannelUnread(ch) {
+            var me = chatMe();
+            var seenTs = (chatState.seen || {})[ch] || 0;
+            return chatState.messages.some(function(m) {
+                return m.channel === ch && m.from !== me && m.ts > seenTs;
+            });
+        }
+
+        function chatHasUnread() {
+            var me = chatMe();
+            if (chatChannelUnread("league")) return true;
+            return chatState.teams.some(function(t) {
+                return t && t !== me && chatChannelUnread("dm:" + t);
+            });
+        }
+
+        function chatMarkSeen(ch) {
+            var me = chatMe();
+            var latest = 0;
+            chatState.messages.forEach(function(m) {
+                if (m.channel === ch && m.from !== me && m.ts > latest) latest = m.ts;
+            });
+            if (latest > ((chatState.seen || {})[ch] || 0)) {
+                chatState.seen[ch] = latest;
+                chatSeenSave();
+            }
+        }
+
+        function chatUpdateUnread() {
+            var dot = document.getElementById("chatDot");
+            if (dot) dot.style.display = (!chatState.open && chatHasUnread()) ? "block" : "none";
+            chatRenderTabs();
+        }
+
         async function chatKey(scope) {
             if (chatKeyCache[scope]) return chatKeyCache[scope];
             var enc = new TextEncoder();
@@ -7959,7 +8058,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function chatLoadTeams() {
-            if (!state.leagueCode) { chatState.teams = []; return Promise.resolve(); }
+            if (!state.leagueCode) { chatState.teams = []; chatState.teamsLoaded = true; return Promise.resolve(); }
             return fetchWithTimeout(WORKER_URL + "league/" + encodeURIComponent(state.leagueCode), 10000)
                 .then(function(r) { return r.json(); })
                 .then(function(d) {
@@ -7967,18 +8066,19 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                         state.leagueData = d;
                         chatState.teams = (d.league && d.league.members ? d.league.members : []).map(function(m) { return m.team; });
                     }
-                }).catch(function() {});
+                }).catch(function() {})
+                .then(function() { chatState.teamsLoaded = true; });
         }
 
         function chatRenderTabs() {
             var el = document.getElementById("chatTabs");
             if (!el) return;
             var me = chatMe();
-            var h = '<button class="chatTab' + (chatState.channel === "league" ? " active" : "") + '" onclick="setChatChannel(\'league\')">League</button>';
+            var h = '<button class="chatTab' + (chatState.channel === "league" ? " active" : "") + '" onclick="setChatChannel(\'league\')">League' + (chatChannelUnread("league") ? '<span class="tabDot"></span>' : '') + '</button>';
             chatState.teams.forEach(function(t) {
                 if (!t || t === me) return;
                 var ch = "dm:" + t;
-                h += '<button class="chatTab' + (chatState.channel === ch ? " active" : "") + '" onclick="setChatChannel(\'' + chatAttr(ch) + '\')">' + chatEsc(t) + '</button>';
+                h += '<button class="chatTab' + (chatState.channel === ch ? " active" : "") + '" onclick="setChatChannel(\'' + chatAttr(ch) + '\')">' + chatEsc(t) + (chatChannelUnread(ch) ? '<span class="tabDot"></span>' : '') + '</button>';
             });
             el.innerHTML = h;
         }
@@ -8013,6 +8113,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
             if (st) st.textContent = chatState.error || "";
             el.scrollTop = el.scrollHeight;
+            if (chatState.open && state.leagueCode) chatMarkSeen(chatState.channel);
+            chatUpdateUnread();
         }
 
         function setChatChannel(ch) {
@@ -8059,6 +8161,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function chatFetch() {
             if (!state.leagueCode || chatState.polling) return;
+            chatEnsureSession();
+            if (!chatState.teamsLoaded) {
+                chatState.polling = true;
+                chatLoadTeams().then(function() {
+                    chatState.polling = false;
+                    chatFetch();
+                });
+                return;
+            }
             chatState.polling = true;
             fetchWithTimeout(WORKER_URL + "league/chat?code=" + encodeURIComponent(state.leagueCode), 12000)
                 .then(function(r) {
@@ -8131,14 +8242,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             chatState.error = "";
             chatState.loaded = false;
             var me = chatMe();
-            var keyId = (state.leagueCode || "") + "|" + me;
-            if (chatState.keyLeague !== keyId) {
-                chatState.keyLeague = keyId;
-                chatKeyCache = {};
-                chatState.messages = [];
-                chatState.seenCids = {};
-                chatState.seenEnvIds = {};
-            }
+            chatEnsureSession();
             if (!state.leagueCode) {
                 chatState.teams = [];
                 chatState.loaded = true;
@@ -8185,7 +8289,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (chatState.pollTimer) { clearInterval(chatState.pollTimer); chatState.pollTimer = null; }
             var m = document.getElementById("chatModal");
             if (m) m.classList.remove("show");
+            chatUpdateUnread();
         }
+
+        setInterval(function() {
+            if (document.hidden || chatState.open) return;
+            if (!state.leagueCode || !chatMe()) return;
+            if (!window.crypto || !window.crypto.subtle) return;
+            chatFetch();
+        }, 15000);
 
         function submitSupport() {
             var type = document.getElementById("supportType").value;
