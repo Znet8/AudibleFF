@@ -2359,7 +2359,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var years = [];
             for (var yr = 2024; yr <= curSeason; yr++) years.push(yr);
             var injResults = await Promise.all(years.map(function(yr) {
-                return fetchWithTimeout("https://proxy.cors.dev/https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_" + yr + ".csv", 30000).then(function(r) {
+                return fetchWithTimeout(WORKER_URL + "injuries?season=" + yr, 30000).then(function(r) {
                     if (!r.ok) return null;
                     return r.text();
                 }).catch(function() { return null; });
