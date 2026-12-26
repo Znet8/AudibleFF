@@ -1638,7 +1638,8 @@
             <span><b>WXP</b> = Weather-adj. proj</span>
             <span><b>Pts</b> = This week's actual</span>
             <span><b>Trend</b> = Last 2 vs prior 2</span>
-            <span><b>OL</b> = Line rank, 1 = best</span>
+            <span><b>P OL</b> = Pass-block rank, 1 best</span>
+            <span><b>R OL</b> = Run-block rank, 1 best</span>
             <span><b>Avg</b> = Pts per week</span>
             <span><b>Total</b> = Season points</span>
             <span><b>vs %</b> = Actual vs proj</span>
@@ -1908,159 +1909,8 @@
             "LV": "Allegiant Stadium",
             "WAS": "Northwest Stadium"
         };
-        var OL_RANKS = {
-            "BUF": {
-                pass: 3,
-                run: 1
-            },
-            "SF": {
-                pass: 4,
-                run: 2
-            },
-            "CHI": {
-                pass: 1,
-                run: 12
-            },
-            "DET": {
-                pass: 5,
-                run: 5
-            },
-            "LAR": {
-                pass: 10,
-                run: 3
-            },
-            "DAL": {
-                pass: 7,
-                run: 8
-            },
-            "TB": {
-                pass: 20,
-                run: 4
-            },
-            "MIN": {
-                pass: 8,
-                run: 9
-            },
-            "ATL": {
-                pass: 6,
-                run: 13
-            },
-            "DEN": {
-                pass: 2,
-                run: 21
-            },
-            "WAS": {
-                pass: 11,
-                run: 10
-            },
-            "NE": {
-                pass: 21,
-                run: 14
-            },
-            "SEA": {
-                pass: 9,
-                run: 16
-            },
-            "KC": {
-                pass: 18,
-                run: 7
-            },
-            "BAL": {
-                pass: 24,
-                run: 6
-            },
-            "JAX": {
-                pass: 15,
-                run: 23
-            },
-            "NYG": {
-                pass: 16,
-                run: 24
-            },
-            "IND": {
-                pass: 30,
-                run: 11
-            },
-            "CIN": {
-                pass: 19,
-                run: 19
-            },
-            "PIT": {
-                pass: 17,
-                run: 22
-            },
-            "NYJ": {
-                pass: 31,
-                run: 17
-            },
-            "CAR": {
-                pass: 28,
-                run: 15
-            },
-            "CLE": {
-                pass: 12,
-                run: 28
-            },
-            "MIA": {
-                pass: 13,
-                run: 27
-            },
-            "NO": {
-                pass: 22,
-                run: 25
-            },
-            "TEN": {
-                pass: 27,
-                run: 20
-            },
-            "PHI": {
-                pass: 14,
-                run: 30
-            },
-            "LV": {
-                pass: 25,
-                run: 32
-            },
-            "HOU": {
-                pass: 23,
-                run: 29
-            },
-            "LAC": {
-                pass: 32,
-                run: 18
-            },
-            "ARI": {
-                pass: 29,
-                run: 26
-            },
-            "GB": {
-                pass: 26,
-                run: 31
-            }
-        };
-
-        function getOLRank(team, pos) {
-            var ol = OL_RANKS[team];
-            if (!ol) return null;
-            var passW = 0.7,
-                runW = 0.3;
-            if (pos === "QB") {
-                passW = 0.8;
-                runW = 0.2;
-            } else if (pos === "RB") {
-                passW = 0.5;
-                runW = 0.5;
-            }
-            var scores = [];
-            Object.keys(OL_RANKS).forEach(function(t) {
-                var o = OL_RANKS[t];
-                scores.push({ team: t, score: o.pass * passW + o.run * runW });
-            });
-            scores.sort(function(a, b) { return a.score - b.score; });
-            for (var i = 0; i < scores.length; i++) {
-                if (scores[i].team === team) return i + 1;
-            }
-            return null;
+        function getOLTeam(team) {
+            return (state.olData && state.olData.teams && state.olData.teams[team]) || null;
         }
 
         function getOLColor(rank) {
@@ -2146,6 +1996,7 @@
             superflex: localStorage.getItem("ffFlex") || "no",
             score: JSON.parse(localStorage.getItem("ffScore") || "null") || Object.assign({}, DEFAULT_SCORE),
             weatherData: {},
+            olData: null,
             games: [],
             sortCol: "proj",
             sortDir: -1,
@@ -2390,6 +2241,32 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 try { localStorage.setItem(cacheKey, JSON.stringify(lookup)); } catch (e) {}
             }
             return lookup;
+        }
+
+        async function fetchOLData(season) {
+            var cacheKey = "ffOLData_" + season;
+            var cached = null,
+                cachedTs = 0;
+            try {
+                cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+                cachedTs = parseInt(localStorage.getItem(cacheKey + "_ts") || "0", 10);
+            } catch (e) {}
+            if (cached && cached.teams && Object.keys(cached.teams).length && (Date.now() - cachedTs) < 21600000) return cached;
+            try {
+                var r = await fetchWithTimeout(WORKER_URL + "ol?season=" + encodeURIComponent(season), 15000);
+                if (!r.ok) throw r.status;
+                var d = await r.json();
+                if (d && d.ok && d.teams && Object.keys(d.teams).length) {
+                    try {
+                        localStorage.setItem(cacheKey, JSON.stringify(d));
+                        localStorage.setItem(cacheKey + "_ts", String(Date.now()));
+                    } catch (e) {}
+                    return d;
+                }
+            } catch (e) {
+                console.warn("OL fetch failed", e);
+            }
+            return cached && cached.teams ? cached : { teams: {} };
         }
 
         function getDynastyAgeMultiplier(pos, age) {
@@ -3421,11 +3298,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var t = getTrend(p.pid);
                 return t ? t.pct : 0;
             }
-            if (col === "ol") {
-                var fp = p.fp || [];
-                var pos = fp.length ? fp[0] : p.pos;
-                var ol = getOLRank(p.team, pos);
-                return ol || 99;
+            if (col === "olPass") {
+                var olp = getOLTeam(p.team);
+                return (olp && olp.pbwrRank) ? olp.pbwrRank : 99;
+            }
+            if (col === "olRun") {
+                var olr = getOLTeam(p.team);
+                return (olr && olr.rbwrRank) ? olr.rbwrRank : 99;
             }
             if (col === "vs") {
                 var ss = state.seasonStats[p.pid];
@@ -3598,7 +3477,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 state.adpData = results[2];
                 computeAdpRanks();
+                var olDataPromise = fetchOLData(season);
                 state.injuryData = await fetchInjuryData();
+                state.olData = await olDataPromise;
                 computeDefRanks();
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
                 state.liveWeekStats = await fetchLiveWeekStats(season, week);
@@ -3986,8 +3867,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 key: "trend",
                 label: state.multiTrend ? "3-Yr" : "Trend"
             }, {
-                key: "ol",
-                label: "OL"
+                key: "olPass",
+                label: "P OL"
+            }, {
+                key: "olRun",
+                label: "R OL"
             }, {
                 key: "avg",
                 label: "Avg"
@@ -4055,7 +3939,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var sticky = i === 0 ? ' sticky1' : i === 1 ? ' sticky2' : i === 2 ? ' sticky3' : '';
                 var wxClass = c.key === 'wx' ? ' wxCol' : '';
                 var trendClass = c.key === 'trend' ? ' trendCol' : '';
-                var olClass = c.key === 'ol' ? ' olCol' : '';
+                var olClass = (c.key === 'olPass' || c.key === 'olRun') ? ' olCol' : '';
                 var effClass = c.key === 'eff' ? ' effCol' : '';
                 var pickClass = c.key === 'pick' ? ' pickCol' : '';
                 var sellClass = c.key === 'sell' ? ' sellCol' : '';
@@ -4124,10 +4008,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 } else if (trend && trend.same) {
                     trendHtml = '<span style="color:#888">—</span>';
                 }
-                var olRank = getOLRank(p.team, pos);
-                var olHtml = "–";
-                if (olRank) {
-                    olHtml = '<span style="color:' + getOLColor(olRank) + '">' + olRank + '</span>';
+                var olTeam = getOLTeam(p.team);
+                var olPassHtml = "–";
+                var olRunHtml = "–";
+                if (olTeam) {
+                    if (olTeam.pbwrRank) {
+                        olPassHtml = '<span title="ESPN PBWR ' + olTeam.pbwr + '%" style="color:' + getOLColor(olTeam.pbwrRank) + '">' + olTeam.pbwrRank + '</span>';
+                    }
+                    if (olTeam.rbwrRank) {
+                        olRunHtml = '<span title="ESPN RBWR ' + olTeam.rbwr + '%" style="color:' + getOLColor(olTeam.rbwrRank) + '">' + olTeam.rbwrRank + '</span>';
+                    }
                 }
                 var vsHtml = "–";
                 if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
@@ -4191,7 +4081,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var lastW = state.seasonWeekly[p.pid];
                 h += '<td class="actual">' + (lastW && lastW.isCurrent ? lastW.curr.toFixed(1) : "–") + '</td>';
                 h += '<td class="' + (state.multiTrend ? 'multiTrendCol' : 'trendCol') + '">' + trendHtml + '</td>';
-                h += '<td class="olCol">' + olHtml + '</td>';
+                h += '<td class="olCol">' + olPassHtml + '</td>';
+                h += '<td class="olCol">' + olRunHtml + '</td>';
                 h += '<td class="actual">' + (seasonAvg ? seasonAvg.toFixed(1) : "–") + '</td>';
                 h += '<td class="actual">' + (seasonTotal ? seasonTotal.toFixed(0) : "–") + '</td>';
                 h += '<td class="vsProj">' + vsHtml + '</td>';
@@ -4760,8 +4651,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var seasonWeeks = ss ? ss.weeks : 0;
             var seasonAvg = ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
             var seasonEstimate = ss && ss.weeks > 0 ? (ss.total / ss.weeks) * 18 : 0;
-            var olRank = getOLRank(team, pos);
-            var olBadge = olRank ? ' <span style="color:' + getOLColor(olRank) + ';font-size:13px;font-weight:600">OL #' + olRank + '</span>' : '';
+            var olTeam = getOLTeam(team);
+            var olBadge = olTeam ? ' <span style="font-size:13px;font-weight:600">OL <span style="color:' + getOLColor(olTeam.pbwrRank) + '">P#' + olTeam.pbwrRank + '</span> / <span style="color:' + getOLColor(olTeam.rbwrRank) + '">R#' + olTeam.rbwrRank + '</span></span>' : '';
             var age = getPlayerAge(pid);
             var ageColor = "#fc3";
             if (age) {
