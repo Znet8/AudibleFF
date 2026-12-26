@@ -7299,7 +7299,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var teamHeaderLeft = tn
                 ? '<span style="display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto"><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
                 : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
-            h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">' + teamHeaderLeft + '<span style="display:flex;gap:6px;flex-shrink:0"><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
+            h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px">' + teamHeaderLeft + '<span style="display:flex;gap:6px;flex-shrink:0"><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
         }
 
