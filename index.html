@@ -6407,20 +6407,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     h += '<div id="coCommWrap"></div>';
                     h += '</div>';
                 }
-                state.leagueCode = code;
-                state.leagueName = data.league.name;
-                state.isCommissioner = false;
-                localStorage.setItem("ffLeagueCode", code);
-                localStorage.setItem("ffLeagueName", data.league.name);
-                localStorage.setItem("ffIsCommissioner", "0");
-                hideModals();
+                h += '<div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;opacity:0.6" onclick="leaveLeague()">Leave League</button></div>';
+                if (isLeagueAdmin()) {
+                    h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;color:#ff6b6b;border-color:rgba(255,80,80,0.4)" onclick="deleteLeague()">Delete League</button></div>';
+                }
+            } else {
                 h += '<div style="font-size:13px;color:#888;margin-bottom:12px">Create a new league or join with a code.</div>';
                 h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Create League</div>';
                 h += '<input id="lgName" type="text" placeholder="League name..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px">';
                 h += '<button class="btn" style="width:100%;text-align:center;padding:8px;font-size:13px" onclick="createLeague()">Create</button>';
                 h += '<div style="text-align:center;font-size:12px;color:#555;margin:16px 0">OR</div>';
                 h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Join League</div>';
-                h += '<input id="lgCode" type="text" placeholder="Enter 4-char code..." maxlength="4" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:18px;text-align:center;letter-spacing:4px;box-sizing:border-box;margin-bottom:8px;text-transform:uppercase">';
+                h += '<input id="lgCode" type="text" placeholder="Enter 10-character code..." maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:18px;text-align:center;letter-spacing:2px;box-sizing:border-box;margin-bottom:8px;text-transform:uppercase">';
                 h += '<button class="btn" style="width:100%;text-align:center;padding:8px;font-size:13px" onclick="joinLeague()">Join</button>';
             }
             document.getElementById("playerModalContent").innerHTML = h;
@@ -6492,7 +6490,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function joinLeague() {
             var code = document.getElementById("lgCode").value.trim().toUpperCase();
             var team = localStorage.getItem("ffTeamName") || "";
-            if (code.length !== 4) { alert("Enter a 4-character code."); return; }
+            if (code.length !== 10) { alert("Enter a 10-character code."); return; }
             if (!team) { alert("Set your team name first (My Roster → Edit)."); return; }
             fetch(WORKER_URL + "league/join", {
                 method: "POST",
@@ -6503,9 +6501,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.leagueCode = code;
                 state.leagueName = data.league.name;
                 state.isCommissioner = false;
+                state.coCommissioner = data.league.coCommissioner || "";
                 localStorage.setItem("ffLeagueCode", code);
                 localStorage.setItem("ffLeagueName", data.league.name);
                 localStorage.setItem("ffIsCommissioner", "0");
+                localStorage.setItem("ffCoCommissioner", state.coCommissioner);
                 hideModals();
                 openLeagueModal();
                 syncRosterToLeague();
