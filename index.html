@@ -1533,7 +1533,8 @@
             margin-bottom: 0
         }
 
-        #topBarSpacer + .searchRow {
+        #topBarSpacer + #legendWrap,
+        #legendWrap + .searchRow {
             margin-top: 8px
         }
 
@@ -1630,12 +1631,6 @@
         </div>
     </div>
     <div id="topBarSpacer" aria-hidden="true"></div>
-    <div class="searchRow">
-        <input class="searchBar" id="search" placeholder="" oninput="searchAutocomplete()" autocomplete="off" aria-label="Search players">
-        <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
-        <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
-        <div id="searchSuggest"></div>
-    </div>
     <div id="legendWrap">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
         <div class="colLegend" id="legendBody">
@@ -1657,6 +1652,12 @@
             <span><b>$/Pick</b> = Value per pick</span>
             <span><b>Sell?</b> = Age + decline</span>
         </div>
+    </div>
+    <div class="searchRow">
+        <input class="searchBar" id="search" placeholder="" oninput="searchAutocomplete()" autocomplete="off" aria-label="Search players">
+        <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
+        <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
+        <div id="searchSuggest"></div>
     </div>
     <div class="tabs" id="tabs"></div>
     <div class="tableWrap" id="tableWrap">
