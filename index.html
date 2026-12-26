@@ -1156,6 +1156,96 @@
             text-align: center
         }
 
+        .chatReportBtn {
+            display: block;
+            background: none;
+            border: none;
+            color: #678;
+            font-size: 10px;
+            cursor: pointer;
+            padding: 2px 0 0;
+            margin: 0
+        }
+
+        .chatReportBtn:hover {
+            color: #f66
+        }
+
+        .adminHead {
+            font-size: 11px;
+            color: #00e5ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 14px 0 6px;
+            font-weight: 700
+        }
+
+        .adminRow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #0a1a1a;
+            border: 1px solid #234;
+            border-radius: 4px;
+            padding: 7px 8px;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: #dde
+        }
+
+        .adminRow .adminInfo {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+        .adminRow .adminSub {
+            font-size: 10px;
+            color: #889;
+            margin-top: 2px
+        }
+
+        .adminBtn {
+            background: #1a2a2a;
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        .adminBtn.danger {
+            color: #ff6b6b;
+            border-color: rgba(255, 80, 80, 0.5)
+        }
+
+        .adminForm {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 8px
+        }
+
+        .adminForm input,
+        .adminForm select {
+            background: #0a1a1a;
+            border: 1px solid #334;
+            border-radius: 4px;
+            padding: 6px 8px;
+            color: #dde;
+            font-size: 12px;
+            box-sizing: border-box;
+            min-width: 0
+        }
+
+        .adminEmpty {
+            color: #667;
+            font-size: 12px;
+            padding: 6px 0
+        }
+
         #burgerPanel {
             position: fixed;
             top: 58px;
@@ -1507,6 +1597,7 @@
         <div class="burgerSection"><div class="burgerSettings" onclick="openAccountModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg> Account</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="openSupportModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><circle cx="12" cy="17" r="1" fill="#00e5ff" stroke="none"></circle></svg> Support</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="document.getElementById('burgerPanel').classList.remove('show');showOtherSettings()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</div></div>
+        <div class="burgerSection"><div class="burgerSettings" onclick="openAdminModal()" style="opacity:0.75"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Admin</div></div>
     </div>
     <div id="topBar">
         <div class="brandRow"><h1 style="font-size:16px;margin:0;line-height:1">AudibleFF</h1><span class="brandTag">Adjust. Execute.</span><span id="headerTeam"></span></div>
@@ -1593,6 +1684,20 @@
             </div>
             <button style="width:100%;background:#1a2a2a;color:#00e5ff;border:1px solid rgba(0,229,255,0.4);border-radius:2px 8px 2px 8px;padding:8px 14px;font-size:14px;cursor:pointer;box-shadow:0 0 6px rgba(0,229,255,0.1)" onclick="submitSupport()">Submit</button>
             <div id="supportStatus" style="font-size:11px;margin-top:8px;text-align:center"></div>
+        </div>
+    </div>
+    <div class="modal" id="adminModal">
+        <div class="modalBox" style="max-width:640px">
+            <button class="closeBtn" onclick="hideModals()">×</button>
+            <h2 style="font-size:16px;margin-bottom:10px">App Admin</h2>
+            <div style="display:flex;gap:6px;margin-bottom:6px">
+                <input id="adminKeyInput" type="password" placeholder="Admin key..." autocomplete="off" onkeydown="if(event.key==='Enter')adminSaveKey()" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:8px;color:#fff;font-size:13px;box-sizing:border-box">
+                <button class="btn" style="padding:6px 12px;font-size:12px;white-space:nowrap" onclick="adminSaveKey()">Load</button>
+            </div>
+            <div id="adminStatus" class="chatStatus" style="margin-top:0;margin-bottom:6px"></div>
+            <div id="adminLeagues"></div>
+            <div id="adminReports"></div>
+            <div id="adminBlocks"></div>
         </div>
     </div>
     <div class="modal" id="chatModal">
@@ -6295,8 +6400,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     h += '<div id="coCommWrap"></div>';
                     h += '</div>';
                 }
-                h += '<div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;opacity:0.6" onclick="leaveLeague()">Leave League</button></div>';
-            } else {
+                state.leagueCode = code;
+                state.leagueName = data.league.name;
+                state.isCommissioner = false;
+                localStorage.setItem("ffLeagueCode", code);
+                localStorage.setItem("ffLeagueName", data.league.name);
+                localStorage.setItem("ffIsCommissioner", "0");
+                hideModals();
                 h += '<div style="font-size:13px;color:#888;margin-bottom:12px">Create a new league or join with a code.</div>';
                 h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Create League</div>';
                 h += '<input id="lgName" type="text" placeholder="League name..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px">';
@@ -6395,15 +6505,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() { alert("Network error."); });
         }
 
-        function leaveLeague() {
-            if (!confirm("Leave this league?")) return;
+        function clearLeagueLocal() {
             state.leagueCode = "";
             state.leagueName = "";
             state.isCommissioner = false;
+            state.coCommissioner = "";
+            state.leagueData = null;
             localStorage.removeItem("ffLeagueCode");
             localStorage.removeItem("ffLeagueName");
             localStorage.removeItem("ffIsCommissioner");
+            localStorage.removeItem("ffCoCommissioner");
+            chatState.keyLeague = "__reset__";
+            chatEnsureSession();
+            chatUpdateUnread();
             hideModals();
+        }
+
+        function leaveLeague() {
+            if (!confirm("Leave this league? Your team stays in the league unless the commissioner deletes it.")) return;
+            clearLeagueLocal();
+        }
+
+        function deleteLeague() {
+            if (!state.leagueCode) return;
+            if (!isLeagueAdmin()) { alert("Only the commissioner or co-commissioner can delete this league."); return; }
+            var nm = state.leagueName || state.leagueCode;
+            if (!confirm('Delete league "' + nm + '" (' + state.leagueCode + ')?\n\nThis permanently deletes all members, rosters, trades, and encrypted chat messages. This cannot be undone.')) return;
+            var typed = prompt('Type the league code (' + state.leagueCode + ') to confirm permanent deletion:');
+            if (typed === null) return;
+            if (typed.trim().toUpperCase() !== state.leagueCode.toUpperCase()) { alert("League code did not match. Nothing was deleted."); return; }
+            fetch(WORKER_URL + "league/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, requestedBy: chatMe() })
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                if (!data.ok && data.error !== "League not found") { alert(data.error || "Failed to delete league."); return; }
+                var wasGone = data.error === "League not found";
+                clearLeagueLocal();
+                alert(wasGone ? "That league was already deleted. Removed it from this device." : "League deleted permanently.");
+            }).catch(function() { alert("Network error. League was not deleted."); });
         }
 
         function copyLeagueLink() {
@@ -7769,6 +7909,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("playerModal").classList.remove("show");
             document.getElementById("accountModal").classList.remove("show");
             document.getElementById("supportModal").classList.remove("show");
+            document.getElementById("adminModal").classList.remove("show");
         }
         document.querySelectorAll(".modal").forEach(function(m) {
             m.addEventListener("click", function(e) {
@@ -8109,7 +8250,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     list.forEach(function(m) {
                         var mine = m.from === me;
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : m.from) + ' · ' + t + '</div>' + chatEsc(m.text) + '</div>';
+                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : m.from) + ' · ' + t + '</div>' + chatEsc(m.text);
+                        if (!mine) h += '<button class="chatReportBtn" type="button" data-cid="' + chatEsc(m.cid || "") + '" onclick="reportChatMessage(this)">Report</button>';
+                        h += '</div>';
                     });
                     el.innerHTML = h;
                 }
@@ -8177,7 +8320,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 return;
             }
             chatState.polling = true;
-            fetchWithTimeout(WORKER_URL + "league/chat?code=" + encodeURIComponent(state.leagueCode), 12000)
+            fetchWithTimeout(WORKER_URL + "league/chat?code=" + encodeURIComponent(state.leagueCode) + "&team=" + encodeURIComponent(chatMe()), 12000)
                 .then(function(r) {
                     if (!r.ok) throw new Error("HTTP " + r.status);
                     return r.json();
@@ -8217,7 +8360,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var r = await fetch(WORKER_URL + "league/chat", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ code: state.leagueCode, iv: env.iv, ct: env.ct })
+                    body: JSON.stringify({ code: state.leagueCode, team: me, iv: env.iv, ct: env.ct })
                 });
                 var d = await r.json().catch(function() { return {}; });
                 if (!r.ok || (d && d.ok === false)) throw new Error((d && d.error) || ("HTTP " + r.status));
@@ -8236,6 +8379,33 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (btn) btn.disabled = false;
                 if (input) input.focus();
             }
+        }
+
+        function reportChatMessage(el) {
+            var cid = el && el.getAttribute ? el.getAttribute("data-cid") : "";
+            var m = null;
+            for (var i = 0; i < chatState.messages.length; i++) {
+                if (String(chatState.messages[i].cid) === String(cid)) { m = chatState.messages[i]; break; }
+            }
+            if (!m) return;
+            var reason = prompt("Report " + m.from + " to the app owner. What did they do? (required)", "");
+            if (reason === null) return;
+            reason = reason.trim();
+            if (!reason) { alert("Please enter a short reason."); return; }
+            fetch(WORKER_URL + "report", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: state.leagueCode,
+                    reporterTeam: chatMe(),
+                    reportedTeam: m.from,
+                    reason: reason,
+                    snippet: String(m.text || "").slice(0, 400)
+                })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d && d.ok) alert("Report sent to the app owner.");
+                else alert((d && d.error) || "Report failed.");
+            }).catch(function() { alert("Network error sending report."); });
         }
 
         function openLeagueChat() {
@@ -8356,6 +8526,186 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function openSupportModal() {
             document.getElementById("burgerPanel").classList.remove("show");
             document.getElementById("supportModal").classList.add("show");
+        }
+
+        /* ===== App Admin ===== */
+        var adminState = {
+            key: "",
+            leagues: [],
+            blocks: [],
+            reports: [],
+            loaded: false
+        };
+        try { adminState.key = sessionStorage.getItem("ffAdminKey") || ""; } catch (e) {}
+
+        function adminSetStatus(msg, color) {
+            var el = document.getElementById("adminStatus");
+            if (!el) return;
+            el.textContent = msg || "";
+            el.style.color = color || "#889";
+        }
+
+        function openAdminModal() {
+            document.getElementById("burgerPanel").classList.remove("show");
+            document.getElementById("adminModal").classList.add("show");
+            var ki = document.getElementById("adminKeyInput");
+            if (ki) ki.value = adminState.key;
+            adminRender();
+            if (adminState.key) adminRefresh();
+            else adminSetStatus("Enter the worker's ADMIN_KEY to load data.", "#fc3");
+        }
+
+        function adminSaveKey() {
+            var inp = document.getElementById("adminKeyInput");
+            adminState.key = (inp ? inp.value : "").trim();
+            try {
+                if (adminState.key) sessionStorage.setItem("ffAdminKey", adminState.key);
+                else sessionStorage.removeItem("ffAdminKey");
+            } catch (e) {}
+            adminState.loaded = false;
+            adminRefresh();
+        }
+
+        function adminRefresh() {
+            if (!adminState.key) {
+                adminState.leagues = []; adminState.blocks = []; adminState.reports = []; adminState.loaded = false;
+                adminRender();
+                adminSetStatus("Enter the worker's ADMIN_KEY to load data.", "#fc3");
+                return;
+            }
+            adminState.loaded = false;
+            adminRender();
+            adminSetStatus("Loading…", "#fc3");
+            var hdr = { "X-Admin-Key": adminState.key };
+            Promise.all([
+                fetch(WORKER_URL + "admin/leagues", { headers: hdr }).then(function(r) { return r.json(); }),
+                fetch(WORKER_URL + "admin/blocks", { headers: hdr }).then(function(r) { return r.json(); }),
+                fetch(WORKER_URL + "admin/reports", { headers: hdr }).then(function(r) { return r.json(); })
+            ]).then(function(res) {
+                if (!res[0] || !res[0].ok) throw new Error((res[0] && res[0].error) || "Unauthorized");
+                adminState.leagues = res[0].leagues || [];
+                adminState.blocks = (res[1] && res[1].blocks) || [];
+                adminState.reports = (res[2] && res[2].reports) || [];
+                adminState.loaded = true;
+                adminRender();
+                adminSetStatus("Loaded.", "#4f4");
+            }).catch(function(e) {
+                adminState.loaded = false;
+                adminRender();
+                var msg = e && e.message === "Unauthorized" ? "Wrong admin key." : ((e && e.message) || "Failed to load — make sure the new worker routes are deployed.");
+                adminSetStatus(msg, "#f66");
+            });
+        }
+
+        function adminRender() {
+            var lc = document.getElementById("adminLeagues");
+            var rc = document.getElementById("adminReports");
+            var bc = document.getElementById("adminBlocks");
+            if (!lc || !rc || !bc) return;
+            if (!adminState.loaded) {
+                lc.innerHTML = ""; rc.innerHTML = ""; bc.innerHTML = "";
+                return;
+            }
+
+            var h = '<div class="adminHead">Leagues (' + adminState.leagues.length + ')</div>';
+            if (!adminState.leagues.length) h += '<div class="adminEmpty">No leagues.</div>';
+            adminState.leagues.forEach(function(l) {
+                var code = l.code || "";
+                h += '<div class="adminRow"><div class="adminInfo"><b style="color:#00e5ff;letter-spacing:1px">' + chatEsc(code) + '</b> · ' + chatEsc(l.name || '') +
+                    '<div class="adminSub">Commissioner: ' + chatEsc(l.commissioner || "–") +
+                    (l.coCommissioner ? ' · Co: ' + chatEsc(l.coCommissioner) : '') +
+                    ' · ' + ((l.members || []).length) + ' team(s)' +
+                    (l.created ? ' · ' + chatEsc(String(l.created).slice(0, 10)) : '') + '</div></div>' +
+                    '<button class="adminBtn danger" data-code="' + chatEsc(code) + '" onclick="adminDeleteLeagueFromBtn(this)">Delete</button></div>';
+            });
+            lc.innerHTML = h;
+
+            h = '<div class="adminHead">Reports (' + adminState.reports.length + ')</div>';
+            if (!adminState.reports.length) h += '<div class="adminEmpty">No reports.</div>';
+            adminState.reports.forEach(function(r) {
+                h += '<div class="adminRow" style="align-items:flex-start"><div class="adminInfo"><b style="color:#ffb74d">' +
+                    chatEsc(r.reportedTeam || r.reporterTeam || "?") + '</b>' +
+                    (r.code ? ' <span style="color:#889">in ' + chatEsc(r.code) + '</span>' : '') +
+                    '<div class="adminSub">Reported by ' + chatEsc(r.reporterTeam || "?") +
+                    (r.ts ? ' · ' + chatEsc(new Date(r.ts).toLocaleString()) : '') + '</div>' +
+                    '<div style="margin-top:4px;white-space:pre-wrap">' + chatEsc(r.reason || '') + '</div>' +
+                    (r.snippet ? '<div class="adminSub" style="font-style:italic">"' + chatEsc(r.snippet) + '"</div>' : '') +
+                    '</div><div style="display:flex;flex-direction:column;gap:4px">' +
+                    (r.reportedTeam ? '<button class="adminBtn danger" data-team="' + chatEsc(r.reportedTeam) + '" onclick="adminBlockTeamFromBtn(this)">Block team</button>' : '') +
+                    (r.code ? '<button class="adminBtn danger" data-code="' + chatEsc(r.code) + '" onclick="adminDeleteLeagueFromBtn(this)">Delete league</button>' : '') +
+                    '<button class="adminBtn" data-id="' + chatEsc(r.id || '') + '" onclick="adminDismissReport(this)">Dismiss</button>' +
+                    '</div></div>';
+            });
+            rc.innerHTML = h;
+
+            h = '<div class="adminHead">Blocked Teams / IPs (' + adminState.blocks.length + ')</div>' +
+                '<div class="adminForm">' +
+                '<select id="adminBlockType" style="flex:0 0 74px"><option value="team">Team</option><option value="ip">IP</option></select>' +
+                '<input id="adminBlockValue" placeholder="Team name or IP..." style="flex:1;min-width:110px">' +
+                '<input id="adminBlockReason" placeholder="Reason (optional)" style="flex:1;min-width:110px">' +
+                '<button class="adminBtn danger" onclick="adminBlockSubmit()">Block</button></div>';
+            if (!adminState.blocks.length) h += '<div class="adminEmpty">No blocks.</div>';
+            adminState.blocks.forEach(function(b) {
+                h += '<div class="adminRow"><div class="adminInfo"><b>' + (b.type === "ip" ? "IP" : "Team") + ':</b> ' + chatEsc(b.value || '') +
+                    (b.reason ? '<div class="adminSub">' + chatEsc(b.reason) + '</div>' : '') + '</div>' +
+                    '<button class="adminBtn" data-type="' + chatEsc(b.type || "team") + '" data-value="' + chatEsc(b.value || '') + '" onclick="adminUnblockFromBtn(this)">Unblock</button></div>';
+            });
+            bc.innerHTML = h;
+        }
+
+        function adminDo(path, body, okMsg) {
+            adminSetStatus("Working…", "#fc3");
+            fetch(WORKER_URL + path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Admin-Key": adminState.key },
+                body: JSON.stringify(body || {})
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d || !d.ok) throw new Error((d && d.error) || "Failed");
+                adminSetStatus(okMsg || "Done.", "#4f4");
+                adminRefresh();
+            }).catch(function(e) {
+                adminSetStatus((e && e.message) || "Failed", "#f66");
+            });
+        }
+
+        function adminDeleteLeague(code) {
+            if (!code) return;
+            if (!confirm("Delete league " + code + " and ALL its data (members, rosters, trades, chat)? This cannot be undone.")) return;
+            adminDo("admin/delete-league", { code: code }, "Deleted league " + code + ".");
+        }
+        function adminDeleteLeagueFromBtn(el) {
+            adminDeleteLeague(el.getAttribute("data-code") || "");
+        }
+
+        function adminBlockTeamFromBtn(el) {
+            var team = (el.getAttribute("data-team") || "").trim();
+            if (!team) return;
+            if (!confirm('Block team name "' + team + '" from creating/joining leagues and using chat?')) return;
+            adminDo("admin/block", { type: "team", value: team, reason: "Reported abuse" }, "Blocked team " + team + ".");
+        }
+
+        function adminBlockSubmit() {
+            var typeEl = document.getElementById("adminBlockType");
+            var valEl = document.getElementById("adminBlockValue");
+            var reasonEl = document.getElementById("adminBlockReason");
+            var type = typeEl ? typeEl.value : "team";
+            var value = valEl ? valEl.value.trim() : "";
+            var reason = reasonEl ? reasonEl.value.trim() : "";
+            if (!value) { adminSetStatus("Enter a team name or IP to block.", "#f66"); return; }
+            adminDo("admin/block", { type: type, value: value, reason: reason }, "Blocked " + value + ".");
+        }
+
+        function adminUnblockFromBtn(el) {
+            var type = el.getAttribute("data-type") || "team";
+            var value = el.getAttribute("data-value") || "";
+            if (!value) return;
+            adminDo("admin/unblock", { type: type, value: value }, "Unblocked " + value + ".");
+        }
+
+        function adminDismissReport(el) {
+            var id = el.getAttribute("data-id") || "";
+            if (!id) return;
+            adminDo("admin/report-delete", { id: id }, "Report dismissed.");
         }
 
         function toggleBurger() {
