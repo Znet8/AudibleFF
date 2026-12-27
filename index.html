@@ -1769,6 +1769,33 @@
             }
         }
 
+        @media(min-width:769px) {
+            body.playersView .searchRow {
+                position: sticky;
+                top: var(--topbar-h, 0px);
+                z-index: 30;
+                background: rgba(15, 38, 38, 0.96);
+                -webkit-backdrop-filter: blur(8px);
+                backdrop-filter: blur(8px);
+                margin-bottom: 0;
+                padding: 4px 0
+            }
+
+            body.playersView .tabs {
+                position: sticky;
+                top: calc(var(--topbar-h, 0px) + 48px);
+                z-index: 29;
+                background: rgba(15, 38, 38, 0.96);
+                -webkit-backdrop-filter: blur(8px);
+                backdrop-filter: blur(8px);
+                margin-bottom: 0
+            }
+
+            body.playersView #tableWrap th {
+                top: calc(var(--topbar-h, 0px) + 80px)
+            }
+        }
+
     </style>
 </head>
 
@@ -1807,8 +1834,7 @@
     <div id="legendWrap">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
         <div class="colLegend" id="legendBody">
-            <span><b>WKP</b> = This week's proj</span>
-            <span><b>WXP</b> = Weather-adj. proj</span>
+            <span><b>WKP</b> = This week's proj (weather-adj. shown below)</span>
             <span><b>PTS</b> = This week's actual</span>
             <span><b>TREND</b> = Last 2 vs prior 2</span>
             <span><b>POL</b> = Pass-block rank, 1 best</span>
@@ -4457,9 +4483,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 key: "proj",
                 label: "WKP"
             }, {
-                key: "wx",
-                label: "WXP"
-            }, {
                 key: "last",
                 label: "Pts"
             }, {
@@ -4536,7 +4559,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var arrow = "";
                 if (state.sortCol === c.key) arrow = '<span class="arrow">' + (state.sortDir === -1 ? "▼" : "▲") + '</span>';
                 var sticky = i === 0 ? ' sticky1' : i === 1 ? ' sticky2' : i === 2 ? ' sticky3' : '';
-                var wxClass = c.key === 'wx' ? ' wxCol' : '';
+                var wxClass = "";
                 var trendClass = c.key === 'trend' ? ' trendCol' : '';
                 var olClass = (c.key === 'olPass' || c.key === 'olRun') ? ' olCol' : '';
                 var effClass = c.key === 'eff' ? ' effCol' : '';
@@ -4675,8 +4698,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + shortName(name) + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
                 h += '<td class="pPos sticky2" style="color:' + posCol + '">' + posDisplay + '</td>';
                 h += '<td class="pTeam sticky3">' + p.team + '</td>';
-                h += '<td class="proj">' + (hasGame || proj > 0 ? proj.toFixed(1) : 'BYE') + '</td>';
-                h += '<td class="wxAdj wxCol">' + ((hasGame || proj > 0) && wxPct > 0 ? adjProj.toFixed(1) : "–") + '</td>';
+                var wxSub = (hasGame || proj > 0) && wxPct > 0 ? '<br><span class="wxAdj" style="font-size:11px">' + adjProj.toFixed(1) + '</span>' : '';
+                h += '<td class="proj">' + (hasGame || proj > 0 ? proj.toFixed(1) : 'BYE') + wxSub + '</td>';
                 var lastW = state.seasonWeekly[p.pid];
                 h += '<td class="actual">' + (lastW && lastW.isCurrent ? lastW.curr.toFixed(1) : "–") + '</td>';
                 h += '<td class="' + (state.multiTrend ? 'multiTrendCol' : 'trendCol') + '">' + trendHtml + '</td>';
