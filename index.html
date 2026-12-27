@@ -1567,7 +1567,7 @@
             margin-bottom: 0
         }
 
-        #topBarSpacer + #legendWrap,
+        #mainInner > #legendWrap,
         #legendWrap + .searchRow {
             margin-top: 8px
         }
@@ -1630,10 +1630,149 @@
             }
         }
 
+        @media(max-width:768px) {
+            body.playersView {
+                margin: 0;
+                padding: 0 12px 0;
+                height: 100vh;
+                height: 100dvh;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box
+            }
+
+            body.playersView #topBarSpacer {
+                margin: 0 -12px;
+                flex: 0 0 auto
+            }
+
+            body.playersView #mainScroll {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow: auto;
+                -webkit-overflow-scrolling: touch;
+                position: relative;
+                padding-bottom: 70px
+            }
+
+            body.playersView #mainInner {
+                width: max-content;
+                min-width: 100%
+            }
+
+            body.playersView .tableWrap {
+                overflow: visible
+            }
+
+            body.playersView #legendWrap {
+                width: var(--main-w, calc(100vw - 24px));
+                position: sticky;
+                left: 0
+            }
+
+            body.playersView .searchRow {
+                position: sticky;
+                top: 0;
+                left: 0;
+                width: var(--main-w, calc(100vw - 24px));
+                z-index: 30;
+                background: #122626;
+                margin-bottom: 0;
+                padding: 4px 0
+            }
+
+            body.playersView .tabs {
+                position: sticky;
+                top: 48px;
+                left: 0;
+                width: var(--main-w, calc(100vw - 24px));
+                z-index: 29;
+                background: #122626;
+                margin-bottom: 0
+            }
+
+            body.playersView #myGames {
+                width: var(--main-w, calc(100vw - 24px));
+                position: sticky;
+                left: 0
+            }
+
+            body.playersView #tableWrap th {
+                top: 80px
+            }
+
+            body.playersView #tableWrap th.sticky0,
+            body.playersView #tableWrap th.sticky1,
+            body.playersView #tableWrap th.sticky2,
+            body.playersView #tableWrap th.sticky3 {
+                z-index: 6
+            }
+
+            body.playersView #tableWrap th.sticky0,
+            body.playersView #tableWrap td.sticky0 {
+                left: 0;
+                width: 28px;
+                min-width: 28px;
+                max-width: 28px;
+                padding-left: 2px;
+                padding-right: 2px;
+                box-sizing: border-box
+            }
+
+            body.playersView #tableWrap th.sticky1,
+            body.playersView #tableWrap td.sticky1 {
+                left: 28px;
+                width: 130px;
+                min-width: 130px;
+                max-width: 130px;
+                padding-left: 4px;
+                padding-right: 4px;
+                box-sizing: border-box
+            }
+
+            body.playersView #tableWrap th.sticky2,
+            body.playersView #tableWrap td.sticky2 {
+                left: 158px;
+                width: 40px;
+                min-width: 40px;
+                max-width: 40px;
+                padding-left: 2px;
+                padding-right: 2px;
+                box-sizing: border-box
+            }
+
+            body.playersView #tableWrap th.sticky3,
+            body.playersView #tableWrap td.sticky3 {
+                left: 198px;
+                width: 48px;
+                min-width: 48px;
+                max-width: 48px;
+                padding-left: 2px;
+                padding-right: 2px;
+                box-sizing: border-box;
+                box-shadow: inset -1px 0 0 rgba(0, 229, 255, 0.16)
+            }
+
+            body.playersView #tableWrap tr.myPlayer td.sticky0,
+            body.playersView #tableWrap tr.myPlayer td.sticky1,
+            body.playersView #tableWrap tr.myPlayer td.sticky2,
+            body.playersView #tableWrap tr.myPlayer td.sticky3 {
+                background: #101e1e
+            }
+
+            body.playersView #tableWrap tr:nth-child(even) td.sticky0,
+            body.playersView #tableWrap tr:nth-child(even) td.sticky1,
+            body.playersView #tableWrap tr:nth-child(even) td.sticky2,
+            body.playersView #tableWrap tr:nth-child(even) td.sticky3 {
+                background: #0e1c1c
+            }
+        }
+
     </style>
 </head>
 
-<body>
+<body class="playersView">
     <div id="welcomeOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:200;align-items:center;justify-content:center;padding:20px">
         <div style="background:#1a2a2a;border:1px solid rgba(0,229,255,0.3);border-radius:12px;padding:32px 28px;width:100%;max-width:340px;text-align:center;box-shadow:0 0 30px rgba(0,229,255,0.1)">
             <h1 style="font-family:'Black Ops One',sans-serif;font-size:28px;color:#fff;margin-bottom:0;line-height:1;text-shadow:0 0 12px rgba(0,229,255,0.3)">AudibleFF</h1>
@@ -1664,6 +1803,7 @@
         </div>
     </div>
     <div id="topBarSpacer" aria-hidden="true"></div>
+    <div id="mainScroll"><div id="mainInner">
     <div id="legendWrap">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
         <div class="colLegend" id="legendBody">
@@ -1697,6 +1837,7 @@
         <div class="loading">Loading...</div>
     </div>
     <div id="myGames"></div>
+    </div></div>
     <!-- settingsModal removed – League Settings now renders inline in tableWrap -->
     <div class="modal" id="rosterModal">
         <div class="modalBox" style="max-width:500px">
@@ -5784,6 +5925,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var leagueTab = "standings";
 
         function showLeagueSettingsView() {
+            document.body.classList.remove("playersView");
             document.getElementById("leagueSettingsBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
             document.getElementById("matchupBtn").classList.remove("active");
@@ -7179,6 +7321,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function showMatchupView() {
+            document.body.classList.remove("playersView");
             document.getElementById("matchupBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
@@ -7867,6 +8010,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
                 function showRosterView() {
+            document.body.classList.remove("playersView");
             document.getElementById("rosterBtn").classList.add("active");
             document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
@@ -7881,6 +8025,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function showPlayersView() {
+            document.body.classList.add("playersView");
+            syncMainScrollWidth();
             document.getElementById("playersBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
             document.getElementById("matchupBtn").classList.remove("active");
@@ -8973,11 +9119,22 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         document.addEventListener("visibilitychange", function() {
             if (!document.hidden && Date.now() - lastLightRefresh >= 110000) lightRefresh();
         });
-        document.body.insertAdjacentHTML("beforeend", '<button id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:\'smooth\'})" title="Scroll to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18.5 15.5 12 9 5.5 15.5"></polyline></svg></button><button id="refreshBtn" onclick="loadAll()" title="Refresh" aria-label="Refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></button>');
-        window.addEventListener("scroll", function() {
+        document.body.insertAdjacentHTML("beforeend", '<button id="scrollTopBtn" onclick="scrollPageTop()" title="Scroll to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18.5 15.5 12 9 5.5 15.5"></polyline></svg></button><button id="refreshBtn" onclick="loadAll()" title="Refresh" aria-label="Refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></button>');
+        function scrollPageTop() {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            var sc = document.getElementById("mainScroll");
+            if (sc) sc.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        function updateScrollTopBtn() {
             var b = document.getElementById("scrollTopBtn");
-            if (b) b.style.display = window.scrollY > 400 ? "flex" : "none";
-        });
+            if (!b) return;
+            var sc = document.getElementById("mainScroll");
+            var y = Math.max(window.scrollY || 0, sc ? sc.scrollTop : 0);
+            b.style.display = y > 400 ? "flex" : "none";
+        }
+        window.addEventListener("scroll", updateScrollTopBtn, { passive: true });
+        var mainScrollScrollEl = document.getElementById("mainScroll");
+        if (mainScrollScrollEl) mainScrollScrollEl.addEventListener("scroll", updateScrollTopBtn, { passive: true });
 
         function hashPw(s) {
             var h = 0;
@@ -9782,11 +9939,21 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!bar) return;
             document.documentElement.style.setProperty("--topbar-h", bar.getBoundingClientRect().height + "px");
         }
+        function syncMainScrollWidth() {
+            var sc = document.getElementById("mainScroll");
+            if (!sc) return;
+            sc.style.setProperty("--main-w", sc.clientWidth + "px");
+        }
         var topBarEl = document.getElementById("topBar");
         syncTopBarHeight();
         window.addEventListener("resize", syncTopBarHeight);
         window.addEventListener("load", syncTopBarHeight);
         if (topBarEl && window.ResizeObserver) new ResizeObserver(syncTopBarHeight).observe(topBarEl);
+        var mainScrollEl = document.getElementById("mainScroll");
+        syncMainScrollWidth();
+        window.addEventListener("resize", syncMainScrollWidth);
+        window.addEventListener("load", syncMainScrollWidth);
+        if (mainScrollEl && window.ResizeObserver) new ResizeObserver(syncMainScrollWidth).observe(mainScrollEl);
 
         buildSeasonDropdown();
         buildWeekDropdown();
