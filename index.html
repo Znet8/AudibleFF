@@ -2594,9 +2594,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getEffectiveLeagueSize() {
-            if (state.leagueCode && state.leagueData && state.leagueData.league && Array.isArray(state.leagueData.league.members) && state.leagueData.league.members.length >= 2) {
-                return state.leagueData.league.members.length;
+            var fromLeague = 0;
+            if (state.leagueCode && state.leagueData && state.leagueData.league) {
+                var members = state.leagueData.league.members;
+                if (Array.isArray(members) && members.length >= 2) fromLeague = members.length;
+                var settings = state.leagueData.settings || (state.leagueData.league && state.leagueData.league.settings);
+                var ls = settings ? parseInt(settings.leagueSize, 10) : NaN;
+                // A configured 12-team league with only a few teams joined so far
+                // should still use 12; if more teams actually joined, use that.
+                if (isFinite(ls) && ls >= 2 && ls > fromLeague) fromLeague = ls;
             }
+            if (fromLeague >= 2) return fromLeague;
             var n = parseInt(state.leagueSize, 10);
             return (isFinite(n) && n >= 2) ? n : 12;
         }
@@ -2634,16 +2642,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function getValRate(pid) {
             var sp = state.seasonProjections ? state.seasonProjections[pid] : null;
             if (sp) {
-                if (sp.rosWeeks > 0 && sp.rosTotal > 0) return sp.rosTotal / sp.rosWeeks;
-                if (sp.weeks > 0 && sp.total > 0) return sp.total / sp.weeks;
+                // Value rests on rest-of-season projections. A player projected
+                // earlier in the season but not at all for the remaining weeks
+                // (IR/out/etc.) has no ROS value rather than falling back to
+                // stale full-season numbers.
+                if (sp.rosWeeks > 0) return sp.rosTotal / sp.rosWeeks;
+                if (sp.weeks > 0) return 0;
             }
-            var ss = state.seasonStats ? state.seasonStats[pid] : null;
-            if (ss && ss.weeks > 0 && ss.total > 0) return ss.total / ss.weeks;
             var cw = state.projections ? state.projections[pid] : null;
             if (cw) {
                 var p = getProjPts(cw);
                 if (p > 0) return p;
             }
+            var ss = state.seasonStats ? state.seasonStats[pid] : null;
+            if (ss && ss.weeks > 0 && ss.total > 0) return ss.total / ss.weeks;
             return 0;
         }
 
@@ -2722,6 +2734,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             replacement.DST = replacement["D/ST"];
             var all = [];
             positions.forEach(function(pos) {
+                // A position with no starting/flex demand in this league (e.g. a
+                // no-kicker or no-defense league) has no draft value.
+                if (demand[pos] <= 0) return;
                 pools[pos].forEach(function(p) {
                     all.push({
                         pid: p.pid,
@@ -3340,8 +3355,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             };
         }
         async function fetchSeasonProjections(season) {
+            // Sleeper's state endpoint returns season as a string ("2026") while
+            // getSeason() returns a number, so compare both as numbers (and prefer
+            // the NFL state season when available).
+            var seasonNum = parseInt(season, 10);
+            if (!isFinite(seasonNum)) seasonNum = getSeason();
+            var curSeasonNum = parseInt(state.nflSeason || getSeason(), 10);
+            if (!isFinite(curSeasonNum)) curSeasonNum = getSeason();
             var rosStart = 1;
-            if (season === getSeason()) {
+            if (seasonNum === curSeasonNum) {
                 var wkNow = parseInt(state.nflWeek || getWeek(), 10);
                 if (!isFinite(wkNow) || wkNow < 1) wkNow = 1;
                 if (wkNow > 18) wkNow = 18;
@@ -3449,7 +3471,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.sortDir *= -1;
             } else {
                 state.sortCol = col;
-                state.sortDir = -1;
+                // Val is a draft slot (lower is better), so sort best-first on first click.
+                state.sortDir = col === "val" ? 1 : -1;
             }
             renderTable();
         }
@@ -4365,7 +4388,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             try { weekTs = JSON.parse(localStorage.getItem(weekTsKey) || "{}") || {}; } catch (e) {}
             var totalWeeks = weeksInSeason(season);
             var naturalMax = totalWeeks;
-            if (season === getSeason()) {
+            if (parseInt(season, 10) === getSeason()) {
                 var curWk = state.nflWeek || getWeek();
                 if (curWk >= 1 && curWk <= totalWeeks) naturalMax = curWk;
             }
@@ -8626,8 +8649,17 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if ((day === 0 && hr >= 9) || (day === 1 && (hr < 1 || hr >= 12)) || ((day === 4 || day === 6) && hr >= 12)) anyLive = true;
                 }
                 if (!anyLive) return;
+                var prevSeason = state.nflSeason;
+                var prevWeek = state.nflWeek;
                 var cur = await getCurrentWeekAndSeason();
                 var season = cur.season;
+                // Week/season rollover changes rest-of-season projections and the
+                // current-week projection set, so do a full reload rather than a
+                // partial refresh against stale projections.
+                if (prevSeason !== undefined && (String(prevSeason) !== String(season) || Number(prevWeek) !== Number(cur.week))) {
+                    loadAll();
+                    return;
+                }
                 state.nflSeason = season;
                 state.nflWeek = cur.week;
                 var weekSel2 = document.getElementById("weekSel");
