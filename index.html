@@ -1918,6 +1918,16 @@
             if (rank <= 20) return "#fc3";
             return "#f44";
         }
+
+        function getOLBadge(pos, team) {
+            // Team OL ranks are relevant to offensive skill players, not D/ST or kickers.
+            if (pos !== "QB" && pos !== "RB" && pos !== "WR" && pos !== "TE") return "";
+            var olTeam = getOLTeam(team);
+            if (!olTeam || (!olTeam.pbwrRank && !olTeam.rbwrRank)) return "";
+            var passHtml = olTeam.pbwrRank ? '<span title="ESPN PBWR ' + olTeam.pbwr + '%" style="color:' + getOLColor(olTeam.pbwrRank) + '">P#' + olTeam.pbwrRank + '</span>' : '<span style="color:#888">P#–</span>';
+            var runHtml = olTeam.rbwrRank ? '<span title="ESPN RBWR ' + olTeam.rbwr + '%" style="color:' + getOLColor(olTeam.rbwrRank) + '">R#' + olTeam.rbwrRank + '</span>' : '<span style="color:#888">R#–</span>';
+            return ' <span class="olBadge" style="font-size:13px;font-weight:600;white-space:nowrap">OL ' + passHtml + ' / ' + runHtml + '</span>';
+        }
         var WX_MAX = {
             qb: 35,
             wr: 30,
@@ -4580,7 +4590,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h2 style="margin:0;flex:1">' + name + ' ' + injFull(pid) + ' ' + getPlayerActionBtnHtml(pid) + '</h2></div>';
-            h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + '</div>';
+            h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + getOLBadge(pos, team) + '</div>';
 
             var tabs = [{id:"fantasy",label:"Fantasy"},{id:"game",label:"Game Stats"},{id:"totals",label:"Season Totals"}];
             h += '<div style="display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid #334;padding-bottom:6px">';
@@ -5237,8 +5247,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var seasonWeeks = ss ? ss.weeks : 0;
             var seasonAvg = ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
             var seasonEstimate = ss && ss.weeks > 0 ? (ss.total / ss.weeks) * 18 : 0;
-            var olTeam = getOLTeam(team);
-            var olBadge = olTeam ? ' <span style="font-size:13px;font-weight:600">OL <span style="color:' + getOLColor(olTeam.pbwrRank) + '">P#' + olTeam.pbwrRank + '</span> / <span style="color:' + getOLColor(olTeam.rbwrRank) + '">R#' + olTeam.rbwrRank + '</span></span>' : '';
             var age = getPlayerAge(pid);
             var ageColor = "#fc3";
             if (age) {
