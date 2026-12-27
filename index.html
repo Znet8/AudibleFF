@@ -2593,6 +2593,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        function getEffectiveLeagueSize() {
+            if (state.leagueCode && state.leagueData && state.leagueData.league && Array.isArray(state.leagueData.league.members) && state.leagueData.league.members.length >= 2) {
+                return state.leagueData.league.members.length;
+            }
+            var n = parseInt(state.leagueSize, 10);
+            return (isFinite(n) && n >= 2) ? n : 12;
+        }
+
         function getValSlot(pos, rank) {
             if (!rank) return null;
             return Math.max(1, rank);
@@ -2602,7 +2610,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!rank) return "–";
             var slot = getValSlot(pos, rank);
             if (!slot) return "–";
-            var N = state.leagueSize;
+            var N = getEffectiveLeagueSize();
             var round = Math.ceil(slot / N);
             var pick = slot - (round - 1) * N;
             return round + "." + pick;
@@ -2615,62 +2623,122 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return slot;
         }
 
+        function getValPos(pl) {
+            if (!pl) return "";
+            var fp = pl.fantasy_positions || [];
+            var pos = String((fp.length ? fp[0] : pl.position) || "").toUpperCase();
+            if (pos === "DEF" || pos === "DST" || pos === "D/ST") return "D/ST";
+            return pos;
+        }
+
+        function getValRate(pid) {
+            var sp = state.seasonProjections ? state.seasonProjections[pid] : null;
+            if (sp) {
+                if (sp.rosWeeks > 0 && sp.rosTotal > 0) return sp.rosTotal / sp.rosWeeks;
+                if (sp.weeks > 0 && sp.total > 0) return sp.total / sp.weeks;
+            }
+            var ss = state.seasonStats ? state.seasonStats[pid] : null;
+            if (ss && ss.weeks > 0 && ss.total > 0) return ss.total / ss.weeks;
+            var cw = state.projections ? state.projections[pid] : null;
+            if (cw) {
+                var p = getProjPts(cw);
+                if (p > 0) return p;
+            }
+            return 0;
+        }
+
         function computeValRanks() {
-            var posPlayers = {
-                QB: [],
-                RB: [],
-                WR: [],
-                TE: [],
-                K: []
-            };
-            Object.keys(state.seasonStats).forEach(function(pid) {
-                var ss = state.seasonStats[pid];
-                if (!ss || ss.weeks < 1) return;
+            var positions = ["QB", "RB", "WR", "TE", "K", "D/ST"];
+            var pools = {};
+            positions.forEach(function(pos) { pools[pos] = []; });
+            Object.keys(state.players || {}).forEach(function(pid) {
                 var pl = state.players[pid];
-                if (!pl || !pl.active) return;
-                var fp = pl.fantasy_positions || [];
-                var pos = fp.length ? fp[0] : pl.position;
-                if (posPlayers[pos]) posPlayers[pos].push({
-                    pid: pid,
-                    pts: ss.total,
-                    weeks: ss.weeks
+                if (!pl || pl.active === false) return;
+                var pos = getValPos(pl);
+                if (!pools[pos]) return;
+                var rate = getValRate(pid);
+                if (!(rate > 0)) return;
+                pools[pos].push({ pid: pid, pos: pos, rate: rate });
+            });
+            positions.forEach(function(pos) {
+                pools[pos].sort(function(a, b) {
+                    if (b.rate !== a.rate) return b.rate - a.rate;
+                    return String(a.pid).localeCompare(String(b.pid));
                 });
             });
-            var N = state.leagueSize;
-            var isFlex = state.superflex === "yes";
-            var repCount = {
-                QB: isFlex ? N * 2 : Math.max(2, Math.floor(N / 2)),
-                RB: N * 2,
-                WR: N * 2,
-                TE: Math.max(2, Math.floor(N / 2)),
-                K: 1
+            var N = getEffectiveLeagueSize();
+            function cfgCount(v) {
+                v = Number(v);
+                return (isFinite(v) && v > 0) ? Math.floor(v) : 0;
+            }
+            var demand = {
+                QB: N * cfgCount(state.lineupQB),
+                RB: N * cfgCount(state.lineupRB),
+                WR: N * cfgCount(state.lineupWR),
+                TE: N * cfgCount(state.lineupTE),
+                K: N * cfgCount(state.lineupK),
+                "D/ST": N * cfgCount(state.lineupDst)
             };
+            var flexSlots = N * cfgCount(state.lineupFlex);
+            var wildSlots = state.superflex === "yes" ? N * cfgCount(state.superflexCount) : 0;
+            function nextRate(pos, count) {
+                return pools[pos][count] ? pools[pos][count].rate : -Infinity;
+            }
+            function allocate(slots, eligible) {
+                for (var s = 0; s < slots; s++) {
+                    var bestPos = null;
+                    var bestRate = -Infinity;
+                    for (var i = 0; i < eligible.length; i++) {
+                        var cp = eligible[i];
+                        var r = nextRate(cp, demand[cp]);
+                        if (r > bestRate) {
+                            bestRate = r;
+                            bestPos = cp;
+                        }
+                    }
+                    if (!bestPos || !isFinite(bestRate)) break;
+                    demand[bestPos]++;
+                }
+            }
+            // Allocate flex slots to the positions whose next-best player is most valuable,
+            // so replacement levels reflect actual lineup demand (including flex/wildcard/K/DST).
+            allocate(flexSlots, ["RB", "WR", "TE"]);
+            allocate(wildSlots, ["QB", "RB", "WR", "TE"]);
             var replacement = {};
+            positions.forEach(function(pos) {
+                var pool = pools[pos];
+                var repl = 0;
+                if (pool.length) {
+                    if (demand[pos] > 0) {
+                        var idx = Math.min(demand[pos], pool.length) - 1;
+                        repl = pool[idx].rate;
+                    } else {
+                        repl = pool[0].rate;
+                    }
+                }
+                replacement[pos] = repl;
+            });
+            replacement.DEF = replacement["D/ST"];
+            replacement.DST = replacement["D/ST"];
             var all = [];
-            ["QB", "RB", "WR", "TE", "K"].forEach(function(pos) {
-                posPlayers[pos].sort(function(a, b) {
-                    return b.pts - a.pts;
-                });
-                var idx = Math.min(repCount[pos], posPlayers[pos].length) - 1;
-                replacement[pos] = posPlayers[pos][idx] ? (posPlayers[pos][idx].weeks > 0 ? posPlayers[pos][idx].pts / posPlayers[pos][idx].weeks : 0) : 0;
-                if (pos === "K") return;
-                posPlayers[pos].forEach(function(p) {
+            positions.forEach(function(pos) {
+                pools[pos].forEach(function(p) {
                     all.push({
                         pid: p.pid,
-                        vorp: p.pts - (replacement[pos] * p.weeks)
+                        pos: pos,
+                        rate: p.rate,
+                        vorp: p.rate - replacement[pos]
                     });
                 });
             });
             all.sort(function(a, b) {
-                return b.vorp - a.vorp;
+                if (b.vorp !== a.vorp) return b.vorp - a.vorp;
+                if (b.rate !== a.rate) return b.rate - a.rate;
+                return String(a.pid).localeCompare(String(b.pid));
             });
             var ranks = {};
             all.forEach(function(p, i) {
                 ranks[p.pid] = i + 1;
-            });
-            posPlayers.K.sort(function(a, b) { return b.pts - a.pts; });
-            posPlayers.K.forEach(function(p, i) {
-                ranks[p.pid] = all.length + i + 1;
             });
             state.valRanks = ranks;
             state.replacementLevels = replacement;
@@ -3272,7 +3340,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             };
         }
         async function fetchSeasonProjections(season) {
-            var cacheKey = "ffSeasonProjTotal_v5_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score);
+            var rosStart = 1;
+            if (season === getSeason()) {
+                var wkNow = parseInt(state.nflWeek || getWeek(), 10);
+                if (!isFinite(wkNow) || wkNow < 1) wkNow = 1;
+                if (wkNow > 18) wkNow = 18;
+                rosStart = wkNow;
+            }
+            var cacheKey = "ffSeasonProjTotal_v6_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
             var cacheTsKey = cacheKey + "_ts";
             try {
                 var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
@@ -3282,6 +3357,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var store = {};
             var weeklyTotals = {};
             var playerWeekCounts = {};
+            var rosTotals = {};
+            var rosWeekCounts = {};
             var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
             var projResults = await Promise.all(projWeeks.map(function(w) {
                 return fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
@@ -3289,24 +3366,34 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     return r.json();
                 }).catch(function() { return null; });
             }));
-            projResults.forEach(function(data) {
+            projResults.forEach(function(data, wi) {
                 if (!data) return;
+                var w = projWeeks[wi];
                 var arr = Array.isArray(data) ? data : Object.values(data || {});
                 arr.forEach(function(entry) {
                     var pid = entry.player_id;
                     if (!pid) return;
                     var s = entry.stats || entry;
                     if (!s.pts_ppr && !s.pts_std && !s.pts_half_ppr && !s.pass_yd && !s.rush_yd && !s.rec_yd) return;
+                    var pts = getProjPts(s);
                     if (!weeklyTotals[pid]) weeklyTotals[pid] = 0;
-                    weeklyTotals[pid] += getProjPts(s);
+                    weeklyTotals[pid] += pts;
                     if (!playerWeekCounts[pid]) playerWeekCounts[pid] = 0;
                     playerWeekCounts[pid]++;
+                    if (w >= rosStart) {
+                        if (!rosTotals[pid]) rosTotals[pid] = 0;
+                        rosTotals[pid] += pts;
+                        if (!rosWeekCounts[pid]) rosWeekCounts[pid] = 0;
+                        rosWeekCounts[pid]++;
+                    }
                 });
             });
             Object.keys(weeklyTotals).forEach(function(pid) {
                 store[pid] = {
                     total: weeklyTotals[pid],
-                    weeks: playerWeekCounts[pid]
+                    weeks: playerWeekCounts[pid],
+                    rosTotal: rosTotals[pid] || 0,
+                    rosWeeks: rosWeekCounts[pid] || 0
                 };
             });
             try {
@@ -4903,6 +4990,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!wkSnaps || !wkSnaps[me2]) {
                     if (typeof syncRosterToLeague === "function") syncRosterToLeague();
                 }
+            }
+            if (typeof computeValRanks === "function" && state.players && Object.keys(state.players).length &&
+                ((state.seasonStats && Object.keys(state.seasonStats).length) || (state.seasonProjections && Object.keys(state.seasonProjections).length))) {
+                computeValRanks();
             }
             return { settingsChanged: settingsChanged, rosterChanged: rosterChanged };
         }
