@@ -2085,6 +2085,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             adpData: {},
             valRanks: {},
             injuryData: {},
+            injuryById: {},
+            injuryByGsis: {},
             replacementLevels: {},
             touchAverages: null,
             waiverOrder: [],
@@ -2288,18 +2290,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return out;
         }
 
-        function addMissedWeek(missed, name, season, gameType, week) {
-            if (!name || !week) return;
-            var key = season + "|" + (gameType || "REG") + "|" + week;
-            if (!missed[name]) missed[name] = {};
-            missed[name][key] = 1;
+        function addMissedWeek(missed, key, season, gameType, week) {
+            if (!key || !week) return;
+            var wkKey = season + "|" + (gameType || "REG") + "|" + week;
+            if (!missed[key]) missed[key] = {};
+            missed[key][wkKey] = 1;
         }
 
-        function parseInjuryOutText(text, fallbackSeason, missed) {
+        function parseInjuryOutText(text, fallbackSeason, missed, missedByGsis) {
             var lines = text.split("\n");
             if (lines.length < 2) return false;
             var headers = parseCSVLine(lines[0].replace(/^\uFEFF/, "").replace(/\r$/, ""));
-            var colMap = buildCSVColMap(headers, ["full_name", "report_status", "season", "game_type", "week"]);
+            var colMap = buildCSVColMap(headers, ["full_name", "report_status", "season", "game_type", "week", "gsis_id"]);
             if (!colMap) return false;
             for (var i = 1; i < lines.length; i++) {
                 var line = lines[i];
@@ -2308,27 +2310,41 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (cols[1] !== "Out" || !cols[0]) continue;
                 var week = parseInt(cols[4], 10);
                 if (!week) continue;
-                addMissedWeek(missed, cols[0], cols[2] || String(fallbackSeason), cols[3] || "REG", week);
+                var season = cols[2] || String(fallbackSeason);
+                var gameType = cols[3] || "REG";
+                addMissedWeek(missed, cols[0], season, gameType, week);
+                var gsis = (cols[5] || "").trim();
+                if (missedByGsis && gsis) addMissedWeek(missedByGsis, gsis, season, gameType, week);
             }
             return true;
         }
 
-        function parseRosterIRText(text, fallbackSeason, missed) {
+        function parseRosterIRText(text, fallbackSeason, missed, missedByGsis, identity) {
             var lines = text.split("\n");
             if (lines.length < 2) return false;
             var headers = parseCSVLine(lines[0].replace(/^\uFEFF/, "").replace(/\r$/, ""));
-            var colMap = buildCSVColMap(headers, ["full_name", "season", "game_type", "week", "status", "status_description_abbr"]);
+            var colMap = buildCSVColMap(headers, ["full_name", "season", "game_type", "week", "status", "status_description_abbr", "gsis_id", "sleeper_id"]);
             if (!colMap) return false;
             for (var i = 1; i < lines.length; i++) {
                 var line = lines[i];
                 if (!line || line === "\r") continue;
                 var cols = parseCSVCols(line, colMap);
-                if (cols[4] !== "RES") continue;
-                if (cols[5] !== "R01" && cols[5] !== "R48") continue;
+                var gsis = (cols[6] || "").trim();
+                var sleeperId = (cols[7] || "").trim();
+                if (identity) {
+                    if (sleeperId) identity.knownSleeper[sleeperId] = 1;
+                    if (gsis && sleeperId) identity.gsisSleeper[gsis] = sleeperId;
+                }
+                if ((cols[4] || "").trim() !== "RES") continue;
+                var code = (cols[5] || "").trim();
+                if (code !== "R01" && code !== "R48") continue;
                 if (!cols[0]) continue;
                 var week = parseInt(cols[3], 10);
                 if (!week) continue;
-                addMissedWeek(missed, cols[0], cols[1] || String(fallbackSeason), cols[2] || "REG", week);
+                var season = cols[1] || String(fallbackSeason);
+                var gameType = cols[2] || "REG";
+                addMissedWeek(missed, cols[0], season, gameType, week);
+                if (missedByGsis && gsis) addMissedWeek(missedByGsis, gsis, season, gameType, week);
             }
             return true;
         }
@@ -2350,13 +2366,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         async function fetchInjuryData() {
             var curSeason = getSeason();
-            var cacheKey = "ffInjuryData_v2_" + curSeason;
+            var cacheKey = "ffInjuryData_v3_" + curSeason;
             var cacheTtl = 3600000;
             try {
                 var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-                if (cached && cached.version === 2 && cached.lookup && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) return cached.lookup;
+                if (cached && cached.version === 3 && cached.lookup && cached.byId && cached.byGsis && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
+                    return { lookup: cached.lookup, byId: cached.byId, byGsis: cached.byGsis };
+                }
             } catch (e) {}
-            try { localStorage.removeItem("ffInjuryData_" + curSeason); } catch (e) {}
+            try {
+                localStorage.removeItem("ffInjuryData_" + curSeason);
+                localStorage.removeItem("ffInjuryData_v2_" + curSeason);
+            } catch (e) {}
             var years = [];
             for (var yr = 2024; yr <= curSeason; yr++) years.push(yr);
             var injResults = await Promise.all(years.map(function(yr) {
@@ -2369,11 +2390,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return fetchWithTimeout(WORKER_URL + "rosters?season=" + yr, 45000).catch(function() { return null; });
             }));
             var missed = {};
+            var missedByGsis = {};
+            var identity = { knownSleeper: {}, gsisSleeper: {} };
             var injOk = 0;
             injResults.forEach(function(text, idx) {
                 if (!text) return;
                 try {
-                    if (parseInjuryOutText(text, years[idx], missed)) injOk++;
+                    if (parseInjuryOutText(text, years[idx], missed, missedByGsis)) injOk++;
                 } catch (e) {}
             });
             var rosterOk = 0;
@@ -2382,7 +2405,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!resp || !resp.ok) continue;
                 try {
                     var rtext = await readRosterCsvText(resp, years[ri]);
-                    if (rtext && parseRosterIRText(rtext, years[ri], missed)) rosterOk++;
+                    if (rtext && parseRosterIRText(rtext, years[ri], missed, missedByGsis, identity)) rosterOk++;
                 } catch (e) {}
             }
             var lookup = {};
@@ -2391,10 +2414,30 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 for (var k in missed[name]) if (Object.prototype.hasOwnProperty.call(missed[name], k)) n++;
                 lookup[name] = n;
             });
-            if (Object.keys(lookup).length > 0 && injOk === years.length && rosterOk === years.length) {
-                try { localStorage.setItem(cacheKey, JSON.stringify({ version: 2, ts: Date.now(), lookup: lookup })); } catch (e) {}
+            var complete = injOk === years.length && rosterOk === years.length;
+            var byId = {};
+            var byGsis = {};
+            if (complete) {
+                var missedBySleeper = {};
+                Object.keys(missedByGsis).forEach(function(gsis) {
+                    var sid = identity.gsisSleeper[gsis];
+                    if (!sid) return;
+                    var wk = missedByGsis[gsis];
+                    if (!missedBySleeper[sid]) missedBySleeper[sid] = {};
+                    for (var k in wk) if (Object.prototype.hasOwnProperty.call(wk, k)) missedBySleeper[sid][k] = 1;
+                });
+                Object.keys(identity.knownSleeper).forEach(function(sid) { byId[sid] = 0; });
+                Object.keys(missedBySleeper).forEach(function(sid) {
+                    byId[sid] = Object.keys(missedBySleeper[sid]).length;
+                });
+                Object.keys(missedByGsis).forEach(function(gsis) {
+                    byGsis[gsis] = Object.keys(missedByGsis[gsis]).length;
+                });
             }
-            return lookup;
+            if (Object.keys(lookup).length > 0 && complete) {
+                try { localStorage.setItem(cacheKey, JSON.stringify({ version: 3, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis })); } catch (e) {}
+            }
+            return { lookup: lookup, byId: byId, byGsis: byGsis };
         }
 
         async function fetchOLData(season) {
@@ -2668,10 +2711,24 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var pos = fp.length ? fp[0] : pl.position;
             if (pos === "D/ST" || pos === "DEF") return null;
             var name = pl.first_name + " " + pl.last_name;
-            var score = state.injuryData[name] || 0;
-            if (!score) {
-                var base = name.replace(/\s+(II|III|IV|Jr\.?|Sr\.?)$/, "");
-                score = state.injuryData[base] || 0;
+            var score = 0;
+            var hasIdScore = false;
+            if (state.injuryById && Object.prototype.hasOwnProperty.call(state.injuryById, String(pid))) {
+                score = state.injuryById[String(pid)] || 0;
+                hasIdScore = true;
+            } else if (pl.gsis_id && state.injuryByGsis) {
+                var gsis = String(pl.gsis_id).trim();
+                if (gsis && Object.prototype.hasOwnProperty.call(state.injuryByGsis, gsis)) {
+                    score = state.injuryByGsis[gsis] || 0;
+                    hasIdScore = true;
+                }
+            }
+            if (!hasIdScore) {
+                score = state.injuryData[name] || 0;
+                if (!score) {
+                    var base = name.replace(/\s+(II|III|IV|Jr\.?|Sr\.?)$/, "");
+                    score = state.injuryData[base] || 0;
+                }
             }
             var age = pl.age || 0;
             var ageTh = SELL_THRESHOLDS[pos];
@@ -3777,7 +3834,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.adpData = results[2];
                 computeAdpRanks();
                 var olDataPromise = fetchOLData(season);
-                state.injuryData = await fetchInjuryData();
+                var injResult = await fetchInjuryData();
+                state.injuryData = injResult.lookup || {};
+                state.injuryById = injResult.byId || {};
+                state.injuryByGsis = injResult.byGsis || {};
                 state.olData = await olDataPromise;
                 computeDefRanks();
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
