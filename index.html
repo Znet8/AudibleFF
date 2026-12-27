@@ -1580,16 +1580,24 @@
             top: var(--topbar-h, 0px)
         }
 
-        #leagueTabs {
+        #leagueTabsWrap {
+            position: -webkit-sticky;
             position: sticky;
             top: var(--topbar-h, 0px);
             z-index: 25;
             background: rgba(15, 38, 38, 0.96);
             -webkit-backdrop-filter: blur(8px);
             backdrop-filter: blur(8px);
-            padding: 4px 0;
             margin-bottom: 16px;
             box-shadow: 0 8px 12px -10px rgba(0, 0, 0, 0.8)
+        }
+
+        #leagueTabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 4px 0
         }
 
         @media(max-width:768px) {
@@ -1642,7 +1650,8 @@
             }
 
             body.leagueView .tableWrap {
-                overflow: visible
+                overflow: visible;
+                -webkit-overflow-scrolling: auto
             }
         }
 
@@ -1850,7 +1859,7 @@
     <div id="legendWrap">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
         <div class="colLegend" id="legendBody">
-            <span><b>WKP</b> = This week's proj (weather-adj. shown below)</span>
+            <span><b>WKP</b> = Proj (wx-adj. below)</span>
             <span><b>PTS</b> = This week's actual</span>
             <span><b>TREND</b> = Last 2 vs prior 2</span>
             <span><b>POL</b> = Pass-block rank, 1 best</span>
@@ -5997,7 +6006,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var savedScroll = 0;
             var prevTabs = document.getElementById("leagueTabs");
             if (prevTabs) savedScroll = prevTabs.scrollLeft;
-            var h = '<div id="leagueTabs" style="display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch">';
+            var h = '<div id="leagueTabsWrap"><div id="leagueTabs">';
             tabs.forEach(function(t) {
                 var active = leagueTab === t.id;
                 var color = active ? '#00e5ff' : '#bbb';
@@ -6005,7 +6014,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var style = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid ' + (active ? '#00e5ff' : 'transparent') + ';color:' + color + ';font-size:11px;font-weight:' + (active ? '700' : '400') + ';min-width:70px';
                 h += '<div style="' + style + '" onclick="setLeagueTab(\'' + t.id + '\')">' + icon + '<span>' + t.label + '</span></div>';
             });
-            h += '</div>';
+            h += '</div></div>';
             h += '<div id="leagueContent"></div>';
             document.getElementById("tableWrap").innerHTML = h;
             var newTabs = document.getElementById("leagueTabs");
