@@ -1426,6 +1426,34 @@
             flex-wrap: nowrap
         }
 
+        #playerSearchBtn {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            line-height: 1
+        }
+
+        .psResult {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 10px;
+            margin: 3px 0;
+            background: rgba(0, 229, 255, 0.03);
+            border: 1px solid rgba(0, 229, 255, 0.12);
+            border-radius: 6px;
+            cursor: pointer
+        }
+
+        .psResult:hover {
+            background: rgba(0, 229, 255, 0.1);
+            border-color: rgba(0, 229, 255, 0.35)
+        }
+
         .searchRow .searchBar {
             flex: 0 1 180px;
             min-width: 0;
@@ -1660,10 +1688,9 @@
         </div>
     </div>
     <div class="searchRow">
-        <input class="searchBar" id="search" placeholder="" oninput="searchAutocomplete()" autocomplete="off" aria-label="Search players">
+        <button id="playerSearchBtn" class="btn" type="button" onclick="openPlayerSearch()" aria-label="Search players" title="Search players"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
         <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
         <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
-        <div id="searchSuggest"></div>
     </div>
     <div class="tabs" id="tabs"></div>
     <div class="tableWrap" id="tableWrap">
@@ -1738,6 +1765,14 @@
                 <button id="chatSendBtn" onclick="sendChatMessage()">Send</button>
             </div>
             <div class="chatStatus" id="chatStatus"></div>
+        </div>
+    </div>
+    <div class="modal" id="playerSearchModal">
+        <div class="modalBox" style="max-width:500px">
+            <button class="closeBtn" onclick="closePlayerSearch()">&times;</button>
+            <h2 style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Search Players</h2>
+            <input class="searchBar" id="playerSearchInput" placeholder="Type a player's name..." autocomplete="off" oninput="renderPlayerSearchResults()" onkeydown="if(event.key==='Enter'){var f=document.querySelector('#playerSearchResults .psResult');if(f)f.click();}" aria-label="Search players">
+            <div id="playerSearchResults" style="max-height:320px;overflow-y:auto"></div>
         </div>
     </div>
     <div class="modal" id="playerModal">
@@ -4068,42 +4103,75 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             renderTable();
         }
 
-        function searchAutocomplete() {
-            var v = (document.getElementById("search").value || "").toLowerCase();
-            var sug = document.getElementById("searchSuggest");
-            if (v.length < 2) {
-                sug.style.display = "none";
-                renderTable();
+        function openPlayerSearch() {
+            var m = document.getElementById("playerSearchModal");
+            var inp = document.getElementById("playerSearchInput");
+            if (!m || !inp) return;
+            inp.value = "";
+            m.classList.add("show");
+            renderPlayerSearchResults();
+            inp.focus();
+        }
+
+        function closePlayerSearch() {
+            var m = document.getElementById("playerSearchModal");
+            if (m) m.classList.remove("show");
+        }
+
+        function renderPlayerSearchResults() {
+            var inp = document.getElementById("playerSearchInput");
+            var box = document.getElementById("playerSearchResults");
+            if (!inp || !box) return;
+            var v = (inp.value || "").trim().toLowerCase();
+            if (!v) {
+                box.innerHTML = '<div style="color:#889;font-size:13px;padding:10px 2px">Type a player\'s name to search.</div>';
                 return;
             }
-            var matches = Object.keys(state.players).filter(function(pid) {
+            var matches = [];
+            Object.keys(state.players).forEach(function(pid) {
                 var pl = state.players[pid];
-                if (!pl.active || !pl.team) return false;
+                if (!pl) return;
+                var full = ((pl.first_name || "") + " " + (pl.last_name || "")).trim();
+                if (!full) return;
+                var lname = full.toLowerCase();
+                if (lname.indexOf(v) < 0) return;
+                var isRostered = state.roster.indexOf(full) >= 0;
                 var fp = pl.fantasy_positions || [];
-                if (!fp.some(function(f) {
-                        return VALID_FP.indexOf(f) >= 0;
-                    })) return false;
-                if (NON_FANTASY_POS.indexOf(pl.position) >= 0) return false;
-                return (pl.first_name + " " + pl.last_name).toLowerCase().indexOf(v) >= 0;
-            }).slice(0, 8);
-            var h = "";
-            matches.forEach(function(pid) {
-                var p = state.players[pid];
-                var name = p.first_name + " " + p.last_name;
-                h += '<div onclick="document.getElementById(\'search\').value=\'' + name.replace(/'/g, "\\'") + '\' ;renderTable();document.getElementById(\'searchSuggest\').style.display=\'none\'">' + shortName(name) + ' <span style="color:#99a">' + p.team + '</span></div>';
+                if (!isRostered) {
+                    if (!pl.active || !pl.team) return;
+                    if (!fp.some(function(f) { return VALID_FP.indexOf(f) >= 0; })) return;
+                    if (NON_FANTASY_POS.indexOf(pl.position) >= 0) return;
+                }
+                var pos = fp.length ? fp[0] : (pl.position || "");
+                if (pos === "DEF" || pos === "D/ST") pos = "D/ST";
+                var parts = lname.split(/\s+/);
+                var rank = lname.indexOf(v) === 0 ? 0 : (parts.length > 1 && parts[parts.length - 1].indexOf(v) === 0 ? 1 : 2);
+                matches.push({ pid: pid, name: full, pos: pos, team: pl.team || "", rank: rank });
             });
-            if (matches.length) {
-                sug.innerHTML = h;
-                sug.style.display = "block";
-            } else {
-                sug.style.display = "none";
+            matches.sort(function(a, b) {
+                if (a.rank !== b.rank) return a.rank - b.rank;
+                return a.name.localeCompare(b.name);
+            });
+            if (!matches.length) {
+                box.innerHTML = '<div style="color:#889;font-size:13px;padding:10px 2px">No players found.</div>';
+                return;
             }
-            renderTable();
+            var h = "";
+            matches.slice(0, 60).forEach(function(m) {
+                h += '<div class="psResult" data-pid="' + m.pid + '" onclick="openPlayerFromSearch(this.getAttribute(\'data-pid\'))">' +
+                    '<span style="flex:1;font-size:14px;color:#fff">' + m.name + '</span>' +
+                    '<span style="font-size:11px;font-weight:700;color:' + posColor(m.pos) + '">' + m.pos + '</span>' +
+                    (m.team ? '<span style="font-size:11px;color:#888">' + m.team + '</span>' : '') + '</div>';
+            });
+            if (matches.length > 60) h += '<div style="font-size:11px;color:#667;padding:6px 2px">Showing first 60 matches — keep typing to narrow it down.</div>';
+            box.innerHTML = h;
         }
-        document.addEventListener("click", function(e) {
-            var sug = document.getElementById("searchSuggest");
-            if (sug && sug.style.display === "block" && !e.target.closest("#search") && !e.target.closest("#searchSuggest")) sug.style.display = "none";
-        });
+
+        function openPlayerFromSearch(pid) {
+            if (!pid || !state.players[pid]) return;
+            closePlayerSearch();
+            showPlayerModal(pid);
+        }
 
         function quickAddPlayer(name) {
             if (state.roster.indexOf(name) >= 0) return;
@@ -4182,7 +4250,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function renderTable() {
-            var search = (document.getElementById("search").value || "").toLowerCase();
             var playerArr = Object.keys(state.players).filter(function(pid) {
                 var pl = state.players[pid];
                 var nm = pl.first_name + " " + pl.last_name;
@@ -4215,7 +4282,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         if (fp.indexOf("DEF") < 0 && fp.indexOf("D/ST") < 0) return false;
                     } else if (fp.indexOf(state.tab) < 0) return false;
                 }
-                if (search && name.indexOf(search) < 0) return false;
                 var sp = state.seasonProjections[p.pid];
                 var spTotal = sp ? sp.total : 0;
                 if (spTotal < 50 && !state.adpData[p.pid]) {
@@ -5723,7 +5789,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "none";
-            document.querySelector("#search").parentElement.style.display = "none";
+            document.querySelector(".searchRow").style.display = "none";
             document.getElementById("legendWrap").style.display = "none";
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
@@ -7118,7 +7184,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playersBtn").classList.remove("active");
             document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "none";
-            document.querySelector("#search").parentElement.style.display = "none";
+            document.querySelector(".searchRow").style.display = "none";
             document.getElementById("legendWrap").style.display = "none";
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
@@ -7806,7 +7872,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("playersBtn").classList.remove("active");
             document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "none";
-            document.querySelector("#search").parentElement.style.display = "none";
+            document.querySelector(".searchRow").style.display = "none";
             document.getElementById("legendWrap").style.display = "none";
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
@@ -7820,7 +7886,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("leagueSettingsBtn").classList.remove("active");
             document.getElementById("tabs").style.display = "";
-            document.querySelector("#search").parentElement.style.display = "";
+            document.querySelector(".searchRow").style.display = "";
             document.getElementById("seasonSel").style.display = "";
             document.getElementById("weekSel").style.display = "";
             applyLegendVisibility();
@@ -8816,6 +8882,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.modalPid = null;
             closeLeagueChat();
             document.getElementById("rosterModal").classList.remove("show");
+            document.getElementById("playerSearchModal").classList.remove("show");
             document.getElementById("playerModal").classList.remove("show");
             document.getElementById("accountModal").classList.remove("show");
             document.getElementById("supportModal").classList.remove("show");
