@@ -1580,6 +1580,18 @@
             top: var(--topbar-h, 0px)
         }
 
+        #leagueTabs {
+            position: sticky;
+            top: var(--topbar-h, 0px);
+            z-index: 25;
+            background: rgba(15, 38, 38, 0.96);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            padding: 4px 0;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 12px -10px rgba(0, 0, 0, 0.8)
+        }
+
         @media(max-width:768px) {
             #topBar {
                 background: rgba(26, 53, 53, 0.96)
@@ -1625,8 +1637,12 @@
                 padding-right: 96px
             }
 
-            .tableWrap {
+            body:not(.leagueView) .tableWrap {
                 --topbar-h: 0px
+            }
+
+            body.leagueView .tableWrap {
+                overflow: visible
             }
         }
 
@@ -5949,6 +5965,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function showLeagueSettingsView() {
             document.body.classList.remove("playersView");
+            document.body.classList.add("leagueView");
             document.getElementById("leagueSettingsBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
             document.getElementById("matchupBtn").classList.remove("active");
@@ -5980,7 +5997,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var savedScroll = 0;
             var prevTabs = document.getElementById("leagueTabs");
             if (prevTabs) savedScroll = prevTabs.scrollLeft;
-            var h = '<div id="leagueTabs" style="display:flex;gap:4px;overflow-x:auto;padding:4px 0;margin-bottom:16px;-webkit-overflow-scrolling:touch">';
+            var h = '<div id="leagueTabs" style="display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch">';
             tabs.forEach(function(t) {
                 var active = leagueTab === t.id;
                 var color = active ? '#00e5ff' : '#bbb';
@@ -7345,6 +7362,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function showMatchupView() {
             document.body.classList.remove("playersView");
+            document.body.classList.remove("leagueView");
             document.getElementById("matchupBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
@@ -8034,6 +8052,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
                 function showRosterView() {
             document.body.classList.remove("playersView");
+            document.body.classList.remove("leagueView");
             document.getElementById("rosterBtn").classList.add("active");
             document.getElementById("matchupBtn").classList.remove("active");
             document.getElementById("playersBtn").classList.remove("active");
@@ -8048,6 +8067,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function showPlayersView() {
+            document.body.classList.remove("leagueView");
             document.body.classList.add("playersView");
             syncMainScrollWidth();
             document.getElementById("playersBtn").classList.add("active");
