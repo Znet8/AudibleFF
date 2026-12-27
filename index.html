@@ -7091,6 +7091,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<button class="btn" style="flex:1;text-align:center" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset Scoring</button>';
             h += '<button class="btn" style="flex:1;text-align:center" onclick="showPlayersView()">\u2713 Done</button>';
             h += '</div>';
+            // Extra bottom space so the fixed Refresh / Scroll-to-top buttons sit below these controls at full scroll (esp. mobile)
+            h += '<div aria-hidden="true" style="height:88px;height:calc(88px + env(safe-area-inset-bottom, 0px));pointer-events:none"></div>';
 
             target.innerHTML = h;
             populateLeagueSettingsForm();
