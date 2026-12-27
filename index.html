@@ -1636,22 +1636,22 @@
         <div class="colLegend" id="legendBody">
             <span><b>WKP</b> = This week's proj</span>
             <span><b>WXP</b> = Weather-adj. proj</span>
-            <span><b>Pts</b> = This week's actual</span>
-            <span><b>Trend</b> = Last 2 vs prior 2</span>
-            <span><b>P OL</b> = Pass-block rank, 1 best</span>
-            <span><b>R OL</b> = Run-block rank, 1 best</span>
-            <span><b>Avg</b> = Pts per week</span>
-            <span><b>Total</b> = Season points</span>
-            <span><b>vs %</b> = Actual vs proj</span>
-            <span><b>S Proj</b> = Season proj total</span>
-            <span><b>Inj</b> = Injury risk</span>
+            <span><b>PTS</b> = This week's actual</span>
+            <span><b>TREND</b> = Last 2 vs prior 2</span>
+            <span><b>POL</b> = Pass-block rank, 1 best</span>
+            <span><b>ROL</b> = Run-block rank, 1 best</span>
+            <span><b>AVG</b> = Pts per week</span>
+            <span><b>TOTAL</b> = Season points</span>
+            <span><b>VS %</b> = Actual vs proj</span>
+            <span><b>SPRJ</b> = Season proj total</span>
+            <span><b>INJ</b> = Injury risk</span>
             <span><b>ADP</b> = Projected draft slot</span>
-            <span><b>Val</b> = Expected draft slot</span>
-            <span><b>Eff</b> = Value per $</span>
+            <span><b>VAL</b> = Expected draft slot</span>
+            <span><b>EFF</b> = Value per $</span>
             <span><b>FPOE</b> = Pts over expected</span>
             <span><b>TD%</b> = TD rate per touch</span>
-            <span><b>$/Pick</b> = Value per pick</span>
-            <span><b>Sell?</b> = Age + decline</span>
+            <span><b>$/PICK</b> = Value per pick</span>
+            <span><b>SELL?</b> = Age + decline</span>
         </div>
     </div>
     <div class="searchRow">
@@ -4123,10 +4123,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 label: state.multiTrend ? "3-Yr" : "Trend"
             }, {
                 key: "olPass",
-                label: "P OL"
+                label: "POL"
             }, {
                 key: "olRun",
-                label: "R OL"
+                label: "ROL"
             }, {
                 key: "avg",
                 label: "Avg"
@@ -4143,7 +4143,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             cols.push({
                 key: "sproj",
-                label: "S Proj"
+                label: "SPRJ"
             });
             if (state.prevSeason) {
                 cols.push({
