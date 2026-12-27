@@ -2312,6 +2312,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!week) continue;
                 var season = cols[2] || String(fallbackSeason);
                 var gameType = cols[3] || "REG";
+                if (gameType !== "REG") continue;
                 addMissedWeek(missed, cols[0], season, gameType, week);
                 var gsis = (cols[5] || "").trim();
                 if (missedByGsis && gsis) addMissedWeek(missedByGsis, gsis, season, gameType, week);
@@ -2343,6 +2344,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!week) continue;
                 var season = cols[1] || String(fallbackSeason);
                 var gameType = cols[2] || "REG";
+                if (gameType !== "REG") continue;
                 addMissedWeek(missed, cols[0], season, gameType, week);
                 if (missedByGsis && gsis) addMissedWeek(missedByGsis, gsis, season, gameType, week);
             }
@@ -2366,17 +2368,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         async function fetchInjuryData() {
             var curSeason = getSeason();
-            var cacheKey = "ffInjuryData_v3_" + curSeason;
+            var cacheKey = "ffInjuryData_v4_" + curSeason;
             var cacheTtl = 3600000;
             try {
                 var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-                if (cached && cached.version === 3 && cached.lookup && cached.byId && cached.byGsis && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
+                if (cached && cached.version === 4 && cached.lookup && cached.byId && cached.byGsis && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
                     return { lookup: cached.lookup, byId: cached.byId, byGsis: cached.byGsis };
                 }
             } catch (e) {}
             try {
                 localStorage.removeItem("ffInjuryData_" + curSeason);
                 localStorage.removeItem("ffInjuryData_v2_" + curSeason);
+                localStorage.removeItem("ffInjuryData_v3_" + curSeason);
             } catch (e) {}
             var years = [];
             for (var yr = 2024; yr <= curSeason; yr++) years.push(yr);
@@ -2435,7 +2438,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
             }
             if (Object.keys(lookup).length > 0 && complete) {
-                try { localStorage.setItem(cacheKey, JSON.stringify({ version: 3, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis })); } catch (e) {}
+                try { localStorage.setItem(cacheKey, JSON.stringify({ version: 4, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis })); } catch (e) {}
             }
             return { lookup: lookup, byId: byId, byGsis: byGsis };
         }
