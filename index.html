@@ -2841,10 +2841,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var isDef = s.pts_allow !== undefined || s.pts_allow_0 !== undefined || s.pts_allow_1_6 !== undefined ||
                 s.pts_allow_7_13 !== undefined || s.pts_allow_14_20 !== undefined || s.pts_allow_21_27 !== undefined ||
                 s.pts_allow_28_34 !== undefined || s.pts_allow_35p !== undefined || s.def_td !== undefined ||
-                s.st_td !== undefined || s.def_st_td !== undefined || s.misc_td !== undefined ||
-                s.blk_kick !== undefined || s.sack !== undefined || s.def_pass_def !== undefined ||
-                s.yds_allow !== undefined || s.def_st_ff !== undefined || s.def_st_fum_rec !== undefined ||
-                s.fum_rec_td !== undefined || s.def_kr_td !== undefined || s.def_pr_td !== undefined;
+                s.def_st_td !== undefined || s.blk_kick !== undefined || s.sack !== undefined ||
+                s.def_pass_def !== undefined || s.yds_allow !== undefined || s.def_st_ff !== undefined ||
+                s.def_st_fum_rec !== undefined;
             if (isDef) {
                 var sack = s.sack !== undefined ? s.sack : (s.sacks || 0);
                 var defInt = s.int !== undefined ? s.int : (s.def_int || 0);
@@ -2932,6 +2931,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 pts += fgMiss * sc.fgMissed;
                 pts += fgMiss40 * sc.fgMissed40;
                 pts += fgMiss50 * sc.fgMissed50;
+                if (s.st_td !== undefined) {
+                    var stTdOff = s.st_td || 0;
+                    var krOff = s.def_kr_td !== undefined ? s.def_kr_td : (s.kick_ret_td !== undefined ? s.kick_ret_td : 0);
+                    var prOff = s.def_pr_td !== undefined ? s.def_pr_td : (s.punt_ret_td !== undefined ? s.punt_ret_td : 0);
+                    if (krOff > prOff && krOff > 0) pts += stTdOff * sc.kickRetTD;
+                    else if (prOff > 0) pts += stTdOff * sc.puntRetTD;
+                    else pts += stTdOff * sc.defTd;
+                } else if (s.misc_td !== undefined) {
+                    pts += (s.misc_td || 0) * sc.defTd;
+                }
+                pts += (s.fum_rec_td || 0) * sc.fumRecTD;
             }
             if (sc.maxPtsPerWeek > 0 && pts > sc.maxPtsPerWeek) pts = sc.maxPtsPerWeek;
             return pts;
@@ -3369,7 +3379,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (wkNow > 18) wkNow = 18;
                 rosStart = wkNow;
             }
-            var cacheKey = "ffSeasonProjTotal_v6_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
+            var cacheKey = "ffSeasonProjTotal_v7_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
             var cacheTsKey = cacheKey + "_ts";
             try {
                 var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
@@ -3382,12 +3392,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var rosTotals = {};
             var rosWeekCounts = {};
             var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+            var snapshotPromise = fetchWithTimeout(WORKER_URL + "season-projections/" + encodeURIComponent(seasonNum), 20000).then(function(r) {
+                if (!r.ok) return null;
+                return r.json();
+            }).catch(function() { return null; });
             var projResults = await Promise.all(projWeeks.map(function(w) {
                 return fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
                     if (!r.ok) throw r.status;
                     return r.json();
                 }).catch(function() { return null; });
             }));
+            var snapshot = await snapshotPromise;
             projResults.forEach(function(data, wi) {
                 if (!data) return;
                 var w = projWeeks[wi];
@@ -3410,9 +3425,24 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     }
                 });
             });
+            var snapPlayers = null;
+            if (snapshot && snapshot.status === "ready" && snapshot.players && typeof snapshot.players === "object" &&
+                (!snapshot.season || parseInt(snapshot.season, 10) === seasonNum)) {
+                snapPlayers = snapshot.players;
+            }
             Object.keys(weeklyTotals).forEach(function(pid) {
+                var total = weeklyTotals[pid];
+                if (snapPlayers && snapPlayers[pid] && snapPlayers[pid].stats) {
+                    var pl = state.players ? state.players[pid] : null;
+                    var fp = (pl && pl.fantasy_positions) || [];
+                    var pos = (fp.length ? fp[0] : (pl ? pl.position : "")) || "";
+                    if (pos === "QB" || pos === "RB" || pos === "WR" || pos === "TE") {
+                        var snapPts = getProjPts(snapPlayers[pid].stats);
+                        if (snapPts > 0) total = snapPts;
+                    }
+                }
                 store[pid] = {
-                    total: weeklyTotals[pid],
+                    total: total,
                     weeks: playerWeekCounts[pid],
                     rosTotal: rosTotals[pid] || 0,
                     rosWeeks: rosWeekCounts[pid] || 0
@@ -3426,7 +3456,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getCacheKey(season) {
-            return "ffPrevStats_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score);
+            return "ffPrevStats_v2_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score);
         }
 
         function changeSeason() {
@@ -3718,7 +3748,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var pastStart = state.multiTrend ? Math.max(2024, season - 3) : Math.max(2024, season - 2);
                 for (var ps = season - 1; ps >= pastStart; ps--) {
                     (function(ps) {
-                        var psCache = "ffPastStats_v3_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
+                        var psCache = "ffPastStats_v4_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
                         var psCached = null;
                         try {
                             psCached = JSON.parse(localStorage.getItem(psCache) || "null");
@@ -4751,6 +4781,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!code || localStorage.getItem("ffLeagueCode") === code) localStorage.removeItem("ffLeagueToken");
         }
 
+        // Leagues created before member tokens existed have no token stored on this
+        // device. Ask the worker to mint one for the existing member (recover:true
+        // never adds a new member), then the normal league requests can authenticate.
+        var leagueTokenRecovery = {};
+        function ensureLeagueToken() {
+            if (!state.leagueCode) return Promise.resolve(false);
+            var code = String(state.leagueCode || "").toUpperCase();
+            if (getLeagueToken(code)) return Promise.resolve(true);
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (!team) return Promise.resolve(false);
+            var key = code + "|" + team;
+            if (leagueTokenRecovery[key]) return leagueTokenRecovery[key];
+            leagueTokenRecovery[key] = fetch(WORKER_URL + "league/join", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: code, team: team, recover: true })
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                if (data && data.ok && data.token) {
+                    setLeagueToken(code, data.token);
+                    if (data.league) {
+                        if (data.league.name) {
+                            state.leagueName = data.league.name;
+                            localStorage.setItem("ffLeagueName", state.leagueName);
+                        }
+                        state.isCommissioner = data.league.commissioner === team;
+                        localStorage.setItem("ffIsCommissioner", state.isCommissioner ? "1" : "0");
+                        state.coCommissioner = data.league.coCommissioner || "";
+                        localStorage.setItem("ffCoCommissioner", state.coCommissioner);
+                    }
+                    return true;
+                }
+                return false;
+            }).catch(function() {
+                delete leagueTokenRecovery[key];
+                return false;
+            });
+            return leagueTokenRecovery[key];
+        }
+
         function collectLeagueSettings() {
             var score = {};
             Object.keys(DEFAULT_SCORE).forEach(function(k) {
@@ -5007,11 +5076,32 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 try { renderRosterList(); } catch (e) {}
             }
             var me2 = localStorage.getItem("ffTeamName") || "";
-            if (opts.hydrateRoster !== false && me2 && d.rosters && d.rosters[me2] && d.rosters[me2].slots) {
-                var snapWk = state.nflWeek || getViewWeek();
-                var wkSnaps = state.leagueLineups ? state.leagueLineups[String(snapWk)] : null;
-                if (!wkSnaps || !wkSnaps[me2]) {
-                    if (typeof syncRosterToLeague === "function") syncRosterToLeague();
+            var rosterSyncPromise = null;
+            if (opts.hydrateRoster !== false && me2) {
+                var mine = d.rosters && d.rosters[me2];
+                if (mine && mine.slots) {
+                    var snapWk = state.nflWeek || getViewWeek();
+                    var wkSnaps = state.leagueLineups ? state.leagueLineups[String(snapWk)] : null;
+                    if (!wkSnaps || !wkSnaps[me2]) {
+                        if (typeof syncRosterToLeague === "function") rosterSyncPromise = syncRosterToLeague();
+                    }
+                } else if (typeof syncRosterToLeague === "function") {
+                    // No roster stored on the server for this team yet: upload the
+                    // local roster (even if empty) so claims/trades have a record.
+                    rosterSyncPromise = syncRosterToLeague();
+                }
+            }
+            // Legacy league created before server-side settings existed: the
+            // commissioner's current local settings become the league settings
+            // the first time they load it in the updated app. Wait for the roster
+            // upload first so it is validated under the legacy (lenient) rules.
+            if (!nextSettings && d.league && me2 && state.isCommissioner && getLeagueToken(state.leagueCode)) {
+                var legacySyncKey = state.leagueCode + "|" + me2;
+                if (state._legacySettingsSyncTried !== legacySyncKey) {
+                    state._legacySettingsSyncTried = legacySyncKey;
+                    Promise.resolve(rosterSyncPromise).then(function() {
+                        if (typeof syncSettingsToLeague === "function") syncSettingsToLeague();
+                    });
                 }
             }
             if (typeof computeValRanks === "function" && state.players && Object.keys(state.players).length &&
@@ -5023,7 +5113,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function reloadLeagueData(cb) {
             if (!state.leagueCode) return;
-            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(d) {
+            ensureLeagueToken().then(function() {
+                return fetch(WORKER_URL + "league/" + state.leagueCode);
+            }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) return;
                 var res = hydrateLeagueFromData(d, { hydrateRoster: true });
                 renderTableIfActive();
@@ -7156,10 +7248,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     localStorage.setItem("ffRosterSlots", JSON.stringify(state.rosterSlots));
                     syncRosterFlat();
                 } else {
-                    var hasLocal = LEAGUE_ALLOWED_SLOTS.some(function(k) {
-                        return Array.isArray(state.rosterSlots[k]) && state.rosterSlots[k].some(Boolean);
-                    });
-                    if (hasLocal) syncRosterToLeague();
+                    // No roster stored on the server for this team yet: upload the
+                    // local roster (even if empty) so claims/trades have a roster record.
+                    syncRosterToLeague();
                 }
                 hideModals();
                 openLeagueModal();
@@ -9502,10 +9593,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                                 localStorage.setItem("ffRosterSlots", JSON.stringify(state.rosterSlots));
                                 syncRosterFlat();
                             } else {
-                                var hasLocal = LEAGUE_ALLOWED_SLOTS.some(function(k) {
-                                    return Array.isArray(state.rosterSlots[k]) && state.rosterSlots[k].some(Boolean);
-                                });
-                                if (hasLocal) syncRosterToLeague();
+                                syncRosterToLeague();
                             }
                             if (settingsChanged && typeof loadAll === "function") loadAll();
                             reloadLeagueData();
@@ -9529,6 +9617,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         buildSeasonDropdown();
         buildWeekDropdown();
         applyLegendVisibility();
+        ensureLeagueToken();
         loadAll();
 
     </script>
