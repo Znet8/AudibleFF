@@ -6163,12 +6163,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var fairProj = (seasonProj / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
                     var rawRatio = seasonTotal / fairProj;
                     var adjRatio = applyMetricAdj("vs", rawRatio);
-                    var pct = Math.round(adjRatio * 100);
+                    var pct = Math.round(adjRatio * 1000) / 10;
                     var seasonEstimate = seasonProj * adjRatio;
                     var pctColor = pct > 100 ? "#4f4" : pct < 100 ? "#f44" : "#888";
                     var pctArrow = pct > 100 ? "▲" : pct < 100 ? "▼" : "–";
-                    vsHtml = '<span style="color:#fc3;font-weight:600">' + seasonEstimate.toFixed(0) + '</span><br><span style="color:' + pctColor + ';font-size:11px">' + pctArrow + pct + '%</span>';
-                    vsHtml = metricAdjMarkup("vs", vsHtml, Math.round(rawRatio * 100) + "%");
+                    vsHtml = '<span style="color:#fc3;font-weight:600">' + seasonEstimate.toFixed(1) + '</span><br><span style="color:' + pctColor + ';font-size:11px">' + pctArrow + pct.toFixed(1) + '%</span>';
+                    vsHtml = metricAdjMarkup("vs", vsHtml, (rawRatio * 100).toFixed(1) + "%");
                 }
                 var posDisplay = displayPos(p.fp ? p.fp.join("/") : p.pos);
                 var posCol = posColor(pos);
@@ -6247,24 +6247,24 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (vis.avg) h += '<td class="actual">' + avgHtml + '</td>';
                 var totalHtml = "–";
                 if (seasonTotal) {
-                    totalHtml = metricAdjMarkup("total", applyMetricAdj("total", seasonTotal).toFixed(0), seasonTotal.toFixed(0));
+                    totalHtml = metricAdjMarkup("total", applyMetricAdj("total", seasonTotal).toFixed(1), seasonTotal.toFixed(1));
                 }
                 if (vis.total) h += '<td class="actual">' + totalHtml + '</td>';
                 if (vis.vs) h += '<td class="vsProj">' + vsHtml + '</td>';
                 if (state.prevSeason && vis.prev) h += '<td class="prevSeason">' + (prevAvg ? prevAvg.toFixed(1) : "–") + '</td>';
-                if (vis.sproj) h += '<td class="seasonProj">' + (seasonProj ? seasonProj.toFixed(0) : "–") + '</td>';
+                if (vis.sproj) h += '<td class="seasonProj">' + (seasonProj ? seasonProj.toFixed(1) : "–") + '</td>';
                 if (state.prevSeason) {
                     var prevProjData = state.pastSeasonProjections[state.prevSeason];
                     var prevProjVal = prevProjData ? prevProjData[p.pid] : null;
                     var prevVsHtml = "–";
                     if (ps && prevProjVal && ps.weeks > 0 && prevProjVal.total > 0) {
-                        var pvPct = Math.round((ps.total / prevProjVal.total) * 100);
-                        if (pvPct > 100) prevVsHtml = '<span style="color:#4f4">▲ ' + pvPct + '%</span>';
-                        else if (pvPct < 100) prevVsHtml = '<span style="color:#f44">▼ ' + pvPct + '%</span>';
-                        else prevVsHtml = '<span style="color:#888">– 100%</span>';
+                        var pvPct = Math.round((ps.total / prevProjVal.total) * 1000) / 10;
+                        if (pvPct > 100) prevVsHtml = '<span style="color:#4f4">▲ ' + pvPct.toFixed(1) + '%</span>';
+                        else if (pvPct < 100) prevVsHtml = '<span style="color:#f44">▼ ' + pvPct.toFixed(1) + '%</span>';
+                        else prevVsHtml = '<span style="color:#888">– 100.0%</span>';
                     }
                     if (vis.prevVs) h += '<td class="prevSeason">' + prevVsHtml + '</td>';
-                    if (vis.prevProj) h += '<td class="prevSeason">' + (prevProjVal ? prevProjVal.total.toFixed(0) : "–") + '</td>';
+                    if (vis.prevProj) h += '<td class="prevSeason">' + (prevProjVal ? prevProjVal.total.toFixed(1) : "–") + '</td>';
                 }
                 var injScore = getInjuryScore(p.pid);
                 var injHtml = "–";
@@ -7734,19 +7734,19 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             } else {
                 h += '<span class="pmVal" style="color:#888">–</span></div>';
             }
-            h += '<div class="pmRow"><span class="pmLabel">Season Projection Total</span><span class="pmVal" style="color:#f8f">' + (seasonProj ? seasonProj.toFixed(0) : "–") + '</span></div>';
-            h += '<div class="pmRow"><span class="pmLabel">Actual Total (' + seasonWeeks + ' wks)</span><span class="pmVal" style="color:#fc3">' + (seasonTotal ? seasonTotal.toFixed(0) : "–") + '</span></div>';
+            h += '<div class="pmRow"><span class="pmLabel">Season Projection Total</span><span class="pmVal" style="color:#f8f">' + (seasonProj ? seasonProj.toFixed(1) : "–") + '</span></div>';
+            h += '<div class="pmRow"><span class="pmLabel">Actual Total (' + seasonWeeks + ' wks)</span><span class="pmVal" style="color:#fc3">' + (seasonTotal ? seasonTotal.toFixed(1) : "–") + '</span></div>';
             h += '<div class="pmRow"><span class="pmLabel">Avg / Week</span><span class="pmVal" style="color:#fc3">' + (seasonAvg ? seasonAvg.toFixed(1) : "–") + '</span></div>';
-            h += '<div class="pmRow"><span class="pmLabel">Season Estimate (pace)</span><span class="pmVal" style="color:#fc3">' + (seasonEstimate ? seasonEstimate.toFixed(0) : "–") + '</span></div>';
+            h += '<div class="pmRow"><span class="pmLabel">Season Estimate (pace)</span><span class="pmVal" style="color:#fc3">' + (seasonEstimate ? seasonEstimate.toFixed(1) : "–") + '</span></div>';
             if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
                 var fairProj = (seasonProj / weeksInSeason(getSeason())) * seasonWeeks;
-                var pct = Math.round((seasonTotal / fairProj) * 100);
+                var pct = Math.round((seasonTotal / fairProj) * 1000) / 10;
                 if (pct > 100) {
-                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#4f4">▲ ' + pct + '%</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#4f4">▲ ' + pct.toFixed(1) + '%</span></div>';
                 } else if (pct < 100) {
-                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#f44">▼ ' + pct + '%</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#f44">▼ ' + pct.toFixed(1) + '%</span></div>';
                 } else {
-                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#888">– 100%</span></div>';
+                    h += '<div class="pmRow"><span class="pmLabel">vs Projection</span><span class="pmVal" style="color:#888">– 100.0%</span></div>';
                 }
             }
             var injS = getInjuryScore(pid);
