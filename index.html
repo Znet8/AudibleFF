@@ -4022,8 +4022,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
             h += '<div class="filterSection first">';
             h += '<div class="filterSectionTitle"><span>Filters</span></div>';
-            h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
-
             h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Games min <span class="filterHint">games with stats</span></span><span class="filterVal" id="filterGamesMinVal">' + (f.gamesMin > 0 ? f.gamesMin + "+" : "Any") + '</span></div>';
             h += '<input type="range" class="filterRange" id="filterGamesMin" min="0" max="' + FILTER_GAMES_MAX + '" step="1" value="' + f.gamesMin + '" oninput="setFilterGamesMin(this.value)"></div>';
 
@@ -4051,6 +4049,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '</div>';
 
             h += '<div class="filterSection"><div class="filterSectionTitle"><span>Display Options</span></div>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetRookieFlag" ' + (state.rookieFlag ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetMultiTrend" ' + (state.multiTrend ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> Multi-Season Trend (3-yr)</label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetSellSignal" ' + (state.sellSignal ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'sellSignal\',this.checked)"> Sell Signal</label>';
