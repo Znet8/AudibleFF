@@ -2644,6 +2644,7 @@
             var metricAdj = {};
             FILTER_METRIC_ADJ_DEFS.forEach(function(c) { metricAdj[c.key] = 0; });
             return {
+                showAllPlayers: false,
                 startersOnly: false,
                 gamesMin: 0,
                 oneTimers: "include",
@@ -2660,6 +2661,7 @@
             try {
                 var raw = JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "null");
                 if (!raw || typeof raw !== "object") return f;
+                if (typeof raw.showAllPlayers === "boolean") f.showAllPlayers = raw.showAllPlayers;
                 if (typeof raw.startersOnly === "boolean") f.startersOnly = raw.startersOnly;
                 if (raw.gamesMin !== undefined && raw.gamesMin !== null && !isNaN(Number(raw.gamesMin))) {
                     f.gamesMin = Math.max(0, Math.min(FILTER_GAMES_MAX, Math.round(Number(raw.gamesMin))));
@@ -4369,6 +4371,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var f = state.playerFilters;
             if (!f) return 0;
             var n = 0;
+            if (f.showAllPlayers) n++;
             if (f.startersOnly) n++;
             if (f.gamesMin > 0) n++;
             if (f.oneTimers !== "include") n++;
@@ -4412,7 +4415,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function setFilterCheckbox(key, checked) {
-            if (key === "startersOnly") state.playerFilters.startersOnly = !!checked;
+            if (key === "showAllPlayers") state.playerFilters.showAllPlayers = !!checked;
+            else if (key === "startersOnly") state.playerFilters.startersOnly = !!checked;
             persistPlayerFilterChange();
         }
 
@@ -4611,6 +4615,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '</div>';
 
             h += '<div class="filterSection"><div class="filterSectionTitle"><span>Display Options</span></div>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterShowAllPlayers" ' + (f.showAllPlayers ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'showAllPlayers\',this.checked)"> Show all players <span class="filterHint">includes players on your team</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetRookieFlag" ' + (state.rookieFlag ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetMultiTrend" ' + (state.multiTrend ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> Multi-Season Trend (3-yr)</label>';
@@ -5929,7 +5934,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             var filtered = playerArr.filter(function(p) {
                 var name = (p.first + " " + p.last).toLowerCase();
-                if (state.roster.indexOf(p.first + " " + p.last) >= 0) return false;
+                if (!(state.playerFilters && state.playerFilters.showAllPlayers) && state.roster.indexOf(p.first + " " + p.last) >= 0) return false;
                 if (state.tab !== "All") {
                     var fp = p.fp || [];
                     if (state.tab === "D/ST") {
