@@ -2504,15 +2504,16 @@
         var FILTER_AGE_MIN = 18;
         var FILTER_AGE_MAX = 45;
         var FILTER_GAMES_MAX = 18;
-        var FILTER_POS_ADJ_KEYS = ["QB", "RB", "WR", "TE", "D/ST", "K"];
-        var FILTER_CAT_ADJ_DEFS = [
-            { key: "passYd", label: "Pass Yards" },
-            { key: "passTd", label: "Pass TD" },
-            { key: "rushYd", label: "Rush Yards" },
-            { key: "rushTd", label: "Rush TD" },
-            { key: "rec", label: "Receptions" },
-            { key: "recYd", label: "Rec Yards" },
-            { key: "recTd", label: "Rec TD" }
+        var FILTER_METRIC_ADJ_DEFS = [
+            { key: "proj", label: "WKP" },
+            { key: "last", label: "Pts" },
+            { key: "avg", label: "Avg" },
+            { key: "total", label: "Total" },
+            { key: "vs", label: "vs %" },
+            { key: "eff", label: "Eff" },
+            { key: "fpo", label: "FPOE" },
+            { key: "tdr", label: "TD%" },
+            { key: "pick", label: "$/Pick" }
         ];
         var FILTER_COLUMN_DEFS = [
             { key: "name", label: "Player (Age)", locked: true },
@@ -2541,10 +2542,8 @@
         ];
 
         function defaultPlayerFilters() {
-            var posAdj = {};
-            FILTER_POS_ADJ_KEYS.forEach(function(k) { posAdj[k] = 0; });
-            var catAdj = {};
-            FILTER_CAT_ADJ_DEFS.forEach(function(c) { catAdj[c.key] = 0; });
+            var metricAdj = {};
+            FILTER_METRIC_ADJ_DEFS.forEach(function(c) { metricAdj[c.key] = 0; });
             return {
                 startersOnly: false,
                 gamesMin: 0,
@@ -2553,8 +2552,7 @@
                 ageMin: FILTER_AGE_MIN,
                 ageMax: FILTER_AGE_MAX,
                 hiddenCols: [],
-                posAdj: posAdj,
-                catAdj: catAdj
+                metricAdj: metricAdj
             };
         }
 
@@ -2589,16 +2587,10 @@
                         return typeof k === "string" && k !== "name" && a.indexOf(k) === i;
                     });
                 }
-                if (raw.posAdj && typeof raw.posAdj === "object") {
-                    FILTER_POS_ADJ_KEYS.forEach(function(k) {
-                        var v = Number(raw.posAdj[k]);
-                        if (isFinite(v)) f.posAdj[k] = Math.max(-50, Math.min(50, Math.round(v)));
-                    });
-                }
-                if (raw.catAdj && typeof raw.catAdj === "object") {
-                    FILTER_CAT_ADJ_DEFS.forEach(function(c) {
-                        var v = Number(raw.catAdj[c.key]);
-                        if (isFinite(v)) f.catAdj[c.key] = Math.max(-50, Math.min(50, Math.round(v)));
+                if (raw.metricAdj && typeof raw.metricAdj === "object") {
+                    FILTER_METRIC_ADJ_DEFS.forEach(function(c) {
+                        var v = Number(raw.metricAdj[c.key]);
+                        if (isFinite(v)) f.metricAdj[c.key] = Math.max(-50, Math.min(50, Math.round(v)));
                     });
                 }
             } catch (e) {}
@@ -3702,37 +3694,31 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return !!(f && f.hiddenCols && f.hiddenCols.indexOf(key) >= 0);
         }
 
+        function getMetricAdj(key) {
+            var f = state.playerFilters;
+            return f && f.metricAdj ? Number(f.metricAdj[key]) || 0 : 0;
+        }
+
+        function applyMetricAdj(key, val) {
+            if (val === null || val === undefined || !isFinite(val)) return val;
+            var pct = getMetricAdj(key);
+            if (!pct) return val;
+            return val * (1 + pct / 100);
+        }
+
+        function metricAdjMarkup(key, html, baseText, label) {
+            if (!getMetricAdj(key)) return html;
+            return '<span class="adjProj" title="Base ' + (label ? label + ' ' : '') + baseText + ' — slider adjustment applied">' + html + '<sup>*</sup></span>';
+        }
+
         function getAdjustedProj(pid, pos, baseOverride) {
             var s = state.projections[pid];
             if (!s) return 0;
-            var f = state.playerFilters;
             var base = baseOverride !== undefined ? baseOverride : scorePlayer(s);
-            var posKey = normalizeFilterPos(pos);
-            var pctPos = (f && f.posAdj && f.posAdj[posKey]) ? Number(f.posAdj[posKey]) : 0;
-            var cats = f && f.catAdj ? f.catAdj : null;
-            var anyCat = false;
-            if (cats && posKey !== "D/ST" && posKey !== "K") {
-                anyCat = FILTER_CAT_ADJ_DEFS.some(function(c) { return !!Number(cats[c.key]); });
-            }
-            if (!pctPos && !anyCat) return base;
+            var pct = getMetricAdj("proj");
+            if (!pct) return base;
             var sc = state.score;
-            var adj = base;
-            if (anyCat) {
-                var parts = {
-                    passYd: (s.pass_yd || 0) * (sc.passYd / 100),
-                    passTd: (s.pass_td || 0) * sc.passTd,
-                    rushYd: (s.rush_yd || 0) * (sc.rushYd / 100),
-                    rushTd: (s.rush_td || 0) * sc.rushTd,
-                    rec: (s.rec || 0) * state.ppr,
-                    recYd: (s.rec_yd || 0) * (sc.recvYd / 100),
-                    recTd: (s.rec_td || 0) * sc.recvTd
-                };
-                FILTER_CAT_ADJ_DEFS.forEach(function(def) {
-                    var pct = Number(cats[def.key]) || 0;
-                    if (pct) adj += (parts[def.key] || 0) * (pct / 100);
-                });
-            }
-            if (pctPos) adj = adj * (1 + pctPos / 100);
+            var adj = base * (1 + pct / 100);
             if (sc.maxPtsPerWeek > 0 && adj > sc.maxPtsPerWeek) adj = sc.maxPtsPerWeek;
             if (adj < 0) adj = 0;
             return adj;
@@ -3801,8 +3787,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (f.teams && f.teams.length) n++;
             if (f.ageMin > FILTER_AGE_MIN || f.ageMax < FILTER_AGE_MAX) n++;
             if (f.hiddenCols && f.hiddenCols.length) n++;
-            if (f.posAdj) FILTER_POS_ADJ_KEYS.forEach(function(k) { if (Number(f.posAdj[k])) n++; });
-            if (f.catAdj) FILTER_CAT_ADJ_DEFS.forEach(function(c) { if (Number(f.catAdj[c.key])) n++; });
+            if (f.metricAdj) FILTER_METRIC_ADJ_DEFS.forEach(function(c) { if (Number(f.metricAdj[c.key])) n++; });
             return n;
         }
 
@@ -3972,32 +3957,21 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             scheduleFilterRender();
         }
 
-        function setPosAdj(key, val) {
+        function setMetricAdj(key, val) {
             var v = parseInt(val, 10);
             if (!isFinite(v)) v = 0;
             v = Math.max(-50, Math.min(50, v));
-            if (!state.playerFilters.posAdj) state.playerFilters.posAdj = {};
-            state.playerFilters.posAdj[key] = v;
-            var el = document.querySelector('[data-pos-adj-val="' + key + '"]');
-            if (el) el.textContent = formatAdjValue(v);
-            persistPlayerFilterChange();
-        }
-
-        function setCatAdj(key, val) {
-            var v = parseInt(val, 10);
-            if (!isFinite(v)) v = 0;
-            v = Math.max(-50, Math.min(50, v));
-            if (!state.playerFilters.catAdj) state.playerFilters.catAdj = {};
-            state.playerFilters.catAdj[key] = v;
-            var el = document.querySelector('[data-cat-adj-val="' + key + '"]');
+            if (!state.playerFilters.metricAdj) state.playerFilters.metricAdj = {};
+            state.playerFilters.metricAdj[key] = v;
+            var el = document.querySelector('[data-metric-adj-val="' + key + '"]');
             if (el) el.textContent = formatAdjValue(v);
             persistPlayerFilterChange();
         }
 
         function resetFilterAdjustments() {
             var f = state.playerFilters;
-            FILTER_POS_ADJ_KEYS.forEach(function(k) { f.posAdj[k] = 0; });
-            FILTER_CAT_ADJ_DEFS.forEach(function(c) { f.catAdj[c.key] = 0; });
+            if (!f.metricAdj) f.metricAdj = {};
+            FILTER_METRIC_ADJ_DEFS.forEach(function(c) { f.metricAdj[c.key] = 0; });
             savePlayerFilters();
             rerenderFilterPanelIfOpen();
             updateFilterButton();
@@ -4063,19 +4037,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             h += '</div></div>';
 
-            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Fantasy Adjustments</span><button type="button" class="fMiniBtn" onclick="resetFilterAdjustments()">Reset Adjustments</button></div>';
-            h += '<div class="filterHint" style="margin-bottom:6px;line-height:1.4">What-if only: adjusts projected WKP values and sorting on this device. League scoring is unchanged.</div>';
-            h += '<div class="filterSubTitle">Position Value</div>';
-            FILTER_POS_ADJ_KEYS.forEach(function(k) {
-                var v = f.posAdj[k] || 0;
-                h += '<div class="filterSliderBlock" style="margin:5px 0 7px"><div class="filterSliderHead"><span>' + k + '</span><span class="filterVal" data-pos-adj-val="' + k + '">' + formatAdjValue(v) + '</span></div>';
-                h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setPosAdj(\'' + k + '\',this.value)"></div>';
-            });
-            h += '<div class="filterSubTitle">Scoring Categories</div>';
-            FILTER_CAT_ADJ_DEFS.forEach(function(c) {
-                var v = f.catAdj[c.key] || 0;
-                h += '<div class="filterSliderBlock" style="margin:5px 0 7px"><div class="filterSliderHead"><span>' + c.label + '</span><span class="filterVal" data-cat-adj-val="' + c.key + '">' + formatAdjValue(v) + '</span></div>';
-                h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setCatAdj(\'' + c.key + '\',this.value)"></div>';
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Category Adjustments</span><button type="button" class="fMiniBtn" onclick="resetFilterAdjustments()">Reset Adjustments</button></div>';
+            h += '<div class="filterHint" style="margin-bottom:6px;line-height:1.4">What-if only: adjusts the displayed values and sorting for these columns on this device. League scoring is unchanged.</div>';
+            FILTER_METRIC_ADJ_DEFS.forEach(function(c) {
+                var v = f.metricAdj && f.metricAdj[c.key] ? f.metricAdj[c.key] : 0;
+                h += '<div class="filterSliderBlock" style="margin:5px 0 7px"><div class="filterSliderHead"><span>' + c.label + '</span><span class="filterVal" data-metric-adj-val="' + c.key + '">' + formatAdjValue(v) + '</span></div>';
+                h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setMetricAdj(\'' + c.key + '\',this.value)"></div>';
             });
             h += '</div>';
 
@@ -4660,11 +4627,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "avg") {
                 var ss = state.seasonStats[p.pid];
-                return ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
+                var avgVal = ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
+                return applyMetricAdj("avg", avgVal);
             }
             if (col === "total") {
                 var ss = state.seasonStats[p.pid];
-                return ss ? ss.total : 0;
+                return applyMetricAdj("total", ss ? ss.total : 0);
             }
             if (col === "prev") {
                 var ps = state.prevSeasonStats[p.pid];
@@ -4687,7 +4655,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "last") {
                 var w = state.seasonWeekly[p.pid];
-                return (w && w.isCurrent) ? w.curr : -9999;
+                return (w && w.isCurrent) ? applyMetricAdj("last", w.curr) : -9999;
             }
             if (col === "trend") {
                 if (state.multiTrend) {
@@ -4711,7 +4679,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var sp = state.seasonProjections[p.pid];
                 if (ss && sp && ss.weeks > 0 && sp.total > 0) {
                     var fairProj = (sp.total / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
-                    return fairProj > 0 ? (ss.total / fairProj) * 100 : 0;
+                    return fairProj > 0 ? applyMetricAdj("vs", (ss.total / fairProj) * 100) : 0;
                 }
                 return 0;
             }
@@ -4749,19 +4717,19 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "eff") {
                 var e = getEffScore(p.pid);
-                return e !== null ? e : 0;
+                return e !== null ? applyMetricAdj("eff", e) : 0;
             }
             if (col === "fpo") {
                 var f = getFPOEScore(p.pid);
-                return f !== null ? f : 0;
+                return f !== null ? applyMetricAdj("fpo", f) : 0;
             }
             if (col === "tdr") {
                 var t = getTDRatioScore(p.pid);
-                return t !== null ? t : 0;
+                return t !== null ? applyMetricAdj("tdr", t) : 0;
             }
             if (col === "pick") {
                 var pk = getPickScore(p.pid);
-                return pk !== null ? pk : 0;
+                return pk !== null ? applyMetricAdj("pick", pk) : 0;
             }
             return 0;
         }
@@ -5500,11 +5468,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var vsHtml = "–";
                 if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
                     var fairProj = (seasonProj / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
-                    var pct = Math.round((seasonTotal / fairProj) * 100);
-                    var seasonEstimate = seasonProj * (seasonTotal / fairProj);
+                    var rawRatio = seasonTotal / fairProj;
+                    var adjRatio = applyMetricAdj("vs", rawRatio);
+                    var pct = Math.round(adjRatio * 100);
+                    var seasonEstimate = seasonProj * adjRatio;
                     var pctColor = pct > 100 ? "#4f4" : pct < 100 ? "#f44" : "#888";
                     var pctArrow = pct > 100 ? "▲" : pct < 100 ? "▼" : "–";
                     vsHtml = '<span style="color:#fc3;font-weight:600">' + seasonEstimate.toFixed(0) + '</span><br><span style="color:' + pctColor + ';font-size:11px">' + pctArrow + pct + '%</span>';
+                    vsHtml = metricAdjMarkup("vs", vsHtml, Math.round(rawRatio * 100) + "%");
                 }
                 var posDisplay = displayPos(p.fp ? p.fp.join("/") : p.pos);
                 var posCol = posColor(pos);
@@ -5529,20 +5500,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var pd = state.playerData[name];
                 var effHtml = "–";
                 var effVal = getEffScore(p.pid);
-                if (effVal !== null) effHtml = effVal.toFixed(2);
+                if (effVal !== null) {
+                    effHtml = metricAdjMarkup("eff", applyMetricAdj("eff", effVal).toFixed(2), effVal.toFixed(2));
+                }
                 var fpoHtml = "–";
                 var fpoVal = getFPOEScore(p.pid);
-                if (fpoVal !== null) fpoHtml = fpoVal.toFixed(2);
+                if (fpoVal !== null) {
+                    fpoHtml = metricAdjMarkup("fpo", applyMetricAdj("fpo", fpoVal).toFixed(2), fpoVal.toFixed(2));
+                }
                 var tdrHtml = "–";
                 var tdrVal = getTDRatioScore(p.pid);
                 if (tdrVal !== null) {
-                    var tdrColor = tdrVal >= 4 ? "#4f4" : tdrVal >= 2 ? "#fc3" : "#f44";
-                    tdrHtml = '<span style="color:' + tdrColor + '">' + tdrVal.toFixed(1) + '%</span>';
+                    var tdrAdj = applyMetricAdj("tdr", tdrVal);
+                    var tdrColor = tdrAdj >= 4 ? "#4f4" : tdrAdj >= 2 ? "#fc3" : "#f44";
+                    tdrHtml = metricAdjMarkup("tdr", '<span style="color:' + tdrColor + '">' + tdrAdj.toFixed(1) + '%</span>', tdrVal.toFixed(1) + "%");
                 }
                 var pickHtml = "–";
                 if (state.dynasty) {
                     var pickVal = getPickScore(p.pid);
-                    if (pickVal !== null) pickHtml = pickVal.toFixed(1);
+                    if (pickVal !== null) {
+                        pickHtml = metricAdjMarkup("pick", applyMetricAdj("pick", pickVal).toFixed(1), pickVal.toFixed(1));
+                    }
                 }
                 var adpHtml = getAdpDisplay(p.pid);
                 var valRank = state.valRanks ? state.valRanks[p.pid] : null;
@@ -5557,16 +5535,28 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var wxSub = (hasGame || baseProj > 0) && wxPct > 0 ? '<br><span class="wxAdj" style="font-size:11px">' + adjProj.toFixed(1) + '</span>' : '';
                 var projCell = (hasGame || baseProj > 0 || proj > 0) ? proj.toFixed(1) : 'BYE';
                 if (Math.abs(proj - baseProj) > 0.05) {
-                    projCell = '<span class="adjProj" title="Base WKP ' + baseProj.toFixed(1) + ' — filter adjustments applied">' + proj.toFixed(1) + '<sup>*</sup></span>';
+                    projCell = metricAdjMarkup("proj", proj.toFixed(1), baseProj.toFixed(1), "WKP");
                 }
                 if (vis.proj) h += '<td class="proj">' + projCell + wxSub + '</td>';
                 var lastW = state.seasonWeekly[p.pid];
-                if (vis.last) h += '<td class="actual">' + (lastW && lastW.isCurrent ? lastW.curr.toFixed(1) : "–") + '</td>';
+                var lastHtml = "–";
+                if (lastW && lastW.isCurrent) {
+                    lastHtml = metricAdjMarkup("last", applyMetricAdj("last", lastW.curr).toFixed(1), lastW.curr.toFixed(1));
+                }
+                if (vis.last) h += '<td class="actual">' + lastHtml + '</td>';
                 if (vis.trend) h += '<td class="' + (state.multiTrend ? 'multiTrendCol' : 'trendCol') + '">' + trendHtml + '</td>';
                 if (vis.olPass) h += '<td class="olCol">' + olPassHtml + '</td>';
                 if (vis.olRun) h += '<td class="olCol">' + olRunHtml + '</td>';
-                if (vis.avg) h += '<td class="actual">' + (seasonAvg ? seasonAvg.toFixed(1) : "–") + '</td>';
-                if (vis.total) h += '<td class="actual">' + (seasonTotal ? seasonTotal.toFixed(0) : "–") + '</td>';
+                var avgHtml = "–";
+                if (seasonAvg) {
+                    avgHtml = metricAdjMarkup("avg", applyMetricAdj("avg", seasonAvg).toFixed(1), seasonAvg.toFixed(1));
+                }
+                if (vis.avg) h += '<td class="actual">' + avgHtml + '</td>';
+                var totalHtml = "–";
+                if (seasonTotal) {
+                    totalHtml = metricAdjMarkup("total", applyMetricAdj("total", seasonTotal).toFixed(0), seasonTotal.toFixed(0));
+                }
+                if (vis.total) h += '<td class="actual">' + totalHtml + '</td>';
                 if (vis.vs) h += '<td class="vsProj">' + vsHtml + '</td>';
                 if (state.prevSeason && vis.prev) h += '<td class="prevSeason">' + (prevAvg ? prevAvg.toFixed(1) : "–") + '</td>';
                 if (vis.sproj) h += '<td class="seasonProj">' + (seasonProj ? seasonProj.toFixed(0) : "–") + '</td>';
