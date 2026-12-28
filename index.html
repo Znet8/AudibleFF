@@ -7255,7 +7255,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 local.push({ name: name, action: action, ts: Date.now(), status: "pending" });
                 saveClaims(local);
                 hideModals();
-                alert("Queued – will process Wednesday at " + formatWaiverClearLabel(state.waiverClearTime) + ".");
+                refreshClaimsViews();
                 return;
             }
             fetch(WORKER_URL + "league/claim", {
@@ -7275,8 +7275,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (d.ok) {
                     state.claims = d.claims || [];
                     hideModals();
-                    renderTableIfActive();
-                    alert("Queued – clears Wednesday at " + formatWaiverClearLabel(state.waiverClearTime) + " in waiver order.");
+                    refreshClaimsViews();
                 } else {
                     alert(d.error || "Failed to queue claim.");
                 }
@@ -7309,46 +7308,171 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() {});
         }
 
-        function claimControl(id, act) {
-            if (!state.leagueCode) {
-                var local = getClaims();
-                var pending = local.filter(function(c) { return c.status === "pending"; });
-                var idx = pending.findIndex(function(c) { return (c.id || String(c.ts)) === id; });
-                if (idx < 0) return;
-                if (act === "remove") {
-                    local.splice(local.indexOf(pending[idx]), 1);
-                } else {
-                    var swap = act === "up" ? idx - 1 : idx + 1;
-                    if (swap < 0 || swap >= pending.length) return;
-                    var a = local.indexOf(pending[idx]), b = local.indexOf(pending[swap]);
-                    var tmp = local[a]; local[a] = local[b]; local[b] = tmp;
+        var claimsEditMode = false;
+        var claimDragState = null;
+
+        function getSortedPendingClaims(claims) {
+            return (Array.isArray(claims) ? claims : []).filter(function(c) {
+                return c && c.status === "pending";
+            }).sort(function(a, b) {
+                return (Number(a.seq) || 0) - (Number(b.seq) || 0) || (Number(a.ts) || 0) - (Number(b.ts) || 0);
+            });
+        }
+
+        function claimDisplayId(c) {
+            return c ? String(c.id || c.ts || "") : "";
+        }
+
+        function formatClaimDateTime(ts) {
+            var d = new Date(Number(ts) || ts);
+            if (isNaN(d.getTime())) return "";
+            try {
+                return d.toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+            } catch (e) {
+                return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            }
+        }
+
+        function applyPendingClaimOrder(claims, orderIds) {
+            var list = Array.isArray(claims) ? claims.slice() : [];
+            var positions = [];
+            var pending = [];
+            list.forEach(function(c, i) {
+                if (c && c.status === "pending") {
+                    positions.push(i);
+                    pending.push(c);
                 }
-                saveClaims(local);
-                if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
-                else showClaimsPopup();
+            });
+            var byId = {};
+            pending.forEach(function(c) { byId[claimDisplayId(c)] = c; });
+            var ordered = [];
+            (Array.isArray(orderIds) ? orderIds : []).forEach(function(id) {
+                if (byId[id]) { ordered.push(byId[id]); delete byId[id]; }
+            });
+            pending.forEach(function(c) {
+                var id = claimDisplayId(c);
+                if (byId[id]) { ordered.push(c); delete byId[id]; }
+            });
+            positions.forEach(function(pos, k) {
+                if (ordered[k]) {
+                    var copy = Object.assign({}, ordered[k]);
+                    copy.seq = k;
+                    list[pos] = copy;
+                }
+            });
+            return list;
+        }
+
+        function refreshClaimsViews() {
+            var rosterBtn = document.getElementById("rosterBtn");
+            if (rosterBtn && rosterBtn.classList.contains("active")) renderRosterList();
+            else if (typeof renderTableIfActive === "function") renderTableIfActive();
+            var pm = document.getElementById("playerModal");
+            var pc = document.getElementById("playerModalContent");
+            if (pm && pm.classList.contains("show") && pc && pc.querySelector('[data-claims-view="1"]')) showClaimsPopup();
+        }
+
+        function toggleClaimsEditMode() {
+            claimsEditMode = !claimsEditMode;
+            showClaimsPopup();
+        }
+
+        function persistClaimOrder(orderIds) {
+            orderIds = Array.isArray(orderIds) ? orderIds.slice() : [];
+            var previous = getClaims();
+            if (!state.leagueCode) {
+                saveClaims(applyPendingClaimOrder(previous, orderIds));
+                refreshClaimsViews();
                 return;
             }
-            var payload = { code: state.leagueCode, token: getLeagueToken(state.leagueCode), team: localStorage.getItem("ffTeamName") || "", claimId: id };
-            var endpoint = act === "remove" ? "league/claim-remove" : "league/claim-reorder";
-            if (act !== "remove") {
-                var pending2 = getClaims().filter(function(c) { return c.status === "pending"; });
-                var idx2 = pending2.findIndex(function(c) { return (c.id || String(c.ts)) === id; });
-                var swap2 = act === "up" ? idx2 - 1 : idx2 + 1;
-                if (idx2 < 0 || swap2 < 0 || swap2 >= pending2.length) return;
-                var order = pending2.map(function(c) { return c.id || String(c.ts); });
-                var t = order[idx2]; order[idx2] = order[swap2]; order[swap2] = t;
-                payload.order = order;
-            }
-            fetch(WORKER_URL + endpoint, {
+            var prevLeagueClaims = (state.claims || []).slice();
+            state.claims = applyPendingClaimOrder(prevLeagueClaims, orderIds);
+            refreshClaimsViews();
+            fetch(WORKER_URL + "league/claim-reorder", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    code: state.leagueCode,
+                    token: getLeagueToken(state.leagueCode),
+                    team: localStorage.getItem("ffTeamName") || "",
+                    order: orderIds
+                })
             }).then(function(r) { return r.json(); }).then(function(d) {
-                if (!d.ok) { alert(d.error || "Failed"); return; }
+                if (!d || !d.ok) {
+                    state.claims = prevLeagueClaims;
+                    refreshClaimsViews();
+                    alert((d && d.error) || "Failed to reorder claims.");
+                    return;
+                }
                 state.claims = d.claims || [];
-                if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
-                else showClaimsPopup();
+                refreshClaimsViews();
+            }).catch(function() {
+                state.claims = prevLeagueClaims;
+                refreshClaimsViews();
+                alert("Network error.");
             });
+        }
+
+        function removePendingClaim(id) {
+            var claims = getClaims();
+            var target = null;
+            for (var i = 0; i < claims.length; i++) {
+                if (claimDisplayId(claims[i]) === id && claims[i].status === "pending") { target = claims[i]; break; }
+            }
+            if (!target) return;
+            if (!state.leagueCode) {
+                var local = claims.filter(function(c) { return claimDisplayId(c) !== id; });
+                local.forEach(function(c, i) { c.seq = i; });
+                saveClaims(local);
+                refreshClaimsViews();
+                return;
+            }
+            var prevLeagueClaims = (state.claims || []).slice();
+            state.claims = prevLeagueClaims.filter(function(c) { return claimDisplayId(c) !== id; });
+            refreshClaimsViews();
+            fetch(WORKER_URL + "league/claim-remove", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: state.leagueCode,
+                    token: getLeagueToken(state.leagueCode),
+                    team: localStorage.getItem("ffTeamName") || "",
+                    claimId: id
+                })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d || !d.ok) {
+                    state.claims = prevLeagueClaims;
+                    refreshClaimsViews();
+                    alert((d && d.error) || "Failed to remove claim.");
+                    return;
+                }
+                state.claims = d.claims || [];
+                refreshClaimsViews();
+            }).catch(function() {
+                state.claims = prevLeagueClaims;
+                refreshClaimsViews();
+                alert("Network error.");
+            });
+        }
+
+        function claimControl(id, act) {
+            if (act === "remove") {
+                removePendingClaim(id);
+                return;
+            }
+            var pending = getSortedPendingClaims(getClaims());
+            var idx = -1;
+            for (var i = 0; i < pending.length; i++) {
+                if (claimDisplayId(pending[i]) === id) { idx = i; break; }
+            }
+            if (idx < 0) return;
+            var swap = act === "up" ? idx - 1 : idx + 1;
+            if (swap < 0 || swap >= pending.length) return;
+            var order = pending.map(claimDisplayId);
+            var tmp = order[idx];
+            order[idx] = order[swap];
+            order[swap] = tmp;
+            persistClaimOrder(order);
         }
         document.addEventListener("click", function(e) {
             var btn = e.target && e.target.closest ? e.target.closest("[data-claim-act]") : null;
@@ -7357,24 +7481,120 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             claimControl(btn.getAttribute("data-claim-id"), btn.getAttribute("data-claim-act"));
         });
 
+        function getClaimDragOrder(list) {
+            if (!list) return [];
+            return Array.prototype.slice.call(list.querySelectorAll("[data-claim-row]")).map(function(r) {
+                return r.getAttribute("data-claim-id") || "";
+            }).filter(Boolean);
+        }
+
+        function endClaimDrag(e) {
+            if (!claimDragState) return;
+            if (e && e.pointerId !== undefined && e.pointerId !== claimDragState.pointerId) return;
+            var st = claimDragState;
+            claimDragState = null;
+            if (st.row) {
+                st.row.style.opacity = "";
+                st.row.style.boxShadow = "";
+                st.row.style.background = st.bg || "";
+            }
+            if (st.handle) {
+                st.handle.style.cursor = "grab";
+                try { st.handle.releasePointerCapture(st.pointerId); } catch (err) {}
+            }
+            var order = getClaimDragOrder(st.list);
+            if (order.join("|") !== st.startOrder.join("|")) persistClaimOrder(order);
+        }
+
+        document.addEventListener("pointerdown", function(e) {
+            var handle = e.target && e.target.closest ? e.target.closest("[data-claim-drag]") : null;
+            if (!handle) return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            var row = handle.closest("[data-claim-row]");
+            var list = handle.closest("[data-claim-list]");
+            if (!row || !list) return;
+            e.preventDefault();
+            claimDragState = {
+                pointerId: e.pointerId,
+                row: row,
+                list: list,
+                handle: handle,
+                startOrder: getClaimDragOrder(list),
+                bg: row.style.background
+            };
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+            row.style.opacity = "0.75";
+            row.style.boxShadow = "0 0 0 1px rgba(0,229,255,0.55)";
+            row.style.background = "rgba(0,229,255,0.08)";
+            handle.style.cursor = "grabbing";
+        });
+        document.addEventListener("pointermove", function(e) {
+            if (!claimDragState || e.pointerId !== claimDragState.pointerId) return;
+            e.preventDefault();
+            var st = claimDragState;
+            var y = e.clientY;
+            var rows = Array.prototype.slice.call(st.list.querySelectorAll("[data-claim-row]"));
+            var others = rows.filter(function(r) { return r !== st.row; });
+            var insertBefore = null;
+            for (var i = 0; i < others.length; i++) {
+                var rect = others[i].getBoundingClientRect();
+                if (y < rect.top + rect.height / 2) {
+                    insertBefore = others[i];
+                    break;
+                }
+            }
+            if (insertBefore) {
+                if (st.row.nextElementSibling !== insertBefore) st.list.insertBefore(st.row, insertBefore);
+            } else if (st.row.nextElementSibling) {
+                st.list.appendChild(st.row);
+            }
+            var box = st.list.closest ? st.list.closest(".modalBox") : null;
+            if (box) {
+                var br = box.getBoundingClientRect();
+                if (y < br.top + 44) box.scrollTop -= 14;
+                else if (y > br.bottom - 44) box.scrollTop += 14;
+            }
+        }, { passive: false });
+        document.addEventListener("pointerup", endClaimDrag);
+        document.addEventListener("pointercancel", endClaimDrag);
+        window.addEventListener("blur", function() { endClaimDrag(); });
+
         function showClaimsPopup() {
             var claims = getClaims();
-            var pending = claims.filter(function(c) { return c.status === "pending"; });
-            var recent = claims.filter(function(c) { return c.status !== "pending"; }).slice(-10).reverse();
+            var pending = getSortedPendingClaims(claims);
+            if (pending.length < 2) claimsEditMode = false;
+            var recent = claims.filter(function(c) { return c && c.status !== "pending"; }).slice(-10).reverse();
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
-            h += '<h2 style="font-size:16px;margin-bottom:12px">Claims</h2>';
+            h += '<div data-claims-view="1">';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding-right:28px">';
+            h += '<h2 style="font-size:16px;margin:0">Claims</h2>';
+            if (pending.length > 1) {
+                h += '<button type="button" onclick="toggleClaimsEditMode()" style="background:' + (claimsEditMode ? 'rgba(0,229,255,0.18)' : 'rgba(0,229,255,0.08)') + ';border:1px solid rgba(0,229,255,0.35);border-radius:4px;color:#00e5ff;font-size:11px;font-weight:700;padding:4px 10px;cursor:pointer">' + (claimsEditMode ? 'Done' : 'Edit') + '</button>';
+            }
+            h += '</div>';
             if (!pending.length && !recent.length) {
                 h += '<div style="color:#888;font-size:13px;text-align:center;padding:20px">No claims yet.</div>';
             }
             if (pending.length) {
-                pending.sort(function(a, b) { return (a.seq || 0) - (b.seq || 0) || a.ts - b.ts; });
                 h += '<div style="font-size:11px;color:#fa0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Pending (processes Wednesday at ' + formatWaiverClearLabel(state.waiverClearTime) + ')</div>';
+                if (claimsEditMode) {
+                    h += '<div style="font-size:11px;color:#889;margin:0 0 6px">Drag the &#9776; handle on a claim to reorder it.</div>';
+                }
+                h += '<div data-claim-list="1">';
                 pending.forEach(function(c, i) {
+                    var id = claimDisplayId(c);
                     var color = c.action === "add" ? "#fa0" : "#f44";
                     var icon = c.action === "add" ? "+" : "✕";
-                    var time = new Date(c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                    h += '<div style="display:flex;align-items:center;padding:8px;margin:4px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:14px"><span style="color:' + color + ';font-weight:700;margin-right:10px">' + icon + '</span><span style="flex:1">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px">' + time + '</span><span style="display:flex;gap:4px;margin-left:10px"><button data-claim-act="up" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 7px"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-claim-act="down" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 7px"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button data-claim-act="remove" data-claim-id="' + (c.id || String(c.ts)) + '" title="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:11px;padding:2px 7px">×</button></span></div>';
+                    var time = formatClaimDateTime(c.ts);
+                    var actions = '';
+                    if (claimsEditMode) {
+                        actions = '<span style="display:flex;gap:4px;margin-left:8px;flex-shrink:0"><button type="button" data-claim-act="remove" data-claim-id="' + id + '" title="Remove claim" aria-label="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:13px;line-height:1;padding:5px 8px">×</button><button type="button" data-claim-drag="1" data-claim-id="' + id + '" title="Drag to reorder" aria-label="Drag to reorder" style="touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.35);border-radius:4px;color:#00e5ff;font-size:15px;line-height:1;padding:5px 10px">&#9776;</button></span>';
+                    } else {
+                        actions = '<span style="display:flex;gap:4px;margin-left:8px;flex-shrink:0"><button type="button" data-claim-act="up" data-claim-id="' + id + '" title="Move up" aria-label="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 8px' + (i === 0 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-claim-act="down" data-claim-id="' + id + '" title="Move down" aria-label="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 8px' + (i === pending.length - 1 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-claim-act="remove" data-claim-id="' + id + '" title="Remove claim" aria-label="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:13px;line-height:1;padding:4px 8px">×</button></span>';
+                    }
+                    h += '<div data-claim-row="1" data-claim-id="' + id + '" style="display:flex;align-items:center;padding:8px;margin:4px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:14px"><span style="color:' + color + ';font-weight:700;margin-right:10px;flex-shrink:0">' + icon + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px;margin-left:6px;white-space:nowrap">' + time + '</span>' + actions + '</div>';
                 });
+                h += '</div>';
             }
             if (recent.length) {
                 h += '<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px">History</div>';
@@ -7384,22 +7604,23 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     h += '<div style="display:flex;align-items:center;padding:5px 0;font-size:13px;opacity:0.7"><span style="color:' + color + ';font-weight:700;margin-right:10px">' + icon + '</span><span style="flex:1">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px">' + (c.status === "done" ? "Done" : "Failed") + '</span></div>';
                 });
             }
+            h += '</div>';
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
         }
         function renderClaimsSection() {
             var claims = getClaims();
-            var pending = claims.filter(function(c) { return c.status === "pending"; });
-            var recent = claims.filter(function(c) { return c.status !== "pending"; }).slice(-5).reverse();
+            var pending = getSortedPendingClaims(claims);
+            var recent = claims.filter(function(c) { return c && c.status !== "pending"; }).slice(-5).reverse();
             if (!pending.length && !recent.length) return "";
             var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 6px;font-weight:700">Claims</div>';
             if (pending.length) {
-                pending.sort(function(a, b) { return (a.seq || 0) - (b.seq || 0) || a.ts - b.ts; });
                 pending.forEach(function(c, i) {
+                    var id = claimDisplayId(c);
                     var color = c.action === "add" ? "#fa0" : "#f44";
                     var icon = c.action === "add" ? "+" : "✕";
-                    var time = new Date(c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                    h += '<div style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px">' + icon + '</span><span style="flex:1">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px">Pending · ' + time + '</span><span style="display:flex;gap:4px;margin-left:8px"><button data-claim-act="up" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 6px"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-claim-act="down" data-claim-id="' + (c.id || String(c.ts)) + '" title="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:11px;padding:2px 6px"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button data-claim-act="remove" data-claim-id="' + (c.id || String(c.ts)) + '" title="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:11px;padding:2px 6px">×</button></span></div>';
+                    var time = formatClaimDateTime(c.ts);
+                    h += '<div data-claim-row="1" data-claim-id="' + id + '" style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px;flex-shrink:0">' + icon + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px;margin-left:6px;white-space:nowrap">Pending · ' + time + '</span><span style="display:flex;gap:4px;margin-left:8px;flex-shrink:0"><button type="button" data-claim-act="up" data-claim-id="' + id + '" title="Move up" aria-label="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px' + (i === 0 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-claim-act="down" data-claim-id="' + id + '" title="Move down" aria-label="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px' + (i === pending.length - 1 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-claim-act="remove" data-claim-id="' + id + '" title="Remove claim" aria-label="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px">×</button></span></div>';
                 });
             }
             if (recent.length) {
@@ -10894,6 +11115,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function hideModals() {
             state.modalPid = null;
+            claimsEditMode = false;
             closeLeagueChat();
             document.getElementById("rosterModal").classList.remove("show");
             document.getElementById("playerSearchModal").classList.remove("show");
