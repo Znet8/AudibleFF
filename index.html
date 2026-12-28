@@ -1506,6 +1506,291 @@
             }
         }
 
+        #filterBtn {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 40px;
+            padding: 0 11px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap
+        }
+
+        #filterBtn.filterActive {
+            border-color: #00e5ff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), inset 0 0 8px rgba(0, 229, 255, 0.1);
+            color: #fff
+        }
+
+        .filterBtnCount {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            border-radius: 8px;
+            background: #00e5ff;
+            color: #0a1515;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+            box-sizing: border-box
+        }
+
+        .modalBox.filterModalBox {
+            max-width: 560px
+        }
+
+        .filterSection {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(0, 229, 255, 0.12)
+        }
+
+        .filterSection.first {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none
+        }
+
+        .filterSectionTitle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #00e5ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px
+        }
+
+        .filterSubTitle {
+            font-size: 10px;
+            font-weight: 700;
+            color: #8ab;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin: 12px 0 6px
+        }
+
+        .filterHint {
+            font-size: 10px;
+            font-weight: 400;
+            color: #788;
+            text-transform: none;
+            letter-spacing: 0
+        }
+
+        .filterSliderBlock {
+            margin: 8px 0 10px
+        }
+
+        .filterSliderHead {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: #bbb;
+            margin-bottom: 2px
+        }
+
+        .filterVal {
+            color: #00e5ff;
+            font-weight: 700;
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .modalBox label.fCheck {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 7px 0;
+            font-size: 12px;
+            color: #bbb;
+            cursor: pointer;
+            line-height: 1.3
+        }
+
+        .modalBox label.fCheck input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            padding: 0;
+            flex: 0 0 auto;
+            accent-color: #00e5ff;
+            cursor: pointer
+        }
+
+        .modalBox label.fCheck input[type="checkbox"]:disabled {
+            opacity: 0.6;
+            cursor: default
+        }
+
+        .modalBox input.filterRange {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 18px;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            accent-color: #00e5ff;
+            cursor: pointer
+        }
+
+        .modalBox input.filterRange::-webkit-slider-runnable-track {
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(0, 229, 255, 0.25)
+        }
+
+        .modalBox input.filterRange::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #00e5ff;
+            border: 2px solid #0a1a1a;
+            box-shadow: 0 0 6px rgba(0, 229, 255, 0.55)
+        }
+
+        .modalBox input.filterRange::-moz-range-track {
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(0, 229, 255, 0.25)
+        }
+
+        .modalBox input.filterRange::-moz-range-thumb {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #00e5ff;
+            border: 2px solid #0a1a1a;
+            box-shadow: 0 0 6px rgba(0, 229, 255, 0.55)
+        }
+
+        .filterSeg {
+            display: flex;
+            gap: 4px;
+            margin-top: 5px
+        }
+
+        .filterSeg button {
+            flex: 1;
+            background: #0a1a1a;
+            border: 1px solid #334;
+            border-radius: 5px;
+            color: #99a;
+            padding: 6px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .filterSeg button.active {
+            background: rgba(0, 229, 255, 0.14);
+            border-color: rgba(0, 229, 255, 0.55);
+            color: #00e5ff
+        }
+
+        .fTeamGrid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            max-height: 148px;
+            overflow-y: auto;
+            padding: 2px 0 4px;
+            -webkit-overflow-scrolling: touch
+        }
+
+        .fTeamChip {
+            background: #0a1a1a;
+            border: 1px solid #334;
+            border-radius: 4px;
+            color: #99a;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            line-height: 1.2
+        }
+
+        .fTeamChip.active {
+            background: rgba(0, 229, 255, 0.14);
+            border-color: rgba(0, 229, 255, 0.55);
+            color: #00e5ff
+        }
+
+        .fColGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 10px
+        }
+
+        .fMiniBtn {
+            background: rgba(0, 229, 255, 0.08);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 4px;
+            color: #00e5ff;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            cursor: pointer;
+            text-transform: none;
+            letter-spacing: 0
+        }
+
+        .adjProj sup {
+            color: #fc3;
+            font-size: 9px;
+            font-weight: 700;
+            margin-left: 1px
+        }
+
+        .filterFooter {
+            position: sticky;
+            bottom: -20px;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 18px -20px -20px;
+            padding: 10px 20px 12px;
+            background: #1a2a2a;
+            border-top: 1px solid rgba(0, 229, 255, 0.15)
+        }
+
+        .filterResetBtn {
+            background: rgba(255, 68, 68, 0.08);
+            border-color: rgba(255, 68, 68, 0.4);
+            color: #f88
+        }
+
+        @media(max-width:768px) {
+            #filterBtn {
+                height: 36px;
+                padding: 0 8px;
+                font-size: 11px;
+                gap: 3px
+            }
+
+            .fColGrid {
+                grid-template-columns: 1fr
+            }
+        }
+
         #topBar {
             position: fixed;
             top: 0;
@@ -1882,6 +2167,7 @@
         <button id="playerSearchBtn" class="btn" type="button" onclick="openPlayerSearch()" aria-label="Search players" title="Search players"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
         <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
         <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
+        <button id="filterBtn" class="btn" type="button" onclick="openFilterPanel()" aria-label="Filter players" title="Filter and adjust players"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg><span>Filter</span><span id="filterBtnCount" class="filterBtnCount" style="display:none"></span></button>
     </div>
     <div class="tabs" id="tabs"></div>
     <div class="tableWrap" id="tableWrap">
@@ -1969,6 +2255,9 @@
     </div>
     <div class="modal" id="playerModal">
         <div class="modalBox" id="playerModalContent"></div>
+    </div>
+    <div class="modal" id="filterModal">
+        <div class="modalBox filterModalBox" id="filterModalBox"></div>
     </div>
     <script>
         var POSITIONS = ["All", "QB", "RB", "WR", "TE", "D/ST", "K"];
@@ -2211,6 +2500,117 @@
             WR: 30,
             TE: 32
         };
+        var FILTER_STORAGE_KEY = "ffPlayerFilters";
+        var FILTER_AGE_MIN = 18;
+        var FILTER_AGE_MAX = 45;
+        var FILTER_GAMES_MAX = 18;
+        var FILTER_POS_ADJ_KEYS = ["QB", "RB", "WR", "TE", "D/ST", "K"];
+        var FILTER_CAT_ADJ_DEFS = [
+            { key: "passYd", label: "Pass Yards" },
+            { key: "passTd", label: "Pass TD" },
+            { key: "rushYd", label: "Rush Yards" },
+            { key: "rushTd", label: "Rush TD" },
+            { key: "rec", label: "Receptions" },
+            { key: "recYd", label: "Rec Yards" },
+            { key: "recTd", label: "Rec TD" }
+        ];
+        var FILTER_COLUMN_DEFS = [
+            { key: "name", label: "Player (Age)", locked: true },
+            { key: "pos", label: "Pos" },
+            { key: "team", label: "Team" },
+            { key: "proj", label: "WKP (Weekly Proj)" },
+            { key: "last", label: "Pts (This Week)" },
+            { key: "trend", label: "Trend" },
+            { key: "olPass", label: "POL (Pass Block)" },
+            { key: "olRun", label: "ROL (Run Block)" },
+            { key: "avg", label: "Avg (Pts/Week)" },
+            { key: "total", label: "Total (Season Pts)" },
+            { key: "vs", label: "vs % (Actual vs Proj)" },
+            { key: "prev", label: "Prev Avg" },
+            { key: "sproj", label: "SPRJ (Season Proj)" },
+            { key: "prevVs", label: "Prev vs %" },
+            { key: "prevProj", label: "Prev Proj" },
+            { key: "inj", label: "INJ (Injury Risk)" },
+            { key: "adp", label: "ADP" },
+            { key: "val", label: "VAL" },
+            { key: "eff", label: "EFF" },
+            { key: "fpo", label: "FPOE" },
+            { key: "tdr", label: "TD%" },
+            { key: "pick", label: "$/Pick (Dynasty)" },
+            { key: "sell", label: "Sell?" }
+        ];
+
+        function defaultPlayerFilters() {
+            var posAdj = {};
+            FILTER_POS_ADJ_KEYS.forEach(function(k) { posAdj[k] = 0; });
+            var catAdj = {};
+            FILTER_CAT_ADJ_DEFS.forEach(function(c) { catAdj[c.key] = 0; });
+            return {
+                startersOnly: false,
+                gamesMin: 0,
+                oneTimers: "include",
+                teams: [],
+                ageMin: FILTER_AGE_MIN,
+                ageMax: FILTER_AGE_MAX,
+                hiddenCols: [],
+                posAdj: posAdj,
+                catAdj: catAdj
+            };
+        }
+
+        function loadPlayerFilters() {
+            var f = defaultPlayerFilters();
+            try {
+                var raw = JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "null");
+                if (!raw || typeof raw !== "object") return f;
+                if (typeof raw.startersOnly === "boolean") f.startersOnly = raw.startersOnly;
+                if (raw.gamesMin !== undefined && raw.gamesMin !== null && !isNaN(Number(raw.gamesMin))) {
+                    f.gamesMin = Math.max(0, Math.min(FILTER_GAMES_MAX, Math.round(Number(raw.gamesMin))));
+                }
+                if (raw.oneTimers === "include" || raw.oneTimers === "exclude" || raw.oneTimers === "only") f.oneTimers = raw.oneTimers;
+                if (Array.isArray(raw.teams)) {
+                    f.teams = raw.teams.filter(function(t, i, a) {
+                        return typeof t === "string" && t && a.indexOf(t) === i;
+                    });
+                }
+                if (raw.ageMin !== undefined && raw.ageMin !== null && !isNaN(Number(raw.ageMin))) {
+                    f.ageMin = Math.max(FILTER_AGE_MIN, Math.min(FILTER_AGE_MAX, Math.round(Number(raw.ageMin))));
+                }
+                if (raw.ageMax !== undefined && raw.ageMax !== null && !isNaN(Number(raw.ageMax))) {
+                    f.ageMax = Math.max(FILTER_AGE_MIN, Math.min(FILTER_AGE_MAX, Math.round(Number(raw.ageMax))));
+                }
+                if (f.ageMin > f.ageMax) {
+                    var tmp = f.ageMin;
+                    f.ageMin = f.ageMax;
+                    f.ageMax = tmp;
+                }
+                if (Array.isArray(raw.hiddenCols)) {
+                    f.hiddenCols = raw.hiddenCols.filter(function(k, i, a) {
+                        return typeof k === "string" && k !== "name" && a.indexOf(k) === i;
+                    });
+                }
+                if (raw.posAdj && typeof raw.posAdj === "object") {
+                    FILTER_POS_ADJ_KEYS.forEach(function(k) {
+                        var v = Number(raw.posAdj[k]);
+                        if (isFinite(v)) f.posAdj[k] = Math.max(-50, Math.min(50, Math.round(v)));
+                    });
+                }
+                if (raw.catAdj && typeof raw.catAdj === "object") {
+                    FILTER_CAT_ADJ_DEFS.forEach(function(c) {
+                        var v = Number(raw.catAdj[c.key]);
+                        if (isFinite(v)) f.catAdj[c.key] = Math.max(-50, Math.min(50, Math.round(v)));
+                    });
+                }
+            } catch (e) {}
+            return f;
+        }
+
+        function savePlayerFilters() {
+            try {
+                localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(state.playerFilters));
+            } catch (e) {}
+        }
+
         var state = {
             tab: "All",
             players: {},
@@ -2274,6 +2674,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             rookieFlag: localStorage.getItem("ffRookieFlag") === "1",
             multiTrend: localStorage.getItem("ffMultiTrend") === "1",
             sellSignal: localStorage.getItem("ffSellSignal") === "1",
+            playerFilters: loadPlayerFilters(),
             draftYear: parseInt(localStorage.getItem("ffDraftYear") || String(getSeason())),
             leagueSize: parseInt(localStorage.getItem("ffLeagueSize") || "12"),
             playerData: JSON.parse(localStorage.getItem("ffPlayerData") || "{}"),
@@ -3284,6 +3685,415 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return scorePlayer(s);
         }
 
+        function normalizeFilterPos(pos) {
+            pos = String(pos || "").toUpperCase();
+            if (pos === "DEF" || pos === "DST" || pos === "D/ST") return "D/ST";
+            if (pos === "PK") return "K";
+            return pos;
+        }
+
+        function getPlayerFilterPos(p) {
+            var fp = p.fp || [];
+            return normalizeFilterPos(fp.length ? fp[0] : p.pos);
+        }
+
+        function isHiddenPlayerCol(key) {
+            var f = state.playerFilters;
+            return !!(f && f.hiddenCols && f.hiddenCols.indexOf(key) >= 0);
+        }
+
+        function getAdjustedProj(pid, pos, baseOverride) {
+            var s = state.projections[pid];
+            if (!s) return 0;
+            var f = state.playerFilters;
+            var base = baseOverride !== undefined ? baseOverride : scorePlayer(s);
+            var posKey = normalizeFilterPos(pos);
+            var pctPos = (f && f.posAdj && f.posAdj[posKey]) ? Number(f.posAdj[posKey]) : 0;
+            var cats = f && f.catAdj ? f.catAdj : null;
+            var anyCat = false;
+            if (cats && posKey !== "D/ST" && posKey !== "K") {
+                anyCat = FILTER_CAT_ADJ_DEFS.some(function(c) { return !!Number(cats[c.key]); });
+            }
+            if (!pctPos && !anyCat) return base;
+            var sc = state.score;
+            var adj = base;
+            if (anyCat) {
+                var parts = {
+                    passYd: (s.pass_yd || 0) * (sc.passYd / 100),
+                    passTd: (s.pass_td || 0) * sc.passTd,
+                    rushYd: (s.rush_yd || 0) * (sc.rushYd / 100),
+                    rushTd: (s.rush_td || 0) * sc.rushTd,
+                    rec: (s.rec || 0) * state.ppr,
+                    recYd: (s.rec_yd || 0) * (sc.recvYd / 100),
+                    recTd: (s.rec_td || 0) * sc.recvTd
+                };
+                FILTER_CAT_ADJ_DEFS.forEach(function(def) {
+                    var pct = Number(cats[def.key]) || 0;
+                    if (pct) adj += (parts[def.key] || 0) * (pct / 100);
+                });
+            }
+            if (pctPos) adj = adj * (1 + pctPos / 100);
+            if (sc.maxPtsPerWeek > 0 && adj > sc.maxPtsPerWeek) adj = sc.maxPtsPerWeek;
+            if (adj < 0) adj = 0;
+            return adj;
+        }
+
+        function isFilterStarter(pid, p) {
+            var pl = state.players[pid];
+            if (!pl) return false;
+            var posKey = getPlayerFilterPos(p);
+            if (posKey === "D/ST") return true;
+            var dco = pl.depth_chart_order;
+            if (dco !== undefined && dco !== null && dco !== "") {
+                var n = Number(dco);
+                if (isFinite(n)) return n === 1;
+            }
+            // No depth-chart data available: fall back to league/own starting lineups,
+            // otherwise keep the player so incomplete depth charts do not hide everyone.
+            var name = p.first + " " + p.last;
+            var starterKeys = ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k"];
+            var rs = state.rosterSlots || {};
+            for (var k = 0; k < starterKeys.length; k++) {
+                var own = rs[starterKeys[k]];
+                if (own && own.indexOf(name) >= 0) return true;
+            }
+            var weekKey = String(getViewWeek());
+            var lu = state.leagueLineups && state.leagueLineups[weekKey];
+            if (lu) {
+                var teams = Object.keys(lu);
+                for (var ti = 0; ti < teams.length; ti++) {
+                    var entry = lu[teams[ti]];
+                    var slots = entry && entry.slots ? entry.slots : entry;
+                    if (!slots) continue;
+                    for (var si = 0; si < starterKeys.length; si++) {
+                        var arr = slots[starterKeys[si]];
+                        if (arr && arr.indexOf(name) >= 0) return true;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function passesPlayerFilters(pid, p) {
+            var f = state.playerFilters;
+            if (!f) return true;
+            if (f.startersOnly && !isFilterStarter(pid, p)) return false;
+            var ss = state.seasonStats[pid];
+            var games = ss && ss.weeks ? ss.weeks : 0;
+            if (f.gamesMin > 0 && games < f.gamesMin) return false;
+            if (f.oneTimers === "exclude" && games === 1) return false;
+            if (f.oneTimers === "only" && games !== 1) return false;
+            if (f.teams && f.teams.length && f.teams.indexOf(p.team) < 0) return false;
+            if (f.ageMin > FILTER_AGE_MIN || f.ageMax < FILTER_AGE_MAX) {
+                var age = getPlayerAge(pid);
+                if (!age || age < f.ageMin || age > f.ageMax) return false;
+            }
+            return true;
+        }
+
+        function countActivePlayerFilters() {
+            var f = state.playerFilters;
+            if (!f) return 0;
+            var n = 0;
+            if (f.startersOnly) n++;
+            if (f.gamesMin > 0) n++;
+            if (f.oneTimers !== "include") n++;
+            if (f.teams && f.teams.length) n++;
+            if (f.ageMin > FILTER_AGE_MIN || f.ageMax < FILTER_AGE_MAX) n++;
+            if (f.hiddenCols && f.hiddenCols.length) n++;
+            if (f.posAdj) FILTER_POS_ADJ_KEYS.forEach(function(k) { if (Number(f.posAdj[k])) n++; });
+            if (f.catAdj) FILTER_CAT_ADJ_DEFS.forEach(function(c) { if (Number(f.catAdj[c.key])) n++; });
+            return n;
+        }
+
+        function updateFilterButton() {
+            var btn = document.getElementById("filterBtn");
+            if (!btn) return;
+            var n = countActivePlayerFilters();
+            btn.classList.toggle("filterActive", n > 0);
+            var cnt = document.getElementById("filterBtnCount");
+            if (cnt) {
+                cnt.textContent = n > 0 ? String(n) : "";
+                cnt.style.display = n > 0 ? "inline-flex" : "none";
+            }
+        }
+
+        var filterRenderTimer = null;
+
+        function scheduleFilterRender() {
+            if (filterRenderTimer) clearTimeout(filterRenderTimer);
+            filterRenderTimer = setTimeout(function() {
+                filterRenderTimer = null;
+                renderTableIfActive();
+            }, 50);
+        }
+
+        function persistPlayerFilterChange() {
+            savePlayerFilters();
+            updateFilterButton();
+            scheduleFilterRender();
+        }
+
+        function formatAdjValue(v) {
+            return (v > 0 ? "+" : "") + v + "%";
+        }
+
+        function setFilterCheckbox(key, checked) {
+            if (key === "startersOnly") state.playerFilters.startersOnly = !!checked;
+            persistPlayerFilterChange();
+        }
+
+        function setFilterGamesMin(val) {
+            var v = parseInt(val, 10);
+            if (!isFinite(v)) v = 0;
+            v = Math.max(0, Math.min(FILTER_GAMES_MAX, v));
+            state.playerFilters.gamesMin = v;
+            var el = document.getElementById("filterGamesMinVal");
+            if (el) el.textContent = v > 0 ? v + "+" : "Any";
+            persistPlayerFilterChange();
+        }
+
+        function setFilterOneTimers(mode) {
+            if (mode !== "include" && mode !== "exclude" && mode !== "only") return;
+            state.playerFilters.oneTimers = mode;
+            document.querySelectorAll(".filterSeg button[data-onetimer]").forEach(function(btn) {
+                btn.classList.toggle("active", btn.getAttribute("data-onetimer") === mode);
+            });
+            persistPlayerFilterChange();
+        }
+
+        function updateFilterAgeUI() {
+            var f = state.playerFilters;
+            var minEl = document.getElementById("filterAgeMin");
+            var maxEl = document.getElementById("filterAgeMax");
+            if (minEl) minEl.value = String(f.ageMin);
+            if (maxEl) maxEl.value = String(f.ageMax);
+            var minVal = document.getElementById("filterAgeMinVal");
+            var maxVal = document.getElementById("filterAgeMaxVal");
+            if (minVal) minVal.textContent = f.ageMin <= FILTER_AGE_MIN ? "Any" : String(f.ageMin);
+            if (maxVal) maxVal.textContent = f.ageMax >= FILTER_AGE_MAX ? "Any" : String(f.ageMax);
+        }
+
+        function setFilterAge(bound, val) {
+            var f = state.playerFilters;
+            var v = parseInt(val, 10);
+            if (!isFinite(v)) return;
+            if (bound === "min") {
+                f.ageMin = Math.max(FILTER_AGE_MIN, Math.min(FILTER_AGE_MAX, v));
+                if (f.ageMin > f.ageMax) f.ageMax = f.ageMin;
+            } else {
+                f.ageMax = Math.max(FILTER_AGE_MIN, Math.min(FILTER_AGE_MAX, v));
+                if (f.ageMax < f.ageMin) f.ageMin = f.ageMax;
+            }
+            updateFilterAgeUI();
+            persistPlayerFilterChange();
+        }
+
+        function getFilterTeamsList() {
+            var teams = {};
+            Object.keys(state.players || {}).forEach(function(pid) {
+                var pl = state.players[pid];
+                if (pl && pl.team) teams[pl.team] = true;
+            });
+            var f = state.playerFilters;
+            if (f && f.teams) f.teams.forEach(function(t) { teams[t] = true; });
+            return Object.keys(teams).sort();
+        }
+
+        function updateFilterTeamUI() {
+            var f = state.playerFilters;
+            var all = !f.teams || !f.teams.length;
+            document.querySelectorAll("#filterTeamGrid .fTeamChip").forEach(function(btn) {
+                var t = btn.getAttribute("data-team");
+                btn.classList.toggle("active", t === "__all__" ? all : (f.teams || []).indexOf(t) >= 0);
+            });
+            var lab = document.getElementById("filterTeamsVal");
+            if (lab) lab.textContent = all ? "All teams" : f.teams.length + " selected";
+        }
+
+        function toggleFilterTeam(team) {
+            var f = state.playerFilters;
+            if (team === "__all__") {
+                f.teams = [];
+            } else {
+                var arr = f.teams ? f.teams.slice() : [];
+                var idx = arr.indexOf(team);
+                if (idx >= 0) arr.splice(idx, 1);
+                else arr.push(team);
+                f.teams = arr;
+            }
+            updateFilterTeamUI();
+            persistPlayerFilterChange();
+        }
+
+        function getFilterColumnLabel(def) {
+            if (def.key === "trend") return state.multiTrend ? "Trend (3-Yr)" : "Trend";
+            if (state.prevSeason) {
+                if (def.key === "prev") return state.prevSeason + " Avg";
+                if (def.key === "prevVs") return state.prevSeason + " vs %";
+                if (def.key === "prevProj") return state.prevSeason + " Proj";
+            }
+            return def.label;
+        }
+
+        function toggleFilterColumn(key, checked) {
+            if (key === "name") return;
+            var f = state.playerFilters;
+            var arr = f.hiddenCols ? f.hiddenCols.slice() : [];
+            var idx = arr.indexOf(key);
+            if (checked) {
+                if (idx >= 0) arr.splice(idx, 1);
+            } else {
+                if (idx < 0) arr.push(key);
+                if (state.sortCol === key) {
+                    state.sortCol = "name";
+                    state.sortDir = 1;
+                }
+            }
+            f.hiddenCols = arr;
+            persistPlayerFilterChange();
+        }
+
+        function rerenderFilterPanelIfOpen() {
+            var m = document.getElementById("filterModal");
+            if (m && m.classList.contains("show")) {
+                var box = document.getElementById("filterModalBox");
+                var st = box ? box.scrollTop : 0;
+                renderFilterPanel();
+                if (box) box.scrollTop = st;
+            }
+        }
+
+        function showAllFilterColumns() {
+            state.playerFilters.hiddenCols = [];
+            savePlayerFilters();
+            rerenderFilterPanelIfOpen();
+            updateFilterButton();
+            scheduleFilterRender();
+        }
+
+        function setPosAdj(key, val) {
+            var v = parseInt(val, 10);
+            if (!isFinite(v)) v = 0;
+            v = Math.max(-50, Math.min(50, v));
+            if (!state.playerFilters.posAdj) state.playerFilters.posAdj = {};
+            state.playerFilters.posAdj[key] = v;
+            var el = document.querySelector('[data-pos-adj-val="' + key + '"]');
+            if (el) el.textContent = formatAdjValue(v);
+            persistPlayerFilterChange();
+        }
+
+        function setCatAdj(key, val) {
+            var v = parseInt(val, 10);
+            if (!isFinite(v)) v = 0;
+            v = Math.max(-50, Math.min(50, v));
+            if (!state.playerFilters.catAdj) state.playerFilters.catAdj = {};
+            state.playerFilters.catAdj[key] = v;
+            var el = document.querySelector('[data-cat-adj-val="' + key + '"]');
+            if (el) el.textContent = formatAdjValue(v);
+            persistPlayerFilterChange();
+        }
+
+        function resetFilterAdjustments() {
+            var f = state.playerFilters;
+            FILTER_POS_ADJ_KEYS.forEach(function(k) { f.posAdj[k] = 0; });
+            FILTER_CAT_ADJ_DEFS.forEach(function(c) { f.catAdj[c.key] = 0; });
+            savePlayerFilters();
+            rerenderFilterPanelIfOpen();
+            updateFilterButton();
+            scheduleFilterRender();
+        }
+
+        function resetPlayerFilters() {
+            state.playerFilters = defaultPlayerFilters();
+            savePlayerFilters();
+            rerenderFilterPanelIfOpen();
+            updateFilterButton();
+            scheduleFilterRender();
+        }
+
+        function renderFilterPanel() {
+            var box = document.getElementById("filterModalBox");
+            if (!box) return;
+            var f = state.playerFilters;
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg> Filter &amp; Adjustments</h2>';
+            h += '<div style="font-size:11px;color:#888;line-height:1.4">Filter players, customize table columns, and run what-if projection adjustments.</div>';
+
+            h += '<div class="filterSection first">';
+            h += '<div class="filterSectionTitle"><span>Filters</span></div>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
+
+            h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Games min <span class="filterHint">games with stats</span></span><span class="filterVal" id="filterGamesMinVal">' + (f.gamesMin > 0 ? f.gamesMin + "+" : "Any") + '</span></div>';
+            h += '<input type="range" class="filterRange" id="filterGamesMin" min="0" max="' + FILTER_GAMES_MAX + '" step="1" value="' + f.gamesMin + '" oninput="setFilterGamesMin(this.value)"></div>';
+
+            h += '<div class="filterSliderBlock" style="margin-bottom:8px"><div class="filterSliderHead"><span>One-timers <span class="filterHint">exactly 1 game played</span></span></div><div class="filterSeg">';
+            [["include", "Include"], ["exclude", "Exclude"], ["only", "Only"]].forEach(function(opt) {
+                h += '<button type="button" class="' + (f.oneTimers === opt[0] ? "active" : "") + '" data-onetimer="' + opt[0] + '" onclick="setFilterOneTimers(\'' + opt[0] + '\')">' + opt[1] + '</button>';
+            });
+            h += '</div></div>';
+
+            h += '<div class="filterSubTitle">Age Range</div>';
+            h += '<div class="filterSliderBlock" style="margin:4px 0 8px"><div class="filterSliderHead"><span>Min age</span><span class="filterVal" id="filterAgeMinVal">' + (f.ageMin <= FILTER_AGE_MIN ? "Any" : f.ageMin) + '</span></div>';
+            h += '<input type="range" class="filterRange" id="filterAgeMin" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMin + '" oninput="setFilterAge(\'min\',this.value)"></div>';
+            h += '<div class="filterSliderBlock" style="margin:4px 0 8px"><div class="filterSliderHead"><span>Max age</span><span class="filterVal" id="filterAgeMaxVal">' + (f.ageMax >= FILTER_AGE_MAX ? "Any" : f.ageMax) + '</span></div>';
+            h += '<input type="range" class="filterRange" id="filterAgeMax" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMax + '" oninput="setFilterAge(\'max\',this.value)"></div>';
+
+            var teams = getFilterTeamsList();
+            h += '<div class="filterSubTitle" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Teams</span><span class="filterVal" id="filterTeamsVal">' + (!f.teams.length ? "All teams" : f.teams.length + " selected") + '</span></div>';
+            h += '<div class="fTeamGrid" id="filterTeamGrid">';
+            h += '<button type="button" class="fTeamChip' + (!f.teams.length ? " active" : "") + '" data-team="__all__" onclick="toggleFilterTeam(\'__all__\')">All</button>';
+            teams.forEach(function(t) {
+                h += '<button type="button" class="fTeamChip' + (f.teams.indexOf(t) >= 0 ? " active" : "") + '" data-team="' + t + '" onclick="toggleFilterTeam(\'' + t + '\')">' + t + '</button>';
+            });
+            h += '</div>';
+            if (!teams.length) h += '<div class="filterHint">Team list appears once player data loads.</div>';
+            h += '</div>';
+
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Display Options</span></div>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterSetRookieFlag" ' + (state.rookieFlag ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterSetMultiTrend" ' + (state.multiTrend ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> Multi-Season Trend (3-yr)</label>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterSetSellSignal" ' + (state.sellSignal ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'sellSignal\',this.checked)"> Sell Signal</label>';
+            h += '</div>';
+
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Table Columns</span><button type="button" class="fMiniBtn" onclick="showAllFilterColumns()">Show All</button></div>';
+            h += '<div class="fColGrid">';
+            FILTER_COLUMN_DEFS.forEach(function(def) {
+                var checked = !isHiddenPlayerCol(def.key);
+                h += '<label class="fCheck"' + (def.locked ? ' style="opacity:0.65"' : '') + '><input type="checkbox" data-filter-col="' + def.key + '" ' + (checked ? 'checked ' : '') + (def.locked ? 'disabled ' : '') + 'onchange="toggleFilterColumn(\'' + def.key + '\',this.checked)"> ' + getFilterColumnLabel(def) + '</label>';
+            });
+            h += '</div></div>';
+
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Fantasy Adjustments</span><button type="button" class="fMiniBtn" onclick="resetFilterAdjustments()">Reset Adjustments</button></div>';
+            h += '<div class="filterHint" style="margin-bottom:6px;line-height:1.4">What-if only: adjusts projected WKP values and sorting on this device. League scoring is unchanged.</div>';
+            h += '<div class="filterSubTitle">Position Value</div>';
+            FILTER_POS_ADJ_KEYS.forEach(function(k) {
+                var v = f.posAdj[k] || 0;
+                h += '<div class="filterSliderBlock" style="margin:5px 0 7px"><div class="filterSliderHead"><span>' + k + '</span><span class="filterVal" data-pos-adj-val="' + k + '">' + formatAdjValue(v) + '</span></div>';
+                h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setPosAdj(\'' + k + '\',this.value)"></div>';
+            });
+            h += '<div class="filterSubTitle">Scoring Categories</div>';
+            FILTER_CAT_ADJ_DEFS.forEach(function(c) {
+                var v = f.catAdj[c.key] || 0;
+                h += '<div class="filterSliderBlock" style="margin:5px 0 7px"><div class="filterSliderHead"><span>' + c.label + '</span><span class="filterVal" data-cat-adj-val="' + c.key + '">' + formatAdjValue(v) + '</span></div>';
+                h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setCatAdj(\'' + c.key + '\',this.value)"></div>';
+            });
+            h += '</div>';
+
+            h += '<div class="filterFooter"><button type="button" class="btn filterResetBtn" onclick="resetPlayerFilters()">Reset Filters</button><button type="button" class="btn" onclick="hideModals()">Done</button></div>';
+            box.innerHTML = h;
+        }
+
+        function openFilterPanel() {
+            renderFilterPanel();
+            var m = document.getElementById("filterModal");
+            if (m) {
+                m.classList.add("show");
+                var box = document.getElementById("filterModalBox");
+                if (box) box.scrollTop = 0;
+            }
+        }
+
         function windLabel(wd, wdDir, abbr) {
             if (wd < 5) return "";
             var axis = FIELD_AXIS[abbr];
@@ -3843,7 +4653,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (col === "pos") return p.fp ? p.fp[0] || "" : p.pos;
             if (col === "team") return p.team;
             if (col === "proj") {
-                return getProjPts(state.projections[p.pid]);
+                return getAdjustedProj(p.pid, getPlayerFilterPos(p));
             }   
             if (col === "sproj") {
                 var sp = state.seasonProjections[p.pid];
@@ -3867,7 +4677,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var opp = getOpponent(p.team);
                 var fp = p.fp || [];
                 var pos = fp.length ? fp[0] : p.pos;
-                var proj = getProjPts(state.projections[p.pid]);
+                var proj = getAdjustedProj(p.pid, pos);
                 if (pos === "DEF" || pos === "D/ST") {
                     var boost = weatherBoostPct(wdata.sc, p.team);
                     return proj * (1 + boost);
@@ -4480,8 +5290,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var wkProj = getProjPts(state.projections[p.pid]);
                     if (wkProj < 2) return false;
                 }
+                if (!passesPlayerFilters(p.pid, p)) return false;
                 return true;
             });
+            if (state.sortCol !== "name" && isHiddenPlayerCol(state.sortCol)) {
+                state.sortCol = "name";
+                state.sortDir = 1;
+            }
             filtered.sort(function(a, b) {
                 var va = getSortVal(a, state.sortCol);
                 var vb = getSortVal(b, state.sortCol);
@@ -4579,11 +5394,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 key: "sell",
                 label: "Sell?"
             });
+            var vis = {};
+            cols = cols.filter(function(c) {
+                if (c.key !== "name" && isHiddenPlayerCol(c.key)) return false;
+                vis[c.key] = true;
+                return true;
+            });
+            var stickyMap = { name: " sticky1" };
+            var stickyNum = 1;
+            if (vis.pos) {
+                stickyNum++;
+                stickyMap.pos = " sticky" + stickyNum;
+            }
+            if (vis.team) {
+                stickyNum++;
+                stickyMap.team = " sticky" + stickyNum;
+            }
             var h = '<table><tr><th class="sticky0" style="width:30px;text-align:center">#</th><th style="width:28px"></th>';
-            cols.forEach(function(c, i) {
+            cols.forEach(function(c) {
                 var arrow = "";
                 if (state.sortCol === c.key) arrow = '<span class="arrow">' + (state.sortDir === -1 ? "▼" : "▲") + '</span>';
-                var sticky = i === 0 ? ' sticky1' : i === 1 ? ' sticky2' : i === 2 ? ' sticky3' : '';
+                var sticky = stickyMap[c.key] || '';
                 var wxClass = "";
                 var trendClass = c.key === 'trend' ? ' trendCol' : '';
                 var olClass = (c.key === 'olPass' || c.key === 'olRun') ? ' olCol' : '';
@@ -4599,7 +5430,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             filtered.forEach(function(p, idx) {
                 var name = p.first + " " + p.last;
                 var isMine = state.roster.indexOf(name) >= 0;
-                var proj = getProjPts(state.projections[p.pid]);
+                var fp = p.fp || [];
+                var pos = fp.length ? fp[0] : p.pos;
+                var baseProj = getProjPts(state.projections[p.pid]);
+                var proj = getAdjustedProj(p.pid, pos, baseProj);
                 var sp = state.seasonProjections[p.pid];
                 var seasonProj = sp ? sp.total : 0;
                 var ss = state.seasonStats[p.pid];
@@ -4611,8 +5445,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var wxPct = 0;
                 var wdata = state.weatherData[p.team];
                 var opp = getOpponent(p.team);
-                var fp = p.fp || [];
-                var pos = fp.length ? fp[0] : p.pos;
                 if (wdata && wdata.sc > 0) {
                     if (pos === "DEF" || pos === "D/ST") {
                         wxPct = weatherBoostPct(wdata.sc, p.team);
@@ -4720,21 +5552,25 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var addBtnStyle = isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : hasGame ? 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer' : 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer';
                 var addBtnAction = isOnRoster ? '' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"';
                 h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button style="width:22px;height:22px;border-radius:50%;font-size:16px;font-weight:700;line-height:1;padding:0;' + (isOnRoster ? 'background:transparent;border:2px solid #4f4;color:#4f4;cursor:default' : canAddImmediately(name) ? 'background:transparent;border:2px solid rgba(100,255,100,0.5);color:#4f4;cursor:pointer' : 'background:transparent;border:2px solid #fa0;color:#fa0;cursor:pointer') + '"' + (isOnRoster ? '' : !canAddImmediately(name) ? ' onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')"' : ' onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"') + '>+</button></td>';
-                h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + shortName(name) + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
-                h += '<td class="pPos sticky2" style="color:' + posCol + '">' + posDisplay + '</td>';
-                h += '<td class="pTeam sticky3">' + p.team + '</td>';
-                var wxSub = (hasGame || proj > 0) && wxPct > 0 ? '<br><span class="wxAdj" style="font-size:11px">' + adjProj.toFixed(1) + '</span>' : '';
-                h += '<td class="proj">' + (hasGame || proj > 0 ? proj.toFixed(1) : 'BYE') + wxSub + '</td>';
+                if (vis.name) h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + shortName(name) + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
+                if (vis.pos) h += '<td class="pPos' + (stickyMap.pos || '') + '" style="color:' + posCol + '">' + posDisplay + '</td>';
+                if (vis.team) h += '<td class="pTeam' + (stickyMap.team || '') + '">' + p.team + '</td>';
+                var wxSub = (hasGame || baseProj > 0) && wxPct > 0 ? '<br><span class="wxAdj" style="font-size:11px">' + adjProj.toFixed(1) + '</span>' : '';
+                var projCell = (hasGame || baseProj > 0 || proj > 0) ? proj.toFixed(1) : 'BYE';
+                if (Math.abs(proj - baseProj) > 0.05) {
+                    projCell = '<span class="adjProj" title="Base WKP ' + baseProj.toFixed(1) + ' — filter adjustments applied">' + proj.toFixed(1) + '<sup>*</sup></span>';
+                }
+                if (vis.proj) h += '<td class="proj">' + projCell + wxSub + '</td>';
                 var lastW = state.seasonWeekly[p.pid];
-                h += '<td class="actual">' + (lastW && lastW.isCurrent ? lastW.curr.toFixed(1) : "–") + '</td>';
-                h += '<td class="' + (state.multiTrend ? 'multiTrendCol' : 'trendCol') + '">' + trendHtml + '</td>';
-                h += '<td class="olCol">' + olPassHtml + '</td>';
-                h += '<td class="olCol">' + olRunHtml + '</td>';
-                h += '<td class="actual">' + (seasonAvg ? seasonAvg.toFixed(1) : "–") + '</td>';
-                h += '<td class="actual">' + (seasonTotal ? seasonTotal.toFixed(0) : "–") + '</td>';
-                h += '<td class="vsProj">' + vsHtml + '</td>';
-                if (state.prevSeason) h += '<td class="prevSeason">' + (prevAvg ? prevAvg.toFixed(1) : "–") + '</td>';
-                h += '<td class="seasonProj">' + (seasonProj ? seasonProj.toFixed(0) : "–") + '</td>';
+                if (vis.last) h += '<td class="actual">' + (lastW && lastW.isCurrent ? lastW.curr.toFixed(1) : "–") + '</td>';
+                if (vis.trend) h += '<td class="' + (state.multiTrend ? 'multiTrendCol' : 'trendCol') + '">' + trendHtml + '</td>';
+                if (vis.olPass) h += '<td class="olCol">' + olPassHtml + '</td>';
+                if (vis.olRun) h += '<td class="olCol">' + olRunHtml + '</td>';
+                if (vis.avg) h += '<td class="actual">' + (seasonAvg ? seasonAvg.toFixed(1) : "–") + '</td>';
+                if (vis.total) h += '<td class="actual">' + (seasonTotal ? seasonTotal.toFixed(0) : "–") + '</td>';
+                if (vis.vs) h += '<td class="vsProj">' + vsHtml + '</td>';
+                if (state.prevSeason && vis.prev) h += '<td class="prevSeason">' + (prevAvg ? prevAvg.toFixed(1) : "–") + '</td>';
+                if (vis.sproj) h += '<td class="seasonProj">' + (seasonProj ? seasonProj.toFixed(0) : "–") + '</td>';
                 if (state.prevSeason) {
                     var prevProjData = state.pastSeasonProjections[state.prevSeason];
                     var prevProjVal = prevProjData ? prevProjData[p.pid] : null;
@@ -4745,8 +5581,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         else if (pvPct < 100) prevVsHtml = '<span style="color:#f44">▼ ' + pvPct + '%</span>';
                         else prevVsHtml = '<span style="color:#888">– 100%</span>';
                     }
-                    h += '<td class="prevSeason">' + prevVsHtml + '</td>';
-                    h += '<td class="prevSeason">' + (prevProjVal ? prevProjVal.total.toFixed(0) : "–") + '</td>';
+                    if (vis.prevVs) h += '<td class="prevSeason">' + prevVsHtml + '</td>';
+                    if (vis.prevProj) h += '<td class="prevSeason">' + (prevProjVal ? prevProjVal.total.toFixed(0) : "–") + '</td>';
                 }
                 var injScore = getInjuryScore(p.pid);
                 var injHtml = "–";
@@ -4754,14 +5590,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var injColor = injScore >= 4 ? "#f44" : injScore >= 2 ? "#fa0" : "#4f4";
                     injHtml = '<span style="color:' + injColor + ';font-weight:600">' + injScore + '</span>';
                 }
-                h += '<td class="injCol">' + injHtml + '</td>';
-                h += '<td class="adpCol">' + adpHtml + '</td>';
-                h += '<td class="valCol">' + valHtml + '</td>';
-                h += '<td class="effCol">' + effHtml + '</td>';
-                h += '<td class="effCol">' + fpoHtml + '</td>';
-                h += '<td class="effCol">' + tdrHtml + '</td>';
-                if (state.dynasty) h += '<td class="pickCol">' + pickHtml + '</td>';
-                if (state.sellSignal) h += '<td class="sellCol">' + sellHtml + '</td>';
+                if (vis.inj) h += '<td class="injCol">' + injHtml + '</td>';
+                if (vis.adp) h += '<td class="adpCol">' + adpHtml + '</td>';
+                if (vis.val) h += '<td class="valCol">' + valHtml + '</td>';
+                if (vis.eff) h += '<td class="effCol">' + effHtml + '</td>';
+                if (vis.fpo) h += '<td class="effCol">' + fpoHtml + '</td>';
+                if (vis.tdr) h += '<td class="effCol">' + tdrHtml + '</td>';
+                if (state.dynasty && vis.pick) h += '<td class="pickCol">' + pickHtml + '</td>';
+                if (state.sellSignal && vis.sell) h += '<td class="sellCol">' + sellHtml + '</td>';
                 h += '</tr>';
             });
             h += '</table>';
@@ -7763,15 +8599,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:16px;margin-bottom:12px">Settings</h2>';
             h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Display Options</div>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb"><input type="checkbox" id="setRookieFlag" style="width:auto" onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setMultiTrend" style="width:auto" onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> Multi-Season Trend (3-yr)</label>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setSellSignal" style="width:auto" onchange="saveDisplaySetting(\'sellSignal\',this.checked)"> Sell Signal</label>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setLegendVisible" style="width:auto" onchange="saveDisplaySetting(\'legendVisible\',this.checked)"> Show Column Legend</label>';
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
-            document.getElementById("setRookieFlag").checked = state.rookieFlag;
-            document.getElementById("setMultiTrend").checked = state.multiTrend;
-            document.getElementById("setSellSignal").checked = state.sellSignal;
             document.getElementById("setLegendVisible").checked = state.legendVisible;
         }
 
@@ -7887,14 +8717,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 defYds: scoreVal("scDefYds", DEFAULT_SCORE.defYds),
                 maxPtsPerWeek: scoreVal("scMaxPts", 0)
             };
-            state.rookieFlag = document.getElementById("setRookieFlag") ? document.getElementById("setRookieFlag").checked : state.rookieFlag;
             state.dynasty = document.getElementById("dynastyMode").checked;
             state.salaryEnabled = document.getElementById("salaryEnabled").checked;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
             state.leagueStartYear = parseInt(document.getElementById("leagueStartYear").value) || 2024;
             state.salaryCap = parseFloat(document.getElementById("salaryCap").value) || 200;
-            state.multiTrend = document.getElementById("setMultiTrend") ? document.getElementById("setMultiTrend").checked : state.multiTrend;
-            state.sellSignal = document.getElementById("setSellSignal") ? document.getElementById("setSellSignal").checked : state.sellSignal;
             state.legendVisible = document.getElementById("setLegendVisible") ? document.getElementById("setLegendVisible").checked : state.legendVisible;
             state.draftYear = parseInt(document.getElementById("draftYear").value) || getSeason();
             state.leagueSize = parseInt(document.getElementById("leagueSize").value) || 12;
@@ -9085,6 +9912,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("accountModal").classList.remove("show");
             document.getElementById("supportModal").classList.remove("show");
             document.getElementById("adminModal").classList.remove("show");
+            var fm = document.getElementById("filterModal");
+            if (fm) fm.classList.remove("show");
         }
         document.querySelectorAll(".modal").forEach(function(m) {
             m.addEventListener("click", function(e) {
@@ -10010,6 +10839,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         buildSeasonDropdown();
         buildWeekDropdown();
         applyLegendVisibility();
+        updateFilterButton();
         ensureLeagueToken();
         loadAll();
 
