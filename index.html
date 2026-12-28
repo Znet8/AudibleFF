@@ -2731,6 +2731,7 @@
             },
             ppr: parseFloat(localStorage.getItem("ffPPR") || "1"),
             superflex: localStorage.getItem("ffFlex") || "no",
+            flexDst: localStorage.getItem("ffFlexDst") === "1",
             score: (function() {
                 var stored = null;
                 try { stored = JSON.parse(localStorage.getItem("ffScore") || "null"); } catch (e) {}
@@ -2793,6 +2794,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             playoffStyle: localStorage.getItem("ffPlayoffStyle") || "single",
             tiebreaker: localStorage.getItem("ffTiebreaker") || "head2head",
             waiverPriority: localStorage.getItem("ffWaiverPriority") || "reverse",
+            waiverClearTime: localStorage.getItem("ffWaiverClearTime") || "00:00",
             lineupDeadline: localStorage.getItem("ffLineupDeadline") || "beforeKickoff",
             maxLineupChanges: parseInt(localStorage.getItem("ffMaxLineupChanges") || "99"),
             minStarters: parseInt(localStorage.getItem("ffMinStarters") || "0"),
@@ -5841,7 +5843,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var pos = getPlayerPos(name);
             var rs = state.rosterSlots;
             var placed = false;
-            var starterKeys = ["qb", "rb", "wr", "te", "flex", "dst", "k"];
+            var starterKeys = ["qb", "rb", "wr", "te", "dst", "k", "flex"];
             if (state.superflex === "yes") starterKeys.push("flex2");
             for (var k = 0; k < starterKeys.length; k++) {
                 var key = starterKeys[k];
@@ -5872,7 +5874,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:15px;margin-bottom:4px">Roster Full – Release a Player</h2>';
             h += '<div style="color:#888;font-size:12px;margin-bottom:12px">Adding <b style="color:#00e5ff">' + newName + '</b> requires releasing one player.</div>';
-            var starterKeys = ["qb", "rb", "wr", "te", "flex", "dst", "k"];
+            var starterKeys = ["qb", "rb", "wr", "te", "dst", "k", "flex"];
             if (state.superflex === "yes") starterKeys.push("flex2");
             var newPos = getPlayerPos(newName);
             h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Starters</div>';
@@ -6732,8 +6734,87 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffClaims", JSON.stringify(claims));
         }
 
+        function parseWaiverClearTime(value) {
+            var m = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+            if (!m) return { hour: 0, minute: 0, minutes: 0, value: "00:00" };
+            var hour = Math.max(0, Math.min(23, parseInt(m[1], 10)));
+            var minute = Math.max(0, Math.min(59, parseInt(m[2], 10)));
+            return {
+                hour: hour,
+                minute: minute,
+                minutes: hour * 60 + minute,
+                value: (hour < 10 ? "0" : "") + hour + ":" + (minute < 10 ? "0" : "") + minute
+            };
+        }
+
+        function formatWaiverClearLabel(value) {
+            var t = parseWaiverClearTime(value);
+            var h = t.hour % 12;
+            if (h === 0) h = 12;
+            return h + ":" + (t.minute < 10 ? "0" : "") + t.minute + " " + (t.hour < 12 ? "AM" : "PM") + " ET";
+        }
+
+        function getETDateInfo(now) {
+            var d = now || new Date();
+            try {
+                var parts = new Intl.DateTimeFormat("en-US", {
+                    timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit",
+                    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+                }).formatToParts(d);
+                var map = {};
+                parts.forEach(function(p) { if (p && p.type !== "literal") map[p.type] = p.value; });
+                var hour = Number(map.hour);
+                if (hour === 24) hour = 0;
+                var minute = Number(map.minute);
+                if (!isFinite(hour) || !isFinite(minute)) throw new Error("bad parts");
+                var y = map.year || String(d.getFullYear());
+                var mo = map.month || String(d.getMonth() + 1);
+                var da = map.day || String(d.getDate());
+                return {
+                    weekday: map.weekday || ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()],
+                    dateKey: y + "-" + (Number(mo) < 10 ? "0" : "") + Number(mo) + "-" + (Number(da) < 10 ? "0" : "") + Number(da),
+                    hour: hour,
+                    minute: minute,
+                    minutes: hour * 60 + minute
+                };
+            } catch (e) {
+                var lh = d.getHours(), lm = d.getMinutes();
+                return {
+                    weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()],
+                    dateKey: d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(),
+                    hour: lh,
+                    minute: lm,
+                    minutes: lh * 60 + lm
+                };
+            }
+        }
+
         function isWaiverDay() {
-            return new Date().getDay() === 3;
+            var et = getETDateInfo();
+            if (et.weekday !== "Wed") return false;
+            var clear = parseWaiverClearTime(state.waiverClearTime);
+            return et.minutes >= clear.minutes;
+        }
+
+        function isWaiverLocked() {
+            var et = getETDateInfo();
+            if (et.weekday !== "Wed") return false;
+            var clear = parseWaiverClearTime(state.waiverClearTime);
+            return et.minutes < clear.minutes;
+        }
+
+        var lastWaiverAutoKey = "";
+        function maybeRefreshWaiverClear() {
+            if (document.hidden || !state.leagueCode) return;
+            var et = getETDateInfo();
+            if (et.weekday !== "Wed") return;
+            var clear = parseWaiverClearTime(state.waiverClearTime);
+            if (et.minutes < clear.minutes) return;
+            var key = et.dateKey + "|" + clear.value;
+            if (lastWaiverAutoKey === key) return;
+            if (!(state.claims || []).some(function(c) { return c.status === "pending"; })) return;
+            lastWaiverAutoKey = key;
+            reloadLeagueData();
         }
 
         function playerGameState(team) {
@@ -6754,6 +6835,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function canAddImmediately(name) {
             if (isWaiverDay()) return true;
+            if (isWaiverLocked()) return false;
             var team = getPlayerTeam(name);
             if (!team) return true;
             var gs = playerGameState(team);
@@ -6868,6 +6950,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 playoffStyle: state.playoffStyle === "points" ? "points" : "single",
                 tiebreaker: state.tiebreaker || "head2head",
                 waiverPriority: state.waiverPriority || "reverse",
+                waiverClearTime: parseWaiverClearTime(state.waiverClearTime).value,
+                flexDst: !!state.flexDst,
                 lineupDeadline: state.lineupDeadline || "beforeKickoff",
                 maxLineupChanges: state.maxLineupChanges,
                 minStarters: state.minStarters,
@@ -6913,7 +6997,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.rookieDraftYear, state.freeAgencyOpenWeek, state.freeAgencyCloseWeek, state.maxDynastyRoster,
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
                 state.lineupRB, state.lineupWR, state.lineupTE, state.lineupFlex, state.superflexCount,
-                state.lineupDst, state.lineupK, state.rosterSize, state.irSize, state.score
+                state.lineupDst, state.lineupK, state.rosterSize, state.irSize, state.score,
+                state.flexDst, state.waiverClearTime
             ]);
             function num(key, fallback) {
                 var v = Number(settings[key]);
@@ -6930,6 +7015,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.playoffStyle = settings.playoffStyle === "points" ? "points" : "single";
             if (["head2head", "totalPts", "fei"].indexOf(settings.tiebreaker) >= 0) state.tiebreaker = settings.tiebreaker;
             if (["reverse", "standings", "random"].indexOf(settings.waiverPriority) >= 0) state.waiverPriority = settings.waiverPriority;
+            if (typeof settings.waiverClearTime === "string") state.waiverClearTime = parseWaiverClearTime(settings.waiverClearTime).value;
+            if (settings.flexDst !== undefined) state.flexDst = settings.flexDst === true || settings.flexDst === "yes" || settings.flexDst === 1 || settings.flexDst === "1";
             if (settings.lineupDeadline) state.lineupDeadline = settings.lineupDeadline;
             num("maxLineupChanges", state.maxLineupChanges);
             num("minStarters", state.minStarters);
@@ -6981,6 +7068,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
             localStorage.setItem("ffTiebreaker", state.tiebreaker);
             localStorage.setItem("ffWaiverPriority", state.waiverPriority);
+            localStorage.setItem("ffWaiverClearTime", parseWaiverClearTime(state.waiverClearTime).value);
+            localStorage.setItem("ffFlexDst", state.flexDst ? "1" : "0");
             localStorage.setItem("ffLineupDeadline", state.lineupDeadline);
             localStorage.setItem("ffMaxLineupChanges", String(state.maxLineupChanges));
             localStorage.setItem("ffMinStarters", String(state.minStarters));
@@ -7018,7 +7107,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.rookieDraftYear, state.freeAgencyOpenWeek, state.freeAgencyCloseWeek, state.maxDynastyRoster,
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
                 state.lineupRB, state.lineupWR, state.lineupTE, state.lineupFlex, state.superflexCount,
-                state.lineupDst, state.lineupK, state.rosterSize, state.irSize, state.score
+                state.lineupDst, state.lineupK, state.rosterSize, state.irSize, state.score,
+                state.flexDst, state.waiverClearTime
             ]);
             return before !== after;
         }
@@ -7161,7 +7251,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 local.push({ name: name, action: action, ts: Date.now(), status: "pending" });
                 saveClaims(local);
                 hideModals();
-                alert("Queued – will process Wednesday after all games.");
+                alert("Queued – will process Wednesday at " + formatWaiverClearLabel(state.waiverClearTime) + ".");
                 return;
             }
             fetch(WORKER_URL + "league/claim", {
@@ -7182,7 +7272,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     state.claims = d.claims || [];
                     hideModals();
                     renderTableIfActive();
-                    alert("Queued – clears Wednesday in waiver order.");
+                    alert("Queued – clears Wednesday at " + formatWaiverClearLabel(state.waiverClearTime) + " in waiver order.");
                 } else {
                     alert(d.error || "Failed to queue claim.");
                 }
@@ -7274,7 +7364,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (pending.length) {
                 pending.sort(function(a, b) { return (a.seq || 0) - (b.seq || 0) || a.ts - b.ts; });
-                h += '<div style="font-size:11px;color:#fa0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Pending (processes Wednesday)</div>';
+                h += '<div style="font-size:11px;color:#fa0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Pending (processes Wednesday at ' + formatWaiverClearLabel(state.waiverClearTime) + ')</div>';
                 pending.forEach(function(c, i) {
                     var color = c.action === "add" ? "#fa0" : "#f44";
                     var icon = c.action === "add" ? "+" : "✕";
@@ -7806,14 +7896,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return total;
         }
 
-        function posMatchesSlot(pos, slot) {
+        function posMatchesSlot(pos, slot, settings) {
             pos = String(pos || "").toUpperCase();
             if (pos === "DEF" || pos === "DST") pos = "D/ST";
             if (slot === "qb") return pos === "QB";
             if (slot === "rb") return pos === "RB";
             if (slot === "wr") return pos === "WR";
             if (slot === "te") return pos === "TE";
-            if (slot === "flex") return pos === "RB" || pos === "WR" || pos === "TE";
+            if (slot === "flex") {
+                var flexDst = (settings && typeof settings === "object" && settings.flexDst !== undefined) ? !!settings.flexDst : !!state.flexDst;
+                return pos === "RB" || pos === "WR" || pos === "TE" || (flexDst && pos === "D/ST");
+            }
             if (slot === "flex2") return pos === "QB" || pos === "RB" || pos === "WR" || pos === "TE";
             if (slot === "dst") return pos === "D/ST";
             if (slot === "k") return pos === "K";
@@ -7864,7 +7957,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var bestPts = -Infinity;
                     for (var j = 0; j < pool.length; j++) {
                         if (used[pool[j].name]) continue;
-                        if (!posMatchesSlot(pool[j].pos, slot)) continue;
+                        if (!posMatchesSlot(pool[j].pos, slot, cfg)) continue;
                         if (pool[j].pts > bestPts) { bestPts = pool[j].pts; bestIdx = j; }
                     }
                     if (bestIdx >= 0) {
@@ -8882,6 +8975,22 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playoffStyle").value = state.playoffStyle === "points" ? "points" : "single";
             document.getElementById("tiebreaker").value = state.tiebreaker;
             document.getElementById("waiverPriority").value = state.waiverPriority;
+            var wct = parseWaiverClearTime(state.waiverClearTime).value;
+            var wctSel = document.getElementById("waiverClearTime");
+            if (wctSel) {
+                var hasWctOpt = false;
+                for (var wi = 0; wi < wctSel.options.length; wi++) {
+                    if (wctSel.options[wi].value === wct) { hasWctOpt = true; break; }
+                }
+                if (!hasWctOpt) {
+                    var wctOpt = document.createElement("option");
+                    wctOpt.value = wct;
+                    wctOpt.textContent = formatWaiverClearLabel(wct);
+                    wctSel.appendChild(wctOpt);
+                }
+                wctSel.value = wct;
+            }
+            document.getElementById("flexDstToggle").checked = !!state.flexDst;
             document.getElementById("lineupDeadline").value = state.lineupDeadline;
             document.getElementById("maxLineupChanges").value = state.maxLineupChanges;
             document.getElementById("minStarters").value = state.minStarters;
@@ -8944,6 +9053,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<h3 ' + sec + '>Waivers & Roster Management</h3>';
             h += '<label ' + lbl + '>Waiver Priority</label>';
             h += '<select id="waiverPriority" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Standings</option><option value="standings">Standings Order</option><option value="random">Random</option></select>';
+            h += '<label ' + lbl + '>Wednesday Waiver Clear Time (ET)</label>';
+            h += '<select id="waiverClearTime" onchange="saveSettings()" ' + inp + '>';
+            for (var wh = 0; wh < 24; wh++) {
+                var wv = (wh < 10 ? "0" : "") + wh + ":00";
+                h += '<option value="' + wv + '">' + formatWaiverClearLabel(wv) + '</option>';
+            }
+            h += '</select>';
             h += '<label ' + lbl + '>Lineup Deadline</label>';
             h += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="beforeKickoff">Before Kickoff (standard)</option><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
             h += '<label ' + lbl + '>Max Lineup Changes / Week (99 = unlimited)</label>';
@@ -9005,6 +9121,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div><label ' + lbl + '>Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()" ' + inp + '></div>';
             h += '<div><label ' + lbl + '>IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" ' + inp + '></div>';
             h += '</div>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:10px"><input type="checkbox" id="flexDstToggle" style="width:auto" onchange="saveSettings()"> Allow D/ST in Flex spots</label>';
 
 
             // Scoring
@@ -9593,6 +9710,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (state.playoffStyle === "double") state.playoffStyle = "single";
             state.tiebreaker = document.getElementById("tiebreaker").value;
             state.waiverPriority = document.getElementById("waiverPriority").value;
+            state.waiverClearTime = parseWaiverClearTime(document.getElementById("waiverClearTime") ? document.getElementById("waiverClearTime").value : state.waiverClearTime).value;
+            state.flexDst = document.getElementById("flexDstToggle") ? document.getElementById("flexDstToggle").checked : !!state.flexDst;
             state.lineupDeadline = document.getElementById("lineupDeadline").value;
             state.maxLineupChanges = intField("maxLineupChanges", 99);
             state.minStarters = intField("minStarters", 0);
@@ -9639,6 +9758,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
             localStorage.setItem("ffTiebreaker", state.tiebreaker);
             localStorage.setItem("ffWaiverPriority", state.waiverPriority);
+            localStorage.setItem("ffWaiverClearTime", parseWaiverClearTime(state.waiverClearTime).value);
+            localStorage.setItem("ffFlexDst", state.flexDst ? "1" : "0");
             localStorage.setItem("ffLineupDeadline", state.lineupDeadline);
             localStorage.setItem("ffMaxLineupChanges", String(state.maxLineupChanges));
             localStorage.setItem("ffMinStarters", String(state.minStarters));
@@ -9841,7 +9962,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (slot === "rb") return ["RB"];
             if (slot === "wr") return ["WR"];
             if (slot === "te") return ["TE"];
-            if (slot === "flex") return ["RB", "WR", "TE"];
+            if (slot === "flex") return state.flexDst ? ["RB", "WR", "TE", "D/ST", "DEF"] : ["RB", "WR", "TE"];
             if (slot === "flex2") return ["QB", "RB", "WR", "TE"];
             if (slot === "dst") return ["D/ST", "DEF"];
             if (slot === "k") return ["K"];
@@ -10268,7 +10389,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (!rs.te[i]) hasOpen = true;
                 }
             }
-            if (pos === "RB" || pos === "WR" || pos === "TE") {
+            if (getSlotPos("flex").indexOf(pos) >= 0) {
                 for (var i = 0; i < state.lineupFlex; i++) {
                     if (!rs.flex[i]) hasOpen = true;
                 }
@@ -10372,7 +10493,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var existing = el.querySelector("[data-slotsearch]");
             if (existing) existing.remove();
             var valid = getSlotPos(slot);
-            var posLabel = (slot === "flex2" ? "WILD CARD" : slot.toUpperCase()) + (slot === "flex2" ? " (QB/RB/WR/TE)" : slot === "flex" ? " (RB/WR/TE)" : "");
+            var posLabel = (slot === "flex2" ? "WILD CARD" : slot.toUpperCase()) + (slot === "flex2" ? " (QB/RB/WR/TE)" : slot === "flex" ? (state.flexDst ? " (RB/WR/TE/D/ST)" : " (RB/WR/TE)") : "");
             var h = '<div data-slotsearch="1" style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.2);border-radius:6px;padding:8px;margin:6px 0"><div style="font-size:11px;color:#00e5ff;margin-bottom:4px">Add to ' + posLabel + '</div><input id="slotSearchInput" placeholder="Search..." oninput="slotSearchResults(\'' + slot + '\',' + idx + ')" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px 8px;color:#fff;font-size:13px;box-sizing:border-box" autocomplete="off"><div id="slotSearchResults" style="max-height:120px;overflow-y:auto;margin-top:4px"></div><button class="btn" style="padding:2px 8px;font-size:10px;margin-top:4px" onclick="renderRosterList()">Cancel</button></div>';
             var tmp = document.createElement("div");
             tmp.innerHTML = h;
@@ -10476,7 +10597,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     });
                 }
             }
-            if (pos === "RB" || pos === "WR" || pos === "TE") {
+            if (getSlotPos("flex").indexOf(pos) >= 0) {
                 for (var i = 0; i < state.lineupFlex; i++) {
                     if (!rs.flex[i]) openSlots.push({
                         slot: "flex",
@@ -10851,6 +10972,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         setInterval(function() {
             if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
             refreshStandingsOnTuesday();
+            maybeRefreshWaiverClear();
         }, 15000);
         document.addEventListener("visibilitychange", function() {
             if (!document.hidden && Date.now() - lastLightRefresh >= 110000) lightRefresh();
