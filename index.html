@@ -2209,7 +2209,7 @@
             </div>
             <button class="btn authPrimary" id="authSubmitBtn" type="button" onclick="authSubmit()">Log In</button>
             <button class="btn authSwitch" id="authSwitchBtn" type="button" onclick="toggleAuthMode()">Don't have an account? Sign Up</button>
-            <button class="btn" style="width:100%;text-align:center;opacity:0.6;font-size:13px" type="button" onclick="skipWelcome()">Skip for Now</button>
+            <button class="btn" id="authSkipBtn" style="width:100%;text-align:center;opacity:0.6;font-size:13px" type="button" onclick="skipWelcome()">Skip for Now</button>
         </div>
     </div>
     <div id="chatBtn" onclick="toggleLeagueChat()" title="League Chat" role="button" aria-label="League chat">
@@ -2222,9 +2222,10 @@
         <div class="burgerSection"><div class="burgerSettings" onclick="openAccountModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg> Account</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="openSupportModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><circle cx="12" cy="17" r="1" fill="#00e5ff" stroke="none"></circle></svg> Support</div></div>
         <div class="burgerSection"><div class="burgerSettings" onclick="document.getElementById('burgerPanel').classList.remove('show');showOtherSettings()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</div></div>
+        <div class="burgerSection" id="burgerAdminSection" style="display:none"><div class="burgerSettings" onclick="openAdminModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Admin</div></div>
     </div>
     <div id="topBar">
-        <div class="brandRow"><h1 style="font-size:16px;margin:0;line-height:1">AudibleFF</h1><span class="brandTag">Adjust. Execute.</span><span id="headerTeam"></span></div>
+        <div class="brandRow"><h1 style="font-size:16px;margin:0;line-height:1" onclick="adminSecretTap()">AudibleFF</h1><span class="brandTag">Adjust. Execute.</span><span id="headerTeam"></span></div>
         <div class="brandSub">Advanced Fantasy Football</div>
         <div class="updated" id="ts"></div>
         <div class="btnRow">
@@ -2289,7 +2290,9 @@
             <h2><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg> Account</h2>
             <div class="pmRow"><span class="pmLabel">Email</span><span class="pmVal" id="acctEmail">–</span></div>
             <div class="pmRow"><span class="pmLabel">Team</span><span class="pmVal" id="acctTeam" style="color:#00e5ff">–</span></div>
+            <div id="acctStatus" style="display:none;font-size:11px;line-height:1.4;margin-top:10px;text-align:center"></div>
             <div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center" id="acctAuthBtn" onclick="burgerAuthClick()">Log In</button></div>
+            <button class="btn" id="acctDeleteBtn" style="width:100%;text-align:center;margin-top:8px;color:#ff6b6b;border-color:rgba(255,80,80,0.45);display:none" onclick="deleteMyAccount()">Delete Account</button>
         </div>
     </div>
     <div class="modal" id="supportModal">
@@ -2321,6 +2324,7 @@
                 <button class="btn" style="padding:6px 12px;font-size:12px;white-space:nowrap" onclick="adminSaveKey()">Load</button>
             </div>
             <div id="adminStatus" class="chatStatus" style="margin-top:0;margin-bottom:6px"></div>
+            <div id="adminAccounts"></div>
             <div id="adminLeagues"></div>
             <div id="adminReports"></div>
             <div id="adminBlocks"></div>
@@ -9230,8 +9234,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function createLeague() {
             var name = document.getElementById("lgName").value.trim();
-            var team = localStorage.getItem("ffTeamName") || "Commissioner";
+            var prevTeam = localStorage.getItem("ffTeamName") || "";
+            var team = prevTeam || "Commissioner";
             localStorage.setItem("ffTeamName", team);
+            if (team !== prevTeam) syncAccountTeamName(team);
             var ht = document.getElementById("headerTeam");
             if (ht) ht.textContent = team;
             if (!name) { alert("Enter a league name."); return; }
@@ -9658,7 +9664,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function saveTeamNameFromRoster() {
             var v = document.getElementById("rosterTeamName").value.trim();
             if (v) {
+                var prevTeam = localStorage.getItem("ffTeamName") || "";
                 localStorage.setItem("ffTeamName", v);
+                if (v !== prevTeam) syncAccountTeamName(v);
                 var ht = document.getElementById("headerTeam");
                 if (ht) ht.textContent = v;
                 document.getElementById("teamNameText").textContent = v;
@@ -9707,6 +9715,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var cur = localStorage.getItem("ffTeamName") || "";
             if (v === cur) { hideModals(); return; }
             localStorage.setItem("ffTeamName", v);
+            syncAccountTeamName(v);
             var ht = document.getElementById("headerTeam");
             if (ht) ht.textContent = v;
             var tt = document.getElementById("teamNameText");
@@ -10858,15 +10867,47 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         var mainScrollScrollEl = document.getElementById("mainScroll");
         if (mainScrollScrollEl) mainScrollScrollEl.addEventListener("scroll", updateScrollTopBtn, { passive: true });
 
-        function hashPw(s) {
-            var h = 0;
-            for (var i = 0; i < s.length; i++) {
-                h = ((h << 5) - h + s.charCodeAt(i)) | 0;
-            }
-            return String(h);
+        var WORKER_URL = "https://curly-mountain-ebd8.zzzff.workers.dev/";
+
+        function isLoggedIn() {
+            return !!(localStorage.getItem("ffAuthToken") && localStorage.getItem("ffUserRegistered") === "1");
+        }
+
+        function clearLocalAuth() {
+            localStorage.removeItem("ffAuthToken");
+            localStorage.removeItem("ffUserRegistered");
+            localStorage.removeItem("ffUserSkipped");
+            localStorage.removeItem("ffUserEmail");
+            localStorage.removeItem("ffUserPass");
+            localStorage.removeItem("ffTeamName");
+        }
+
+        function authPost(path, body) {
+            return fetch(WORKER_URL + path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body || {})
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    d = d || {};
+                    d._status = r.status;
+                    return d;
+                });
+            });
+        }
+
+        function syncAccountTeamName(v) {
+            var token = localStorage.getItem("ffAuthToken") || "";
+            if (!token || localStorage.getItem("ffUserRegistered") !== "1") return;
+            fetch(WORKER_URL + "auth/team", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ token: token, teamName: v })
+            }).catch(function() {});
         }
 
         var authMode = "login";
+        var authBusy = false;
 
         function setAuthStatus(msg, isOk) {
             var el = document.getElementById("authStatus");
@@ -10888,6 +10929,22 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (el) el.classList.remove("authErr");
             });
             setAuthStatus("", false);
+        }
+
+        function setAuthBusy(busy) {
+            authBusy = !!busy;
+            var btn = document.getElementById("authSubmitBtn");
+            var sw = document.getElementById("authSwitchBtn");
+            var sk = document.getElementById("authSkipBtn");
+            if (btn) {
+                btn.disabled = authBusy;
+                btn.style.opacity = authBusy ? "0.6" : "";
+                btn.textContent = authBusy
+                    ? (authMode === "signup" ? "Signing Up…" : "Logging In…")
+                    : (authMode === "signup" ? "Sign Up" : "Log In");
+            }
+            if (sw) sw.disabled = authBusy;
+            if (sk) sk.disabled = authBusy;
         }
 
         function setAuthMode(mode) {
@@ -10912,9 +10969,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (confirm) confirm.value = "";
             if (signupFields) signupFields.style.display = isSignup ? "block" : "none";
             clearAuthErrors();
+            setAuthBusy(false);
         }
 
         function toggleAuthMode() {
+            if (authBusy) return;
             setAuthMode(authMode === "signup" ? "login" : "signup");
             var f = document.getElementById("emailInput");
             if (f) f.focus();
@@ -10938,17 +10997,22 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var ht = document.getElementById("headerTeam");
             if (ht) ht.textContent = tn;
             setAuthMode("login");
+            var acctModal = document.getElementById("accountModal");
+            if (acctModal && acctModal.classList.contains("show")) openAccountModal();
+            updateBurgerAccount();
             renderTableIfActive();
             if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
             renderMyGames();
         }
 
         function authSubmit() {
+            if (authBusy) return;
             if (authMode === "signup") saveEmail();
             else loginEmail();
         }
 
         function saveEmail() {
+            if (authBusy) return;
             var emailEl = document.getElementById("emailInput");
             var passEl = document.getElementById("passInput");
             var confirmEl = document.getElementById("confirmPassInput");
@@ -10983,19 +11047,31 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 else setAuthStatus("Enter a team name.", false);
                 return;
             }
-            if (localStorage.getItem("ffUserRegistered") === "1" && localStorage.getItem("ffUserEmail")) {
-                setAuthStatus("An account already exists on this browser. Log in instead.", false);
-                return;
-            }
-            localStorage.setItem("ffUserEmail", v);
-            localStorage.setItem("ffUserPass", hashPw(pw));
-            localStorage.setItem("ffTeamName", tn);
-            localStorage.setItem("ffUserRegistered", "1");
-            localStorage.removeItem("ffUserSkipped");
-            completeAuth(tn);
+            setAuthBusy(true);
+            authPost("auth/signup", { email: v, password: pw, teamName: tn }).then(function(d) {
+                setAuthBusy(false);
+                if (!d.ok) {
+                    if (d._status === 409) emailEl.classList.add("authErr");
+                    setAuthStatus(d.error || "Sign up failed. Please try again.", false);
+                    return;
+                }
+                var account = d.account || {};
+                var teamName = account.teamName || tn;
+                localStorage.setItem("ffAuthToken", d.token || "");
+                localStorage.setItem("ffUserEmail", account.email || v);
+                localStorage.setItem("ffTeamName", teamName);
+                localStorage.setItem("ffUserRegistered", "1");
+                localStorage.removeItem("ffUserSkipped");
+                localStorage.removeItem("ffUserPass");
+                completeAuth(teamName);
+            }).catch(function() {
+                setAuthBusy(false);
+                setAuthStatus("Network error. Please try again.", false);
+            });
         }
 
         function loginEmail() {
+            if (authBusy) return;
             var emailEl = document.getElementById("emailInput");
             var passEl = document.getElementById("passInput");
             var v = emailEl.value.trim();
@@ -11007,47 +11083,93 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 setAuthStatus("Enter your email and password.", false);
                 return;
             }
-            var storedEmail = localStorage.getItem("ffUserEmail");
-            var storedPass = localStorage.getItem("ffUserPass");
-            if (!storedEmail || !storedPass) {
-                emailEl.classList.add("authErr");
-                setAuthStatus("No account found on this browser. Please sign up first.", false);
-                return;
-            }
-            if (v.toLowerCase() !== storedEmail.toLowerCase()) {
-                emailEl.classList.add("authErr");
-                setAuthStatus("No account found for that email. Sign up or try again.", false);
-                return;
-            }
-            if (hashPw(pw) !== storedPass) {
-                passEl.classList.add("authErr");
-                setAuthStatus("Incorrect password. Please try again.", false);
-                return;
-            }
-            localStorage.removeItem("ffUserSkipped");
-            var tn = localStorage.getItem("ffTeamName") || "";
-            completeAuth(tn);
+            setAuthBusy(true);
+            authPost("auth/login", { email: v, password: pw }).then(function(d) {
+                setAuthBusy(false);
+                if (!d.ok) {
+                    if (d._status === 401) {
+                        if (/no account/i.test(d.error || "")) emailEl.classList.add("authErr");
+                        else passEl.classList.add("authErr");
+                    }
+                    setAuthStatus(d.error || "Log in failed. Please try again.", false);
+                    return;
+                }
+                var account = d.account || {};
+                var teamName = account.teamName || localStorage.getItem("ffTeamName") || "";
+                localStorage.setItem("ffAuthToken", d.token || "");
+                localStorage.setItem("ffUserEmail", account.email || v);
+                localStorage.setItem("ffTeamName", teamName);
+                localStorage.setItem("ffUserRegistered", "1");
+                localStorage.removeItem("ffUserSkipped");
+                localStorage.removeItem("ffUserPass");
+                completeAuth(teamName);
+            }).catch(function() {
+                setAuthBusy(false);
+                setAuthStatus("Network error. Please try again.", false);
+            });
         }
 
         function skipWelcome() {
+            if (authBusy) return;
             localStorage.setItem("ffUserSkipped", "1");
             document.getElementById("welcomeOverlay").style.display = "none";
             setAuthStatus("", false);
         }
         (function() {
-            var hasEmail = localStorage.getItem("ffUserRegistered");
-            var skipped = localStorage.getItem("ffUserSkipped");
-            if (!hasEmail && !skipped) {
-                setAuthMode("login");
-                document.getElementById("welcomeOverlay").style.display = "flex";
-            }
             var tn = localStorage.getItem("ffTeamName");
             if (tn) {
                 var ht = document.getElementById("headerTeam");
                 if (ht) ht.textContent = tn;
             }
+            var token = localStorage.getItem("ffAuthToken") || "";
+            var skipped = localStorage.getItem("ffUserSkipped") === "1";
+            if (!token) {
+                // Local-only accounts from before worker auth cannot be verified;
+                // clear the stale registration so the user can log in / sign up on the worker.
+                if (localStorage.getItem("ffUserRegistered") === "1") {
+                    localStorage.removeItem("ffUserRegistered");
+                    localStorage.removeItem("ffUserPass");
+                    localStorage.removeItem("ffUserEmail");
+                }
+                if (!skipped) {
+                    setAuthMode("login");
+                    document.getElementById("welcomeOverlay").style.display = "flex";
+                }
+                return;
+            }
+            authPost("auth/me", { token: token }).then(function(d) {
+                if (d && d.ok && d.account) {
+                    localStorage.setItem("ffUserEmail", d.account.email || localStorage.getItem("ffUserEmail") || "");
+                    if (d.account.teamName) {
+                        localStorage.setItem("ffTeamName", d.account.teamName);
+                        var ht = document.getElementById("headerTeam");
+                        if (ht) ht.textContent = d.account.teamName;
+                    }
+                    localStorage.setItem("ffUserRegistered", "1");
+                    localStorage.removeItem("ffUserSkipped");
+                    localStorage.removeItem("ffUserPass");
+                    var overlay = document.getElementById("welcomeOverlay");
+                    if (overlay) overlay.style.display = "none";
+                    updateBurgerAccount();
+                } else if (d && (d._status === 401 || d._status === 403)) {
+                    var banned = !!(d.banned) || /banned/i.test(d.error || "");
+                    localStorage.removeItem("ffAuthToken");
+                    localStorage.removeItem("ffUserRegistered");
+                    localStorage.removeItem("ffUserEmail");
+                    localStorage.removeItem("ffUserPass");
+                    setAuthMode("login");
+                    document.getElementById("welcomeOverlay").style.display = "flex";
+                    if (banned) setAuthStatus("This account has been banned.", false);
+                    updateBurgerAccount();
+                }
+            }).catch(function() {
+                // Network error: keep cached login state rather than forcing a login screen.
+                if (localStorage.getItem("ffUserRegistered") !== "1" && localStorage.getItem("ffUserSkipped") !== "1") {
+                    setAuthMode("login");
+                    document.getElementById("welcomeOverlay").style.display = "flex";
+                }
+            });
         })();
-        var WORKER_URL = "https://curly-mountain-ebd8.zzzff.workers.dev/";
 
         /* ===== E2E League Chat ===== */
         var chatState = {
@@ -11499,16 +11621,59 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             });
         }
 
+        function setAcctStatus(msg, isErr) {
+            var el = document.getElementById("acctStatus");
+            if (!el) return;
+            if (!msg) {
+                el.textContent = "";
+                el.style.display = "none";
+                return;
+            }
+            el.textContent = msg;
+            el.style.color = isErr ? "#ff6b6b" : "#889";
+            el.style.display = "block";
+        }
+
         function openAccountModal() {
             document.getElementById("burgerPanel").classList.remove("show");
             var email = localStorage.getItem("ffUserEmail") || "–";
             var team = localStorage.getItem("ffTeamName") || "–";
-            var registered = localStorage.getItem("ffUserRegistered") === "1";
+            var registered = isLoggedIn();
             var skipped = localStorage.getItem("ffUserSkipped") === "1";
-            document.getElementById("acctEmail").textContent = email;
+            document.getElementById("acctEmail").textContent = registered ? email : "–";
             document.getElementById("acctTeam").textContent = team;
             document.getElementById("acctAuthBtn").textContent = (registered || skipped) ? "Log Out" : "Log In";
+            var del = document.getElementById("acctDeleteBtn");
+            if (del) del.style.display = registered ? "" : "none";
+            setAcctStatus("", false);
             document.getElementById("accountModal").classList.add("show");
+        }
+
+        function deleteMyAccount() {
+            if (!isLoggedIn()) return;
+            var token = localStorage.getItem("ffAuthToken") || "";
+            if (!token) return;
+            if (!confirm("Delete your account? This cannot be undone and will log you out.")) return;
+            var del = document.getElementById("acctDeleteBtn");
+            if (del) del.disabled = true;
+            setAcctStatus("Deleting account…", false);
+            authPost("auth/delete", { token: token }).then(function(d) {
+                if (del) del.disabled = false;
+                if (!d.ok) {
+                    setAcctStatus(d.error || "Could not delete account.", true);
+                    return;
+                }
+                clearLocalAuth();
+                var ht = document.getElementById("headerTeam");
+                if (ht) ht.textContent = "";
+                hideModals();
+                updateBurgerAccount();
+                openAuthOverlay("login");
+                setAuthStatus("Your account was deleted.", true);
+            }).catch(function() {
+                if (del) del.disabled = false;
+                setAcctStatus("Network error. Please try again.", true);
+            });
         }
 
         function openSupportModal() {
@@ -11519,10 +11684,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         /* ===== App Admin ===== */
         var adminState = {
             key: "",
+            accounts: [],
             leagues: [],
             blocks: [],
             reports: [],
-            loaded: false
+            loaded: false,
+            verified: false
         };
         try { adminState.key = sessionStorage.getItem("ffAdminKey") || ""; } catch (e) {}
 
@@ -11533,30 +11700,98 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             el.style.color = color || "#889";
         }
 
+        function updateAdminEntryVisibility() {
+            var sec = document.getElementById("burgerAdminSection");
+            if (sec) sec.style.display = adminState.verified ? "" : "none";
+        }
+
+        function adminBootstrap() {
+            updateAdminEntryVisibility();
+            if (!adminState.key) return;
+            fetch(WORKER_URL + "admin/verify", { headers: { "X-Admin-Key": adminState.key } })
+                .then(function(r) { return r.json().then(function(d) { return { status: r.status, data: d }; }); })
+                .then(function(res) {
+                    if (res.status === 200 && res.data && res.data.ok) {
+                        adminState.verified = true;
+                        updateAdminEntryVisibility();
+                    } else {
+                        adminState.verified = false;
+                        adminState.key = "";
+                        try { sessionStorage.removeItem("ffAdminKey"); } catch (e) {}
+                        updateAdminEntryVisibility();
+                    }
+                }).catch(function() {});
+        }
+
+        var adminTapCount = 0;
+        var adminTapTimer = null;
+        function adminSecretTap() {
+            adminTapCount++;
+            if (adminTapTimer) clearTimeout(adminTapTimer);
+            if (adminTapCount >= 5) {
+                adminTapCount = 0;
+                openAdminModal();
+                return;
+            }
+            adminTapTimer = setTimeout(function() { adminTapCount = 0; }, 1500);
+        }
+        document.addEventListener("keydown", function(e) {
+            if (e.ctrlKey && e.altKey && e.shiftKey && (e.key === "A" || e.key === "a" || e.code === "KeyA")) {
+                e.preventDefault();
+                openAdminModal();
+            }
+        });
+
         function openAdminModal() {
             document.getElementById("burgerPanel").classList.remove("show");
             document.getElementById("adminModal").classList.add("show");
             var ki = document.getElementById("adminKeyInput");
             if (ki) ki.value = adminState.key;
             adminRender();
-            if (adminState.key) adminRefresh();
-            else adminSetStatus("Enter the worker's ADMIN_KEY to load data.", "#fc3");
+            if (adminState.key && adminState.verified) adminRefresh();
+            else if (!adminState.key) adminSetStatus("Enter the worker's ADMIN_KEY to load data.", "#fc3");
         }
 
         function adminSaveKey() {
             var inp = document.getElementById("adminKeyInput");
             adminState.key = (inp ? inp.value : "").trim();
+            adminState.verified = false;
+            updateAdminEntryVisibility();
             try {
                 if (adminState.key) sessionStorage.setItem("ffAdminKey", adminState.key);
                 else sessionStorage.removeItem("ffAdminKey");
             } catch (e) {}
             adminState.loaded = false;
-            adminRefresh();
+            adminState.accounts = []; adminState.leagues = []; adminState.blocks = []; adminState.reports = [];
+            adminRender();
+            if (!adminState.key) {
+                adminSetStatus("Enter the worker's ADMIN_KEY to load data.", "#fc3");
+                return;
+            }
+            adminSetStatus("Checking…", "#fc3");
+            fetch(WORKER_URL + "admin/verify", { headers: { "X-Admin-Key": adminState.key } })
+                .then(function(r) { return r.json().then(function(d) { return { status: r.status, data: d }; }); })
+                .then(function(res) {
+                    if (res.status === 200 && res.data && res.data.ok) {
+                        adminState.verified = true;
+                        updateAdminEntryVisibility();
+                        adminRefresh();
+                    } else {
+                        adminState.verified = false;
+                        adminState.key = "";
+                        try { sessionStorage.removeItem("ffAdminKey"); } catch (e) {}
+                        updateAdminEntryVisibility();
+                        var err = (res.data && res.data.error) || "Unauthorized";
+                        adminSetStatus(err === "ADMIN_KEY is not set on the worker" ? err : "Wrong admin key.", "#f66");
+                    }
+                }).catch(function() {
+                    adminSetStatus("Network error checking admin key.", "#f66");
+                });
         }
 
         function adminRefresh() {
             if (!adminState.key) {
-                adminState.leagues = []; adminState.blocks = []; adminState.reports = []; adminState.loaded = false;
+                adminState.accounts = []; adminState.leagues = []; adminState.blocks = []; adminState.reports = []; adminState.loaded = false;
                 adminRender();
                 adminSetStatus("Enter the worker's ADMIN_KEY to load data.", "#fc3");
                 return;
@@ -11568,17 +11803,27 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             Promise.all([
                 fetch(WORKER_URL + "admin/leagues", { headers: hdr }).then(function(r) { return r.json(); }),
                 fetch(WORKER_URL + "admin/blocks", { headers: hdr }).then(function(r) { return r.json(); }),
-                fetch(WORKER_URL + "admin/reports", { headers: hdr }).then(function(r) { return r.json(); })
+                fetch(WORKER_URL + "admin/reports", { headers: hdr }).then(function(r) { return r.json(); }),
+                fetch(WORKER_URL + "admin/accounts", { headers: hdr }).then(function(r) { return r.json(); })
             ]).then(function(res) {
                 if (!res[0] || !res[0].ok) throw new Error((res[0] && res[0].error) || "Unauthorized");
                 adminState.leagues = res[0].leagues || [];
                 adminState.blocks = (res[1] && res[1].blocks) || [];
                 adminState.reports = (res[2] && res[2].reports) || [];
+                adminState.accounts = (res[3] && res[3].accounts) || [];
                 adminState.loaded = true;
+                adminState.verified = true;
+                updateAdminEntryVisibility();
                 adminRender();
                 adminSetStatus("Loaded.", "#4f4");
             }).catch(function(e) {
                 adminState.loaded = false;
+                if (e && e.message === "Unauthorized") {
+                    adminState.verified = false;
+                    adminState.key = "";
+                    try { sessionStorage.removeItem("ffAdminKey"); } catch (e2) {}
+                    updateAdminEntryVisibility();
+                }
                 adminRender();
                 var msg = e && e.message === "Unauthorized" ? "Wrong admin key." : ((e && e.message) || "Failed to load — make sure the new worker routes are deployed.");
                 adminSetStatus(msg, "#f66");
@@ -11586,16 +11831,36 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function adminRender() {
+            var ac = document.getElementById("adminAccounts");
             var lc = document.getElementById("adminLeagues");
             var rc = document.getElementById("adminReports");
             var bc = document.getElementById("adminBlocks");
-            if (!lc || !rc || !bc) return;
+            if (!ac || !lc || !rc || !bc) return;
             if (!adminState.loaded) {
-                lc.innerHTML = ""; rc.innerHTML = ""; bc.innerHTML = "";
+                ac.innerHTML = ""; lc.innerHTML = ""; rc.innerHTML = ""; bc.innerHTML = "";
                 return;
             }
 
-            var h = '<div class="adminHead">Leagues (' + adminState.leagues.length + ')</div>';
+            var h = '<div class="adminHead">Accounts (' + adminState.accounts.length + ')</div>';
+            if (!adminState.accounts.length) h += '<div class="adminEmpty">No accounts.</div>';
+            adminState.accounts.forEach(function(a) {
+                var em = a.email || "";
+                var banned = !!a.banned;
+                h += '<div class="adminRow"><div class="adminInfo"><b>' + chatEsc(em) + '</b>' +
+                    (banned ? ' <span style="color:#ff6b6b;font-weight:700">BANNED</span>' : '') +
+                    '<div class="adminSub">Team: ' + chatEsc(a.teamName || '–') +
+                    (a.createdAt ? ' · Joined ' + chatEsc(new Date(a.createdAt).toLocaleDateString()) : '') +
+                    (a.lastLoginAt ? ' · Last login ' + chatEsc(new Date(a.lastLoginAt).toLocaleString()) : '') +
+                    ' · ' + (a.activeSessions || 0) + ' session(s)</div>' +
+                    (banned && a.banReason ? '<div class="adminSub" style="color:#f88">Reason: ' + chatEsc(a.banReason) + '</div>' : '') +
+                    '</div><div style="display:flex;gap:4px">' +
+                    '<button class="adminBtn" data-email="' + chatEsc(em) + '" data-banned="' + (banned ? "1" : "0") + '" onclick="adminBanFromBtn(this)">' + (banned ? "Unban" : "Ban") + '</button>' +
+                    '<button class="adminBtn danger" data-email="' + chatEsc(em) + '" onclick="adminDeleteAccountFromBtn(this)">Delete</button>' +
+                    '</div></div>';
+            });
+            ac.innerHTML = h;
+
+            h = '<div class="adminHead">Leagues (' + adminState.leagues.length + ')</div>';
             if (!adminState.leagues.length) h += '<div class="adminEmpty">No leagues.</div>';
             adminState.leagues.forEach(function(l) {
                 var code = l.code || "";
@@ -11665,6 +11930,27 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             adminDeleteLeague(el.getAttribute("data-code") || "");
         }
 
+        function adminDeleteAccountFromBtn(el) {
+            var email = (el.getAttribute("data-email") || "").trim();
+            if (!email) return;
+            if (!confirm("Delete account " + email + "? This cannot be undone.")) return;
+            adminDo("admin/delete-account", { email: email }, "Deleted account " + email + ".");
+        }
+
+        function adminBanFromBtn(el) {
+            var email = (el.getAttribute("data-email") || "").trim();
+            var isBanned = el.getAttribute("data-banned") === "1";
+            if (!email) return;
+            if (isBanned) {
+                if (!confirm("Unban account " + email + "?")) return;
+                adminDo("admin/ban-account", { email: email, banned: false }, "Unbanned " + email + ".");
+                return;
+            }
+            var reason = prompt("Ban account " + email + "? Optional reason:", "");
+            if (reason === null) return;
+            adminDo("admin/ban-account", { email: email, banned: true, reason: reason }, "Banned " + email + ".");
+        }
+
         function adminBlockTeamFromBtn(el) {
             var team = (el.getAttribute("data-team") || "").trim();
             if (!team) return;
@@ -11702,28 +11988,35 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             updateBurgerAccount();
         }
 
+        function updateBurgerAccount() {
+            var registered = isLoggedIn();
+            var skipped = localStorage.getItem("ffUserSkipped") === "1";
+            var btn = document.getElementById("acctAuthBtn");
+            if (btn) btn.textContent = (registered || skipped) ? "Log Out" : "Log In";
+            var del = document.getElementById("acctDeleteBtn");
+            if (del) del.style.display = registered ? "" : "none";
+        }
 
-       function updateBurgerAccount() {
-    var registered = localStorage.getItem("ffUserRegistered") === "1";
-    var skipped = localStorage.getItem("ffUserSkipped") === "1";
-    var btn = document.getElementById("acctAuthBtn");
-    if (btn) btn.textContent = (registered || skipped) ? "Log Out" : "Log In";
-} function burgerAuthClick() {
-            var registered = localStorage.getItem("ffUserRegistered") === "1";
+        function burgerAuthClick() {
+            var registered = isLoggedIn();
             var skipped = localStorage.getItem("ffUserSkipped") === "1";
             if (registered || skipped) {
-                localStorage.removeItem("ffUserRegistered");
-                localStorage.removeItem("ffUserSkipped");
-                localStorage.removeItem("ffUserEmail");
-                localStorage.removeItem("ffUserPass");
-                localStorage.removeItem("ffTeamName");
-                document.getElementById("headerTeam").textContent = "";
+                var token = localStorage.getItem("ffAuthToken") || "";
+                if (token) authPost("auth/logout", { token: token }).catch(function() {});
+                clearLocalAuth();
+                var ht = document.getElementById("headerTeam");
+                if (ht) ht.textContent = "";
+                setAcctStatus("", false);
+                var acctModal = document.getElementById("accountModal");
+                if (acctModal && acctModal.classList.contains("show")) openAccountModal();
                 updateBurgerAccount();
             } else {
                 document.getElementById("burgerPanel").classList.remove("show");
                 openAuthOverlay("login");
             }
         }
+
+        adminBootstrap();
 
         document.addEventListener("click", function(e) {
             var panel = document.getElementById("burgerPanel");
