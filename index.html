@@ -2106,15 +2106,110 @@
             }
         }
 
+        /* ===== Login / Sign Up overlay ===== */
+        .authCard {
+            background: #1a2a2a;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 12px;
+            padding: 30px 26px 22px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.1);
+            box-sizing: border-box
+        }
+
+        .authInput {
+            width: 100%;
+            background: #0a1a1a;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 6px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 12px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s
+        }
+
+        .authInput::placeholder {
+            color: #678
+        }
+
+        .authInput:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.12)
+        }
+
+        .authInput.authErr {
+            border-color: #f44 !important
+        }
+
+        #authStatus {
+            display: none;
+            font-size: 12px;
+            line-height: 1.4;
+            margin: 0 0 12px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            text-align: left
+        }
+
+        #authStatus.err {
+            display: block;
+            color: #ff6b6b;
+            background: rgba(244, 68, 68, 0.1);
+            border: 1px solid rgba(244, 68, 68, 0.35)
+        }
+
+        #authStatus.ok {
+            display: block;
+            color: #4f4;
+            background: rgba(68, 255, 68, 0.08);
+            border: 1px solid rgba(68, 255, 68, 0.3)
+        }
+
+        #signupFields {
+            display: none
+        }
+
+        .authPrimary {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 8px;
+            font-weight: 700
+        }
+
+        .authSwitch {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 8px;
+            opacity: 0.85;
+            font-size: 13px
+        }
+
     </style>
 </head>
 
 <body class="playersView">
-    <div id="welcomeOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:200;align-items:center;justify-content:center;padding:20px">
-        <div style="background:#1a2a2a;border:1px solid rgba(0,229,255,0.3);border-radius:12px;padding:32px 28px;width:100%;max-width:340px;text-align:center;box-shadow:0 0 30px rgba(0,229,255,0.1)">
+    <div id="welcomeOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:200;align-items:center;justify-content:center;padding:20px;overflow-y:auto">
+        <div class="authCard">
             <h1 style="font-family:'Black Ops One',sans-serif;font-size:28px;color:#fff;margin-bottom:0;line-height:1;text-shadow:0 0 12px rgba(0,229,255,0.3)">AudibleFF</h1>
             <p style="font-size:14px;color:#888;letter-spacing:1px;margin:0 0 12px">Adjust. Execute.</p>
-            <p style="font-size:10px;color:#888;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:24px">Advanced Fantasy Football</p><input id="emailInput" type="email" placeholder="Enter your email..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:12px 14px;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px"><input id="passInput" type="password" placeholder="Create a password..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:12px 14px;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px"><input id="teamNameInput" type="text" placeholder="Team name..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:12px 14px;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px" onkeydown="if(event.key==='Enter')saveEmail()"><button class="btn" style="width:100%;text-align:center;margin-bottom:8px" onclick="saveEmail()">Sign Up</button><button class="btn" style="width:100%;text-align:center;margin-bottom:8px;opacity:0.8" onclick="loginEmail()">Log In</button><button class="btn" style="width:100%;text-align:center;opacity:0.6" onclick="skipWelcome()">Skip for Later</button>
+            <p style="font-size:10px;color:#888;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:20px">Advanced Fantasy Football</p>
+            <h2 id="authTitle" style="font-size:20px;font-weight:700;margin:0 0 4px;color:#fff">Log In</h2>
+            <p id="authSubtitle" style="font-size:12px;color:#889;margin:0 0 18px">Welcome back — sign in to your account</p>
+            <div id="authStatus" role="alert" aria-live="polite"></div>
+            <input id="emailInput" class="authInput" type="email" placeholder="Email address" autocomplete="email" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
+            <input id="passInput" class="authInput" type="password" placeholder="Password" autocomplete="current-password" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
+            <div id="signupFields">
+                <input id="confirmPassInput" class="authInput" type="password" placeholder="Confirm password" autocomplete="new-password" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
+                <input id="teamNameInput" class="authInput" type="text" placeholder="Team name" autocomplete="off" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
+            </div>
+            <button class="btn authPrimary" id="authSubmitBtn" type="button" onclick="authSubmit()">Log In</button>
+            <button class="btn authSwitch" id="authSwitchBtn" type="button" onclick="toggleAuthMode()">Don't have an account? Sign Up</button>
+            <button class="btn" style="width:100%;text-align:center;opacity:0.6;font-size:13px" type="button" onclick="skipWelcome()">Skip for Now</button>
         </div>
     </div>
     <div id="chatBtn" onclick="toggleLeagueChat()" title="League Chat" role="button" aria-label="League chat">
@@ -10771,56 +10866,179 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return String(h);
         }
 
-        function saveEmail() {
-            var v = document.getElementById("emailInput").value.trim();
-            var pw = document.getElementById("passInput").value;
-            var tn = document.getElementById("teamNameInput").value.trim();
-            if (v && pw && tn) {
-                localStorage.setItem("ffUserEmail", v);
-                localStorage.setItem("ffUserPass", hashPw(pw));
-                localStorage.setItem("ffTeamName", tn);
-                localStorage.setItem("ffUserRegistered", "1");
-                document.getElementById("welcomeOverlay").style.display = "none";
-                var ht = document.getElementById("headerTeam");
-                if (ht) ht.textContent = tn;
-                renderTableIfActive();
-                if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
-                renderMyGames();
-            } else {
-                document.getElementById("emailInput").style.borderColor = v ? "" : "#f44";
-                document.getElementById("passInput").style.borderColor = pw ? "" : "#f44";
-                document.getElementById("teamNameInput").style.borderColor = tn ? "" : "#f44";
+        var authMode = "login";
+
+        function setAuthStatus(msg, isOk) {
+            var el = document.getElementById("authStatus");
+            if (!el) return;
+            if (!msg) {
+                el.textContent = "";
+                el.className = "";
+                el.style.display = "none";
+                return;
             }
+            el.textContent = msg;
+            el.className = isOk ? "ok" : "err";
+            el.style.display = "block";
+        }
+
+        function clearAuthErrors() {
+            ["emailInput", "passInput", "confirmPassInput", "teamNameInput"].forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.remove("authErr");
+            });
+            setAuthStatus("", false);
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode === "signup" ? "signup" : "login";
+            var isSignup = authMode === "signup";
+            var title = document.getElementById("authTitle");
+            var sub = document.getElementById("authSubtitle");
+            var submit = document.getElementById("authSubmitBtn");
+            var switchBtn = document.getElementById("authSwitchBtn");
+            var pass = document.getElementById("passInput");
+            var confirm = document.getElementById("confirmPassInput");
+            var signupFields = document.getElementById("signupFields");
+            if (title) title.textContent = isSignup ? "Sign Up" : "Log In";
+            if (sub) sub.textContent = isSignup ? "Create your account to get started" : "Welcome back — sign in to your account";
+            if (submit) submit.textContent = isSignup ? "Sign Up" : "Log In";
+            if (switchBtn) switchBtn.textContent = isSignup ? "Already have an account? Log In" : "Don't have an account? Sign Up";
+            if (pass) {
+                pass.placeholder = isSignup ? "Create a password (8+ chars)" : "Password";
+                pass.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+                pass.value = "";
+            }
+            if (confirm) confirm.value = "";
+            if (signupFields) signupFields.style.display = isSignup ? "block" : "none";
+            clearAuthErrors();
+        }
+
+        function toggleAuthMode() {
+            setAuthMode(authMode === "signup" ? "login" : "signup");
+            var f = document.getElementById("emailInput");
+            if (f) f.focus();
+        }
+
+        function openAuthOverlay(mode) {
+            setAuthMode(mode || "login");
+            var em = document.getElementById("emailInput");
+            if (em) em.value = "";
+            var tn = document.getElementById("teamNameInput");
+            if (tn) tn.value = "";
+            document.getElementById("welcomeOverlay").style.display = "flex";
+            setTimeout(function() {
+                var f = document.getElementById("emailInput");
+                if (f) f.focus();
+            }, 50);
+        }
+
+        function completeAuth(tn) {
+            document.getElementById("welcomeOverlay").style.display = "none";
+            var ht = document.getElementById("headerTeam");
+            if (ht) ht.textContent = tn;
+            setAuthMode("login");
+            renderTableIfActive();
+            if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+            renderMyGames();
+        }
+
+        function authSubmit() {
+            if (authMode === "signup") saveEmail();
+            else loginEmail();
+        }
+
+        function saveEmail() {
+            var emailEl = document.getElementById("emailInput");
+            var passEl = document.getElementById("passInput");
+            var confirmEl = document.getElementById("confirmPassInput");
+            var teamEl = document.getElementById("teamNameInput");
+            var v = emailEl.value.trim();
+            var pw = passEl.value;
+            var pw2 = confirmEl.value;
+            var tn = teamEl.value.trim();
+            clearAuthErrors();
+            var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+            var ok = true;
+            if (!emailOk) {
+                emailEl.classList.add("authErr");
+                ok = false;
+            }
+            if (pw.length < 8) {
+                passEl.classList.add("authErr");
+                ok = false;
+            }
+            if (!pw2 || pw2 !== pw) {
+                confirmEl.classList.add("authErr");
+                ok = false;
+            }
+            if (!tn) {
+                teamEl.classList.add("authErr");
+                ok = false;
+            }
+            if (!ok) {
+                if (!emailOk) setAuthStatus("Enter a valid email address.", false);
+                else if (pw.length < 8) setAuthStatus("Password must be at least 8 characters.", false);
+                else if (!pw2 || pw2 !== pw) setAuthStatus("Passwords do not match.", false);
+                else setAuthStatus("Enter a team name.", false);
+                return;
+            }
+            if (localStorage.getItem("ffUserRegistered") === "1" && localStorage.getItem("ffUserEmail")) {
+                setAuthStatus("An account already exists on this browser. Log in instead.", false);
+                return;
+            }
+            localStorage.setItem("ffUserEmail", v);
+            localStorage.setItem("ffUserPass", hashPw(pw));
+            localStorage.setItem("ffTeamName", tn);
+            localStorage.setItem("ffUserRegistered", "1");
+            localStorage.removeItem("ffUserSkipped");
+            completeAuth(tn);
         }
 
         function loginEmail() {
-            var v = document.getElementById("emailInput").value.trim();
-            var pw = document.getElementById("passInput").value;
+            var emailEl = document.getElementById("emailInput");
+            var passEl = document.getElementById("passInput");
+            var v = emailEl.value.trim();
+            var pw = passEl.value;
+            clearAuthErrors();
+            if (!v || !pw) {
+                if (!v) emailEl.classList.add("authErr");
+                if (!pw) passEl.classList.add("authErr");
+                setAuthStatus("Enter your email and password.", false);
+                return;
+            }
             var storedEmail = localStorage.getItem("ffUserEmail");
             var storedPass = localStorage.getItem("ffUserPass");
-            if (v && pw && v === storedEmail && hashPw(pw) === storedPass) {
-                document.getElementById("welcomeOverlay").style.display = "none";
-                var tn = localStorage.getItem("ffTeamName") || "";
-                var ht = document.getElementById("headerTeam");
-                if (ht) ht.textContent = tn;
-            } else if (v && pw && storedEmail && v !== storedEmail) {
-                document.getElementById("emailInput").style.borderColor = "#f44";
-                document.getElementById("emailInput").placeholder = "Email not found. Sign up first.";
-            } else {
-                document.getElementById("emailInput").style.borderColor = v ? "" : "#f44";
-                document.getElementById("passInput").style.borderColor = pw ? "" : "#f44";
-                document.getElementById("passInput").placeholder = "Wrong password.";
+            if (!storedEmail || !storedPass) {
+                emailEl.classList.add("authErr");
+                setAuthStatus("No account found on this browser. Please sign up first.", false);
+                return;
             }
+            if (v.toLowerCase() !== storedEmail.toLowerCase()) {
+                emailEl.classList.add("authErr");
+                setAuthStatus("No account found for that email. Sign up or try again.", false);
+                return;
+            }
+            if (hashPw(pw) !== storedPass) {
+                passEl.classList.add("authErr");
+                setAuthStatus("Incorrect password. Please try again.", false);
+                return;
+            }
+            localStorage.removeItem("ffUserSkipped");
+            var tn = localStorage.getItem("ffTeamName") || "";
+            completeAuth(tn);
         }
 
         function skipWelcome() {
             localStorage.setItem("ffUserSkipped", "1");
             document.getElementById("welcomeOverlay").style.display = "none";
+            setAuthStatus("", false);
         }
         (function() {
             var hasEmail = localStorage.getItem("ffUserRegistered");
             var skipped = localStorage.getItem("ffUserSkipped");
             if (!hasEmail && !skipped) {
+                setAuthMode("login");
                 document.getElementById("welcomeOverlay").style.display = "flex";
             }
             var tn = localStorage.getItem("ffTeamName");
@@ -11502,8 +11720,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 document.getElementById("headerTeam").textContent = "";
                 updateBurgerAccount();
             } else {
-                document.getElementById("welcomeOverlay").style.display = "flex";
                 document.getElementById("burgerPanel").classList.remove("show");
+                openAuthOverlay("login");
             }
         }
 
