@@ -579,10 +579,10 @@
 
         .colLegend {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: repeat(9, auto);
             grid-auto-flow: column;
-            gap: 4px 12px;
+            gap: 4px 16px;
             margin-bottom: 10px;
             font-size: 11px;
             color: #888;
@@ -594,6 +594,9 @@
         }
 
         .colLegend span {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
             min-width: 0;
             line-height: 1.35;
             overflow-wrap: anywhere
@@ -602,13 +605,22 @@
         .colLegend b {
             color: #00e5ff;
             font-weight: 600;
-            margin-right: 2px
+            flex: 0 0 38px
         }
 
         @media(max-width:768px) {
             .colLegend {
                 gap: 4px 8px;
-                padding: 8px 8px
+                padding: 8px 8px;
+                font-size: 10.5px
+            }
+
+            .colLegend span {
+                gap: 3px
+            }
+
+            .colLegend b {
+                flex-basis: 36px
             }
         }
 
@@ -2242,7 +2254,7 @@
         <div class="colLegend" id="legendBody">
             <span><b>WKP</b> = Proj (wx-adj. below)</span>
             <span><b>PTS</b> = This week's actual</span>
-            <span><b>TREND</b> = Last 2 games vs prior 2 games</span>
+            <span><b>TREND</b> = Last 2 vs prior 2</span>
             <span><b>3YRT</b> = 3-season avg trend</span>
             <span><b>POL</b> = Pass-block rank, 1 best</span>
             <span><b>ROL</b> = Run-block rank, 1 best</span>
