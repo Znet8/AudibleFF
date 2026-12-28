@@ -1787,7 +1787,7 @@
             }
 
             .fColGrid {
-                grid-template-columns: 1fr
+                grid-template-columns: 1fr 1fr
             }
         }
 
@@ -2242,7 +2242,8 @@
         <div class="colLegend" id="legendBody">
             <span><b>WKP</b> = Proj (wx-adj. below)</span>
             <span><b>PTS</b> = This week's actual</span>
-            <span><b>TREND</b> = Last 2 vs prior 2</span>
+            <span><b>TREND</b> = Last 2 games vs prior 2 games</span>
+            <span><b>3YRT</b> = 3-season avg trend</span>
             <span><b>POL</b> = Pass-block rank, 1 best</span>
             <span><b>ROL</b> = Run-block rank, 1 best</span>
             <span><b>AVG</b> = Pts per week</span>
@@ -2621,6 +2622,7 @@
             { key: "proj", label: "WKP (Weekly Proj)" },
             { key: "last", label: "Pts (This Week)" },
             { key: "trend", label: "Trend" },
+            { key: "trend3", label: "3YRT (3-Year Trend)" },
             { key: "olPass", label: "POL (Pass Block)" },
             { key: "olRun", label: "ROL (Run Block)" },
             { key: "avg", label: "Avg (Pts/Week)" },
@@ -3370,7 +3372,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getMultiTrend(pid) {
-            var curSeason = getSeason();
+            var curSeason = getNflSeasonContext().season;
             var seasons = [];
             for (var ys = curSeason - 2; ys <= curSeason; ys++) {
                 var st = ys === curSeason ? state.seasonStats[pid] : (state.pastSeasons[ys] ? state.pastSeasons[ys][pid] : null);
@@ -3382,20 +3384,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (seasons.length < 2) return null;
             var arrows = [];
             for (var i = 1; i < seasons.length; i++) {
-                var prev = seasons[i - 1].avg;
-                var curr = seasons[i].avg;
+                var prevSeason = seasons[i - 1];
+                var currSeason = seasons[i];
+                var prev = prevSeason.avg;
+                var curr = currSeason.avg;
+                var meta = {
+                    prevYear: prevSeason.year,
+                    currYear: currSeason.year,
+                    prevAvg: prev,
+                    currAvg: curr,
+                    isNew: prev === 0 && curr !== 0
+                };
                 var pct;
                 if (prev === 0 && curr === 0) {
-                    arrows.push({ dir: "flat", pct: 0 });
+                    arrows.push(Object.assign({ dir: "flat", pct: 0 }, meta));
                     continue;
                 }
                 if (prev === 0) pct = curr > 0 ? 999 : -999;
                 else pct = ((curr - prev) / Math.abs(prev)) * 100;
-                if (pct > 5) arrows.push({ dir: "up", pct: Math.round(pct) });
-                else if (pct < -5) arrows.push({ dir: "down", pct: Math.round(pct) });
-                else arrows.push({ dir: "flat", pct: 0 });
+                if (pct > 5) arrows.push(Object.assign({ dir: "up", pct: Math.round(pct) }, meta));
+                else if (pct < -5) arrows.push(Object.assign({ dir: "down", pct: Math.round(pct) }, meta));
+                else arrows.push(Object.assign({ dir: "flat", pct: 0 }, meta));
             }
             return arrows;
+        }
+
+        function getMultiTrendHtml(mt) {
+            if (!mt || !mt.length) return "–";
+            return mt.map(function(a) {
+                if (a.dir === "up") return a.isNew ? '<span style="color:#4f4">▲ NEW</span>' : '<span style="color:#4f4">▲' + a.pct + '%</span>';
+                if (a.dir === "down") return a.isNew ? '<span style="color:#f44">▼ NEW</span>' : '<span style="color:#f44">▼' + Math.abs(a.pct) + '%</span>';
+                return '<span style="color:#888">—</span>';
+            }).join(' ');
+        }
+
+        function getMultiTrendTitle(mt) {
+            if (!mt || !mt.length) return "";
+            return mt.map(function(a) {
+                return a.prevYear + '→' + a.currYear + ': ' + a.prevAvg.toFixed(1) + ' → ' + a.currAvg.toFixed(1) + ' avg';
+            }).join(' · ');
         }
 
         function parseCSVLine(line) {
@@ -4507,7 +4534,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getFilterColumnLabel(def) {
-            if (def.key === "trend") return state.multiTrend ? "Trend (3-Yr)" : "Trend";
             if (state.prevSeason) {
                 if (def.key === "prev") return state.prevSeason + " Avg";
                 if (def.key === "prevVs") return state.prevSeason + " vs %";
@@ -4621,13 +4647,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<label class="fCheck"><input type="checkbox" id="filterShowAllPlayers" ' + (f.showAllPlayers ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'showAllPlayers\',this.checked)"> Show all players <span class="filterHint">includes players on your team</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetRookieFlag" ' + (state.rookieFlag ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
-            h += '<label class="fCheck"><input type="checkbox" id="filterSetMultiTrend" ' + (state.multiTrend ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> Multi-Season Trend (3-yr)</label>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterSetMultiTrend" ' + (state.multiTrend ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> 3-Year Trend (3YRT column)</label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetSellSignal" ' + (state.sellSignal ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'sellSignal\',this.checked)"> Sell Signal</label>';
             h += '</div>';
 
             h += '<div class="filterSection"><div class="filterSectionTitle"><span>Table Columns</span><button type="button" class="fMiniBtn" onclick="showAllFilterColumns()">Show All</button></div>';
             h += '<div class="fColGrid">';
             FILTER_COLUMN_DEFS.forEach(function(def) {
+                if (def.key === "trend3" && !state.multiTrend) return;
                 var checked = !isHiddenPlayerCol(def.key);
                 h += '<label class="fCheck"' + (def.locked ? ' style="opacity:0.65"' : '') + '><input type="checkbox" data-filter-col="' + def.key + '" ' + (checked ? 'checked ' : '') + (def.locked ? 'disabled ' : '') + 'onchange="toggleFilterColumn(\'' + def.key + '\',this.checked)"> ' + getFilterColumnLabel(def) + '</label>';
             });
@@ -4764,6 +4791,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return bestIdx;
         }
 
+        function playerPlayedInStats(s) {
+            if (!s) return false;
+            return (s.pass_att || 0) > 0 || (s.rush_att || 0) > 0 || (s.rec_tgt || 0) > 0 || (s.fgm || 0) > 0 || (s.xpm || 0) > 0 || (s.xpmiss || 0) > 0 || s.pts_allow !== undefined;
+        }
+
         function addStat(store, pid, s, entryTeam, trackDef) {
             if (!pid) return;
             if (!store[pid]) store[pid] = {
@@ -4786,8 +4818,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 longFG: 0
             };
             var pts = scorePlayer(s);
-            var played = (s.pass_att||0)>0 || (s.rush_att||0)>0 || (s.rec_tgt||0)>0 || (s.fgm||0)>0 || (s.xpm||0)>0 || (s.xpmiss||0)>0 || s.pts_allow !== undefined;
-            if (played) store[pid].weeks++;
+            if (playerPlayedInStats(s)) store[pid].weeks++;
             store[pid].fgm += (s.fgm || 0);
             store[pid].xpm += (s.xpm || 0);
             if ((s.fgm_lng || 0) > store[pid].longFG) store[pid].longFG = s.fgm_lng || 0;
@@ -4969,28 +5000,36 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (cacheWrites.length) await Promise.all(cacheWrites);
             return store;
         }
+        // Trend looks back this many weeks to find a player's last 4 games played.
+        var TREND_LOOKBACK_WEEKS = 8;
+
         async function fetchRecentWeeks(season, week) {
             if (week < 1) return {};
 
             function extractScores(data) {
                 var scores = {};
+                function addScore(pid, stats) {
+                    // Weekly stats include rows for players who did not play
+                    // (empty/inactive rows). Those must not count as 0-point games.
+                    if (!pid || !playerPlayedInStats(stats)) return;
+                    scores[pid] = scorePlayer(stats);
+                }
                 if (Array.isArray(data)) {
                     data.forEach(function(entry) {
-                        var pid = entry.player_id;
-                        var s = entry.stats || entry;
-                        scores[pid] = scorePlayer(s);
+                        if (!entry) return;
+                        addScore(entry.player_id, entry.stats || entry);
                     });
                 } else if (typeof data === "object" && data !== null) {
                     Object.keys(data).forEach(function(pid) {
                         var d = data[pid];
-                        var s = d.stats || d;
-                        scores[pid] = scorePlayer(s);
+                        if (!d || typeof d !== "object") return;
+                        addScore(pid, d.stats || d);
                     });
                 }
                 return scores;
             }
 
-            var startWeek = Math.max(1, week - 3);
+            var startWeek = Math.max(1, week - (TREND_LOOKBACK_WEEKS - 1));
             var weeksToCheck = [];
             for (var w = startWeek; w <= week; w++) weeksToCheck.push(w);
 
@@ -5007,7 +5046,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             );
 
             var weeklyScores = results.map(function(r) { return extractScores(r); });
-            var currentIdx = weeksToCheck.indexOf(week);
             var byPid = {};
             weeklyScores.forEach(function(ws, wi) {
                 Object.keys(ws).forEach(function(pid) {
@@ -5024,12 +5062,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     curr: curr !== undefined ? curr : 0,
                     isCurrent: curr !== undefined
                 };
-                if (week >= 4) {
-                    var w0 = week, w1 = week - 1, w2 = week - 2, w3 = week - 3;
-                    if (map[w0] !== undefined && map[w1] !== undefined && map[w2] !== undefined && map[w3] !== undefined) {
-                        entry.trendCurr = (map[w0] + map[w1]) / 2;
-                        entry.trendPrev = (map[w2] + map[w3]) / 2;
-                    }
+                // Last 2 games played vs the 2 games played before those.
+                // Byes, missed weeks and unplayed/live weeks without stats are skipped.
+                var played = [];
+                for (var gw = startWeek; gw <= week; gw++) {
+                    if (map[gw] !== undefined) played.push({ week: gw, score: map[gw] });
+                }
+                if (played.length >= 4) {
+                    var last4 = played.slice(-4);
+                    entry.trendCurr = (last4[2].score + last4[3].score) / 2;
+                    entry.trendPrev = (last4[0].score + last4[1].score) / 2;
+                    entry.trendWeeks = [last4[0].week, last4[1].week, last4[2].week, last4[3].week];
                 }
                 weekly[pid] = entry;
             });
@@ -5053,10 +5096,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function getTrend(pid) {
             var w = state.seasonWeekly[pid];
             if (!w || w.trendPrev === undefined || w.trendPrev === null || w.trendCurr === undefined) return null;
+            var base = { prevAvg: w.trendPrev, currAvg: w.trendCurr, weeks: w.trendWeeks || [] };
             if (w.trendPrev === 0 && w.trendCurr === 0) {
-                return { pct: 0, arrows: 0, up: false, down: false, same: true };
+                return Object.assign({ pct: 0, arrows: 0, up: false, down: false, same: true }, base);
             }
             var diff = w.trendCurr - w.trendPrev;
+            var isNew = w.trendPrev === 0 && diff !== 0;
             var pct;
             if (w.trendPrev === 0) {
                 pct = diff > 0 ? 999 : -999;
@@ -5064,24 +5109,24 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 pct = (diff / Math.abs(w.trendPrev)) * 100;
             }
             var absPct = Math.abs(pct);
-            if (absPct < 1) return {
+            if (absPct < 1) return Object.assign({
                 pct: 0,
                 arrows: 0,
                 up: false,
                 down: false,
                 same: true
-            };
+            }, base);
             var arrows = 1;
             if (absPct >= 20) arrows = 3;
             else if (absPct >= 10) arrows = 2;
-            return {
+            return Object.assign({
                 pct: pct,
                 arrows: arrows,
                 up: pct > 0,
                 down: pct < 0,
                 same: false,
-                isNew: pct >= 999
-            };
+                isNew: isNew
+            }, base);
         }
         async function fetchSeasonProjections(season, waitForPlayers) {
             // Sleeper's state endpoint returns season as a string ("2026") while
@@ -5265,13 +5310,19 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return (w && w.isCurrent) ? applyMetricAdj("last", w.curr) : -9999;
             }
             if (col === "trend") {
-                if (state.multiTrend) {
-                    var mt = getMultiTrend(p.pid);
-                    if (mt && mt.length > 0) return mt[mt.length - 1].pct;
-                    return null;
-                }
                 var t = getTrend(p.pid);
-                return t ? t.pct : null;
+                if (!t) return null;
+                if (t.isNew) return t.up ? Infinity : -Infinity;
+                return t.pct;
+            }
+            if (col === "trend3") {
+                var mt = getMultiTrend(p.pid);
+                if (mt && mt.length > 0) {
+                    var lastMt = mt[mt.length - 1];
+                    if (lastMt.isNew) return lastMt.dir === "up" ? Infinity : -Infinity;
+                    return lastMt.pct;
+                }
+                return null;
             }
             if (col === "olPass") {
                 var olp = getOLTeam(p.team);
@@ -5604,7 +5655,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     });
                 }).catch(function(e) { console.warn("Scoreboard update failed", e); });
 
-                var pastStart = state.multiTrend ? Math.max(2024, season - 3) : Math.max(2024, season - 2);
+                var pastStart = Math.max(2024, season - 2);
                 for (var ps = season - 1; ps >= pastStart; ps--) {
                     (function(ps) {
                         var psCache = "ffPastStats_v4_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
@@ -6348,6 +6399,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!passesPlayerFilters(p.pid, p)) return false;
                 return true;
             });
+            if (state.sortCol === "trend3" && !state.multiTrend) {
+                state.sortCol = "name";
+                state.sortDir = 1;
+            }
             if (state.sortCol !== "name" && isHiddenPlayerCol(state.sortCol)) {
                 state.sortCol = "name";
                 state.sortDir = 1;
@@ -6358,6 +6413,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (va === null && vb === null) return 0;
                 if (va === null) return 1;
                 if (vb === null) return -1;
+                if (va === vb) return 0;
                 if (typeof va === "string") return state.sortDir * va.localeCompare(vb);
                 var aMissing = (va === 0 && !state.seasonStats[a.pid]) || (state.sortCol === "last" && !state.seasonWeekly[a.pid]);
                 var bMissing = (vb === 0 && !state.seasonStats[b.pid]) || (state.sortCol === "last" && !state.seasonWeekly[b.pid]);
@@ -6382,7 +6438,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 label: "Pts"
             }, {
                 key: "trend",
-                label: state.multiTrend ? "3-Yr" : "Trend"
+                label: "Trend"
+            }, {
+                key: "trend3",
+                label: "3YRT"
             }, {
                 key: "olPass",
                 label: "POL"
@@ -6451,6 +6510,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             var vis = {};
             cols = cols.filter(function(c) {
+                if (c.key === "trend3" && !state.multiTrend) return false;
                 if (c.key !== "name" && isHiddenPlayerCol(c.key)) return false;
                 vis[c.key] = true;
                 return true;
@@ -6471,12 +6531,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (state.sortCol === c.key) arrow = '<span class="arrow">' + (state.sortDir === -1 ? "▼" : "▲") + '</span>';
                 var sticky = stickyMap[c.key] || '';
                 var wxClass = "";
-                var trendClass = c.key === 'trend' ? ' trendCol' : '';
+                var trendClass = (c.key === 'trend' || c.key === 'trend3') ? ' trendCol' : '';
                 var olClass = (c.key === 'olPass' || c.key === 'olRun') ? ' olCol' : '';
                 var effClass = c.key === 'eff' ? ' effCol' : '';
                 var pickClass = c.key === 'pick' ? ' pickCol' : '';
                 var sellClass = c.key === 'sell' ? ' sellCol' : '';
-                var multiClass = c.key === 'trend' && state.multiTrend ? ' multiTrendCol' : '';
+                var multiClass = c.key === 'trend3' ? ' multiTrendCol' : '';
                 var adpClass = c.key === 'adp' ? ' adpCol' : '';
                 var valClass = c.key === 'val' ? ' valCol' : '';
                 h += '<th class="' + (sticky + wxClass + trendClass + olClass + effClass + pickClass + sellClass + multiClass + adpClass + valClass).trim() + '" onclick="sortCol(\'' + c.key + '\')">' + c.label + arrow + '</th>';
@@ -6518,22 +6578,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 var trend = getTrend(p.pid);
                 var trendHtml = "–";
-                if (state.multiTrend) {
-                    var mt = getMultiTrend(p.pid);
-                    if (mt && mt.length > 0) {
-                        trendHtml = mt.map(function(a) {
-                            if (a.dir === "up") return a.pct >= 999 ? '<span style="color:#4f4">▲ NEW</span>' : '<span style="color:#4f4">▲' + a.pct + '%</span>';
-                            if (a.dir === "down") return '<span style="color:#f44">▼' + Math.abs(a.pct) + '%</span>';
-                            return '<span style="color:#888">—</span>';
-                        }).join(' ');
-                    }
-                } else if (trend && !trend.same) {
+                var trendTitle = "";
+                if (trend && !trend.same) {
                     var arrowChar = trend.up ? "▲" : "▼";
                     var color = trend.pct > 5 ? "#4f4" : trend.pct > -5 ? "#fc3" : "#f44";
                     var arrows = "";
                     for (var ai = 0; ai < trend.arrows; ai++) arrows += arrowChar + (ai < trend.arrows - 1 ? '<br>' : '');
                     arrows = '<span style="font-size:8px;line-height:0.6;display:inline-block">' + arrows + '</span>';
-                    if (trend.pct >= 999) {
+                    if (trend.isNew) {
                         trendHtml = '<span style="color:' + color + '">' + arrows + ' NEW</span>';
                     } else {
                         var sign = trend.up ? "+" : "";
@@ -6541,6 +6593,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     }
                 } else if (trend && trend.same) {
                     trendHtml = '<span style="color:#888">—</span>';
+                }
+                if (trend && trend.weeks && trend.weeks.length === 4) {
+                    trendTitle = 'Last 2 games (Wk ' + trend.weeks[2] + ', ' + trend.weeks[3] + ') avg ' + trend.currAvg.toFixed(1) + ' vs prior 2 (Wk ' + trend.weeks[0] + ', ' + trend.weeks[1] + ') avg ' + trend.prevAvg.toFixed(1);
+                }
+                var trend3Html = "–";
+                var trend3Title = "";
+                if (state.multiTrend) {
+                    var mt = getMultiTrend(p.pid);
+                    trend3Html = getMultiTrendHtml(mt);
+                    trend3Title = getMultiTrendTitle(mt);
                 }
                 var olTeam = getOLTeam(p.team);
                 var olPassHtml = "–";
@@ -6632,7 +6694,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     lastHtml = metricAdjMarkup("last", applyMetricAdj("last", lastW.curr).toFixed(1), lastW.curr.toFixed(1));
                 }
                 if (vis.last) h += '<td class="actual">' + lastHtml + '</td>';
-                if (vis.trend) h += '<td class="' + (state.multiTrend ? 'multiTrendCol' : 'trendCol') + '">' + trendHtml + '</td>';
+                if (vis.trend) h += '<td class="trendCol"' + (trendTitle ? ' title="' + trendTitle + '"' : '') + '>' + trendHtml + '</td>';
+                if (vis.trend3) h += '<td class="trendCol multiTrendCol"' + (trend3Title ? ' title="' + trend3Title + '"' : '') + '>' + trend3Html + '</td>';
                 if (vis.olPass) h += '<td class="olCol">' + olPassHtml + '</td>';
                 if (vis.olRun) h += '<td class="olCol">' + olRunHtml + '</td>';
                 var avgHtml = "–";
@@ -8210,7 +8273,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div class="pmRow"><span class="pmLabel">Wx (' + Math.round(wdata.temp) + '°F, ' + Math.round(wdata.wd) + 'mph)</span><span class="pmVal" style="color:#4a4">' + (wdata.isIndoor ? '🏟️ Indoor' : wxEmoji(wdata.wc)) + ' No adj needed</span></div>';
             }
             h += '<div style="height:1px;background:rgba(0,229,255,0.15);margin:12px 0"></div>';
-            h += '<div class="pmRow"><span class="pmLabel">Trend (last 2 wks)</span>';
+            h += '<div class="pmRow"><span class="pmLabel">Trend (last 2 vs prior 2 games)</span>';
             var trend = getTrend(pid);
             if (trend && !trend.same) {
                 var arrowChar = trend.up ? "▲" : "▼";
@@ -8218,7 +8281,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var arrows = "";
                 for (var ai = 0; ai < trend.arrows; ai++) arrows += arrowChar + (ai < trend.arrows - 1 ? '<br>' : '');
                 arrows = '<span style="font-size:8px;line-height:0.6;display:inline-block">' + arrows + '</span>';
-                if (trend.pct >= 999) {
+                if (trend.isNew) {
                     h += '<span class="pmVal" style="color:' + color + '">' + arrows + ' NEW</span></div>';
                 } else {
                     var sign = trend.up ? "+" : "";
@@ -10301,6 +10364,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             else if (key === "multiTrend") localStorage.setItem("ffMultiTrend", val ? "1" : "0");
             else if (key === "sellSignal") localStorage.setItem("ffSellSignal", val ? "1" : "0");
             else if (key === "legendVisible") { localStorage.setItem("ffLegendVisible", val ? "1" : "0"); applyLegendVisibility(); }
+            if (key === "multiTrend") {
+                if (!val && state.sortCol === "trend3") {
+                    state.sortCol = "name";
+                    state.sortDir = 1;
+                }
+                rerenderFilterPanelIfOpen();
+            }
             renderTableIfActive();
         }
 
