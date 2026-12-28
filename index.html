@@ -2798,35 +2798,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return p;
         }
 
-        // Bundled all-weeks stats for a season: one request instead of one per
-        // week. Returns a map of week -> entries; missing weeks fall back to
-        // the single-week endpoint at the call sites.
-        var weekStatsBundleInFlight = {};
-        function fetchWeekStatsBundle(season, throughWeek) {
-            var through = parseInt(throughWeek, 10) || 0;
-            if (through < 1) return Promise.resolve({});
-            var key = String(season) + "|" + through;
-            if (weekStatsBundleInFlight[key]) return weekStatsBundleInFlight[key];
-            var url = WORKER_URL + "sleeper/stats/nfl/" + encodeURIComponent(season) + "/all?through=" + through;
-            var p = fetchJsonDedup(url, 45000).then(function(data) {
-                var weeks = {};
-                if (data && data.ok && data.weeks && typeof data.weeks === "object") {
-                    Object.keys(data.weeks).forEach(function(w) {
-                        var arr = data.weeks[w];
-                        if (Array.isArray(arr) && arr.length) weeks[w] = arr;
-                    });
-                }
-                return weeks;
-            }).catch(function() {
-                return {};
-            });
-            weekStatsBundleInFlight[key] = p;
-            p.then(function() {
-                if (weekStatsBundleInFlight[key] === p) delete weekStatsBundleInFlight[key];
-            });
-            return p;
-        }
-
         // ---- Storage/cache layer (IndexedDB primary, localStorage fallback) ----
         var FF_CACHE_DB_NAME = "audibleffCache";
         var FF_CACHE_STORE = "kv";
@@ -2837,7 +2808,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             "ffWeeklyRawWeekTs_",
             "ffSchedule_",
             "ffPastStats_v4_",
-            "ffSeasonProjTotal_v7_",
+            "ffSeasonProjTotal_v8_",
             "ffPrevStats_v2_",
             "ffAdpData_",
             "ffOLData_",
@@ -2988,7 +2959,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                                 if (k.indexOf("ffSchedule_") === 0) return 2;
                                 if (k.indexOf("ffPrevStats_v2_") === 0) return 3;
                                 if (k.indexOf("ffPastStats_v4_") === 0) return 4;
-                                if (k.indexOf("ffSeasonProjTotal_v7_") === 0) return 5;
+                                if (k.indexOf("ffSeasonProjTotal_v8_") === 0) return 5;
                                 if (k.indexOf("ffAdpData_") === 0) return 6;
                                 if (k.indexOf("ffOLData_") === 0) return 7;
                                 if (k.indexOf("ffInjuryData_v4_") === 0) return 8;
@@ -3095,7 +3066,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (!k) continue;
                     var obsolete =
                         (k.indexOf("ffPastStats_") === 0 && k.indexOf("ffPastStats_v4_") !== 0) ||
-                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v7_") !== 0) ||
+                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v8_") !== 0) ||
                         k.indexOf("ffSeasonProj_") === 0 ||
                         k.indexOf("ffSeasonProjTs_") === 0 ||
                         (k.indexOf("ffInjuryData_") === 0 && k.indexOf("ffInjuryData_v4_") !== 0);
@@ -4794,24 +4765,34 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
         async function fetchSeasonStats(season, weeks) {
             var totalWeeks = parseInt(weeks, 10) || weeksInSeason(season);
-            var bundle = await fetchWeekStatsBundle(season, totalWeeks);
             var allWeeks = new Array(totalWeeks + 1);
+            var weekNums = [];
+            for (var w = 1; w <= totalWeeks; w++) weekNums.push(w);
+            var cachedWeeks = await Promise.all(weekNums.map(function(wn) {
+                return cacheGet("ffWeekStats_" + season + "_" + wn);
+            }));
             var missingWeeks = [];
-            for (var w = 1; w <= totalWeeks; w++) {
-                var bw = bundle && bundle[String(w)];
-                if (Array.isArray(bw) && bw.length) allWeeks[w] = bw;
-                else missingWeeks.push(w);
+            for (var wi = 0; wi < totalWeeks; wi++) {
+                if (parseStatEntries(cachedWeeks[wi]).length) allWeeks[wi + 1] = cachedWeeks[wi];
+                else missingWeeks.push(wi + 1);
             }
-            if (missingWeeks.length) {
-                var missingResults = await Promise.all(missingWeeks.map(function(mw) {
+            var cacheWrites = [];
+            var batchSize = 6;
+            for (var bi = 0; bi < missingWeeks.length; bi += batchSize) {
+                var batch = missingWeeks.slice(bi, bi + batchSize);
+                var batchData = await Promise.all(batch.map(function(mw) {
                     return fetchWeekStatsRaw(season, mw);
                 }));
-                for (var i = 0; i < missingWeeks.length; i++) {
-                    allWeeks[missingWeeks[i]] = missingResults[i];
+                for (var bj = 0; bj < batch.length; bj++) {
+                    var mw = batch[bj];
+                    var wd = batchData[bj];
+                    if (parseStatEntries(wd).length) {
+                        allWeeks[mw] = wd;
+                        cacheWrites.push(cacheSet("ffWeekStats_" + season + "_" + mw, wd));
+                    }
                 }
             }
             var store = {};
-            var cacheWrites = [];
             for (var w2 = 1; w2 <= totalWeeks; w2++) {
                 var weekData = allWeeks[w2];
                 var entries = parseStatEntries(weekData);
@@ -4819,7 +4800,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 entries.forEach(function(entry) {
                     addStat(store, entry.pid, entry.stats, entry.team, false);
                 });
-                cacheWrites.push(cacheSet("ffWeekStats_" + season + "_" + w2, weekData));
             }
             if (cacheWrites.length) await Promise.all(cacheWrites);
             return store;
@@ -4846,28 +4826,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
             }
             var missingResults = {};
-            var stillMissing = [];
-            var totalSeasonWeeks = weeksInSeason(season);
-            var bundleWeeks = missingWeeks.filter(function(mw) {
-                return mw <= totalSeasonWeeks;
-            });
-            if (bundleWeeks.length) {
-                var maxBundleWeek = Math.max.apply(null, bundleWeeks);
-                var bundleData = await fetchWeekStatsBundle(season, maxBundleWeek);
-                bundleWeeks.forEach(function(mw) {
-                    var bw = bundleData && bundleData[String(mw)];
-                    if (Array.isArray(bw) && bw.length) missingResults[mw] = bw;
-                    else stillMissing.push(mw);
-                });
-            }
-            missingWeeks.forEach(function(mw) {
-                if (mw > totalSeasonWeeks) stillMissing.push(mw);
-            });
-            if (stillMissing.length) {
-                var indivResults = await Promise.all(stillMissing.map(function(mw) {
+            if (missingWeeks.length) {
+                var indivResults = await Promise.all(missingWeeks.map(function(mw) {
                     return fetchWeekStatsRaw(season, mw);
                 }));
-                stillMissing.forEach(function(mw, idx) {
+                missingWeeks.forEach(function(mw, idx) {
                     missingResults[mw] = indivResults[idx];
                 });
             }
@@ -4914,41 +4877,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var weeksToCheck = [];
             for (var w = startWeek; w <= week; w++) weeksToCheck.push(w);
 
-            var livePromise = fetchWeekStatsRaw(season, week);
-            var cachedList = await Promise.all(weeksToCheck.map(function(w) {
-                if (w < week) return cacheGet("ffWeekStats_" + season + "_" + w);
-                return Promise.resolve(null);
-            }));
-            var results = new Array(weeksToCheck.length);
-            var missingCompleted = [];
-            for (var ri = 0; ri < weeksToCheck.length; ri++) {
-                var rw = weeksToCheck[ri];
-                if (rw === week) continue;
-                if (parseStatEntries(cachedList[ri]).length) {
-                    results[ri] = cachedList[ri];
-                } else {
-                    missingCompleted.push(rw);
-                }
-            }
-            if (missingCompleted.length) {
-                var maxMissing = Math.max.apply(null, missingCompleted);
-                var bundleData = await fetchWeekStatsBundle(season, maxMissing);
-                var stillMissing = [];
-                missingCompleted.forEach(function(mw) {
-                    var bw = bundleData && bundleData[String(mw)];
-                    if (Array.isArray(bw) && bw.length) results[weeksToCheck.indexOf(mw)] = bw;
-                    else stillMissing.push(mw);
-                });
-                if (stillMissing.length) {
-                    var indiv = await Promise.all(stillMissing.map(function(mw) {
-                        return fetchWeekStatsRaw(season, mw);
-                    }));
-                    stillMissing.forEach(function(mw, idx) {
-                        results[weeksToCheck.indexOf(mw)] = indiv[idx];
-                    });
-                }
-            }
-            results[weeksToCheck.length - 1] = await livePromise;
+            var results = await Promise.all(
+                weeksToCheck.map(function(w) {
+                    if (w < week) {
+                        return cacheGet("ffWeekStats_" + season + "_" + w).then(function(cached) {
+                            if (parseStatEntries(cached).length) return cached;
+                            return fetchWeekStatsRaw(season, w);
+                        });
+                    }
+                    return fetchWeekStatsRaw(season, w);
+                })
+            );
 
             var weeklyScores = results.map(function(r) { return extractScores(r); });
             var currentIdx = weeksToCheck.indexOf(week);
@@ -5027,7 +4966,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 isNew: pct >= 999
             };
         }
-        async function fetchSeasonProjections(season, waitForPlayers) {
+        async function fetchSeasonProjections(season) {
             // Sleeper's state endpoint returns season as a string ("2026") while
             // getSeason() returns a number, so compare both as numbers (and prefer
             // the NFL state season when available).
@@ -5042,7 +4981,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (wkNow > 18) wkNow = 18;
                 rosStart = wkNow;
             }
-            var cacheKey = "ffSeasonProjTotal_v7_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
+            var cacheKey = "ffSeasonProjTotal_v8_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
             var cacheTsKey = cacheKey + "_ts";
             var cached = await cacheGet(cacheKey);
             var cachedTs = parseInt(await cacheGet(cacheTsKey) || "0", 10) || 0;
@@ -5054,78 +4993,41 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var rosTotals = {};
             var rosWeekCounts = {};
             var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
-            var snapshotPromise = fetchJsonDedup(WORKER_URL + "season-projections/" + encodeURIComponent(seasonNum), 20000);
-            var bundleUrl = WORKER_URL + "sleeper/projections/nfl/" + encodeURIComponent(seasonNum) + "/all?season_type=regular";
-            var bundle = await fetchJsonDedup(bundleUrl, 45000);
-            var bundleWeeks = (bundle && bundle.ok && bundle.weeks && typeof bundle.weeks === "object") ? bundle.weeks : null;
-            var projResults;
-            if (bundleWeeks) {
-                var missingWeeks = [];
-                projResults = projWeeks.map(function(w) {
-                    if (Object.prototype.hasOwnProperty.call(bundleWeeks, String(w))) {
-                        var bw = bundleWeeks[String(w)];
-                        return Array.isArray(bw) ? bw : Object.values(bw || {});
-                    }
-                    missingWeeks.push(w);
-                    return null;
-                });
-                if (missingWeeks.length) {
-                    var missingProjResults = await Promise.all(missingWeeks.map(function(w) {
-                        return fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000);
-                    }));
-                    missingWeeks.forEach(function(w, idx) {
-                        projResults[w - 1] = missingProjResults[idx];
-                    });
-                }
-            } else {
-                projResults = await Promise.all(projWeeks.map(function(w) {
+            // Fetch weeks in small batches and aggregate immediately so memory
+            // does not hold all 18 large raw payloads at once.
+            var projBatchSize = 3;
+            for (var pbi = 0; pbi < projWeeks.length; pbi += projBatchSize) {
+                var projBatch = projWeeks.slice(pbi, pbi + projBatchSize);
+                var projBatchResults = await Promise.all(projBatch.map(function(w) {
                     return fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000);
                 }));
-            }
-            var snapshot = await snapshotPromise;
-            if (waitForPlayers) {
-                try { await waitForPlayers; } catch (e) {}
-            }
-            projResults.forEach(function(data, wi) {
-                if (!data) return;
-                var w = projWeeks[wi];
-                var arr = Array.isArray(data) ? data : Object.values(data || {});
-                arr.forEach(function(entry) {
-                    var pid = entry.player_id;
-                    if (!pid) return;
-                    var s = entry.stats || entry;
-                    if (!s.pts_ppr && !s.pts_std && !s.pts_half_ppr && !s.pass_yd && !s.rush_yd && !s.rec_yd) return;
-                    var pts = getProjPts(s);
-                    if (!weeklyTotals[pid]) weeklyTotals[pid] = 0;
-                    weeklyTotals[pid] += pts;
-                    if (!playerWeekCounts[pid]) playerWeekCounts[pid] = 0;
-                    playerWeekCounts[pid]++;
-                    if (w >= rosStart) {
-                        if (!rosTotals[pid]) rosTotals[pid] = 0;
-                        rosTotals[pid] += pts;
-                        if (!rosWeekCounts[pid]) rosWeekCounts[pid] = 0;
-                        rosWeekCounts[pid]++;
-                    }
+                projBatchResults.forEach(function(data, idx) {
+                    if (!data) return;
+                    var w = projBatch[idx];
+                    var arr = Array.isArray(data) ? data : Object.values(data || {});
+                    arr.forEach(function(entry) {
+                        var pid = entry.player_id;
+                        if (!pid) return;
+                        var s = entry.stats || entry;
+                        if (!s.pts_ppr && !s.pts_std && !s.pts_half_ppr && !s.pass_yd && !s.rush_yd && !s.rec_yd) return;
+                        var pts = getProjPts(s);
+                        if (!weeklyTotals[pid]) weeklyTotals[pid] = 0;
+                        weeklyTotals[pid] += pts;
+                        if (!playerWeekCounts[pid]) playerWeekCounts[pid] = 0;
+                        playerWeekCounts[pid]++;
+                        if (w >= rosStart) {
+                            if (!rosTotals[pid]) rosTotals[pid] = 0;
+                            rosTotals[pid] += pts;
+                            if (!rosWeekCounts[pid]) rosWeekCounts[pid] = 0;
+                            rosWeekCounts[pid]++;
+                        }
+                    });
                 });
-            });
-            var snapPlayers = null;
-            if (snapshot && snapshot.status === "ready" && snapshot.players && typeof snapshot.players === "object" &&
-                (!snapshot.season || parseInt(snapshot.season, 10) === seasonNum)) {
-                snapPlayers = snapshot.players;
+                projBatchResults = null;
             }
             Object.keys(weeklyTotals).forEach(function(pid) {
-                var total = weeklyTotals[pid];
-                if (snapPlayers && snapPlayers[pid] && snapPlayers[pid].stats) {
-                    var pl = state.players ? state.players[pid] : null;
-                    var fp = (pl && pl.fantasy_positions) || [];
-                    var pos = (fp.length ? fp[0] : (pl ? pl.position : "")) || "";
-                    if (pos === "QB" || pos === "RB" || pos === "WR" || pos === "TE") {
-                        var snapPts = getProjPts(snapPlayers[pid].stats);
-                        if (snapPts > 0) total = snapPts;
-                    }
-                }
                 store[pid] = {
-                    total: total,
+                    total: weeklyTotals[pid],
                     weeks: playerWeekCounts[pid],
                     rosTotal: rosTotals[pid] || 0,
                     rosWeeks: rosWeekCounts[pid] || 0
@@ -5432,7 +5334,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.teamPassDefRaw = {};
                 var playersPromise = loadPlayersForSeason(season);
                 var projectionsPromise = fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000);
-                var seasonProjectionsPromise = fetchSeasonProjections(season, playersPromise);
+                var seasonProjectionsPromise = fetchSeasonProjections(season);
                 var seasonStatsPromise = fetchCurrentSeasonStats(season, week, true);
                 var recentWeeksPromise = fetchRecentWeeks(season, week);
                 var liveWeekPromise = fetchLiveWeekStats(season, week);
