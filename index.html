@@ -7568,7 +7568,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             opts = opts || {};
             if (!d || !d.ok) return { settingsChanged: false, rosterChanged: false };
             state.leagueData = d;
+            var prevWaiverOrderKey = JSON.stringify(state.waiverOrder || []);
             state.waiverOrder = d.waiverOrder || [];
+            var waiverOrderChanged = prevWaiverOrderKey !== JSON.stringify(state.waiverOrder);
             state.claims = d.claims || [];
             state.tradeBlock = d.tradeBlock || [];
             state.trades = d.trades || [];
@@ -7592,8 +7594,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             var rosterChanged = false;
             if (opts.hydrateRoster !== false) rosterChanged = hydrateLeagueRoster(d);
-            if (rosterChanged && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
+            if ((rosterChanged || waiverOrderChanged) && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
                 try { renderRosterList(); } catch (e) {}
+            }
+            if (waiverOrderChanged) {
+                var waiverPm = document.getElementById("playerModal");
+                var waiverPc = document.getElementById("playerModalContent");
+                if (waiverPm && waiverPm.classList.contains("show") && waiverPc && waiverPc.querySelector('[data-waiver-order-view="1"]')) {
+                    try { showWaiverOrderPopup(); } catch (e) {}
+                }
             }
             var me2 = localStorage.getItem("ffTeamName") || "";
             var rosterSyncPromise = null;
@@ -8027,6 +8036,73 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
         }
+
+        function getWaiverOrderTeams() {
+            var order = Array.isArray(state.waiverOrder) ? state.waiverOrder.slice() : [];
+            var members = [];
+            if (state.leagueData && state.leagueData.league && Array.isArray(state.leagueData.league.members)) {
+                members = state.leagueData.league.members.map(function(m) {
+                    return m && m.team ? m.team : "";
+                }).filter(function(t) { return !!t; });
+            }
+            if (members.length) {
+                order = order.filter(function(t) { return members.indexOf(t) >= 0; });
+                members.forEach(function(t) {
+                    if (order.indexOf(t) < 0) order.push(t);
+                });
+            }
+            return order;
+        }
+
+        function getWaiverPlaceInfo() {
+            var me = localStorage.getItem("ffTeamName") || "";
+            var order = getWaiverOrderTeams();
+            var idx = me ? order.indexOf(me) : -1;
+            return {
+                team: me,
+                order: order,
+                place: idx >= 0 ? idx + 1 : 0,
+                total: order.length
+            };
+        }
+
+        function getWaiverButtonText() {
+            var info = getWaiverPlaceInfo();
+            if (info.place > 0 && info.total > 0) return "Waivers " + info.place + "/" + info.total;
+            return "Waivers";
+        }
+
+        function waiverEsc(s) {
+            return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function showWaiverOrderPopup() {
+            var info = getWaiverPlaceInfo();
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<div data-waiver-order-view="1">';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding-right:28px">';
+            h += '<h2 style="font-size:16px;margin:0">Waiver Wire</h2>';
+            if (info.place > 0 && info.total > 0) {
+                h += '<span style="font-size:12px;font-weight:700;color:#00e5ff;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.35);border-radius:4px;padding:4px 8px;white-space:nowrap">Your place: ' + info.place + '/' + info.total + '</span>';
+            }
+            h += '</div>';
+            if (!info.order.length) {
+                h += '<div style="color:#888;font-size:13px;text-align:center;padding:20px">Waiver order is available once you join a league.</div>';
+            } else {
+                h += '<div style="font-size:11px;color:#889;margin-bottom:8px;line-height:1.4">1 is first priority. Your place is highlighted.</div>';
+                info.order.forEach(function(t, i) {
+                    var isMe = !!info.team && t === info.team;
+                    h += '<div data-waiver-team="1" data-waiver-rank="' + (i + 1) + '" style="display:flex;align-items:center;gap:10px;padding:8px 10px;margin:4px 0;border-radius:6px;border:1px solid ' + (isMe ? 'rgba(0,229,255,0.55)' : 'rgba(0,229,255,0.15)') + ';background:' + (isMe ? 'rgba(0,229,255,0.10)' : 'rgba(0,229,255,0.03)') + ';font-size:14px">';
+                    h += '<span style="width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:800;background:' + (isMe ? '#00e5ff' : 'rgba(0,229,255,0.12)') + ';color:' + (isMe ? '#04141a' : '#00e5ff') + '">' + (i + 1) + '</span>';
+                    h += '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:' + (isMe ? '700' : '500') + ';color:#fff">' + waiverEsc(t) + (isMe ? ' <span style="color:#00e5ff;font-size:11px">(You)</span>' : '') + '</span>';
+                    h += '</div>';
+                });
+            }
+            h += '</div>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
         function renderClaimsSection() {
             var claims = getClaims();
             var pending = getSortedPendingClaims(claims);
@@ -10914,13 +10990,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             h += renderClaimsSection();
             var tn = localStorage.getItem("ffTeamName") || "";
             var claimsCount = getClaims().filter(function(c) { return c.status === "pending"; }).length;
+            var waiverBtnText = getWaiverButtonText();
             var nameBtnStyle = "background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.45);border-radius:6px;padding:0 16px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#00e5ff;cursor:pointer;font-weight:600;white-space:nowrap;flex-shrink:0";
             var claimsBtnStyle = "background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.45);border-radius:6px;padding:0 16px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#00e5ff;cursor:pointer;font-weight:600;white-space:nowrap;flex-shrink:0";
             var nameBtnSmallStyle = "background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.22);border-radius:4px;padding:2px 7px;font-size:10px;line-height:1.2;color:#6bb;cursor:pointer;font-weight:500;white-space:nowrap;flex-shrink:0;opacity:0.85";
             var teamHeaderLeft = tn
                 ? '<span style="display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto"><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
                 : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
-            h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px">' + teamHeaderLeft + '<span style="display:flex;gap:6px;flex-shrink:0"><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
+            h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px">' + teamHeaderLeft + '<span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end"><button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + claimsBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
         }
 
