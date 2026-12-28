@@ -5835,76 +5835,471 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             showPlayerModal(pid);
         }
 
-        function quickAddPlayer(name) {
-            if (state.roster.indexOf(name) >= 0) return;
-            if (state.roster.length >= state.rosterSize) {
-                alert("Roster is full (" + state.rosterSize + "). Remove a player first.");
-                return;
-            }
-            var pos = getPlayerPos(name);
-            var rs = state.rosterSlots;
-            var placed = false;
-            var starterKeys = ["qb", "rb", "wr", "te", "dst", "k", "flex"];
-            if (state.superflex === "yes") starterKeys.push("flex2");
-            for (var k = 0; k < starterKeys.length; k++) {
-                var key = starterKeys[k];
-                var valid = getSlotPos(key);
-                if (valid.indexOf(pos) < 0) continue;
-                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
-                for (var i = 0; i < count; i++) {
-                    if (!rs[key][i]) {
-                        movePlayerToSlot(name, key, i);
-                        placed = true;
-                        break;
-                    }
-                }
-                if (placed) break;
-            }
-            if (!placed) {
-                var benchSize = getBenchSize();
-                if (state.rosterSlots.bench.length >= benchSize) {
-                    showRosterFullPopup(name);
-                    return;
-                }
-                movePlayerToSlot(name, "bench");
-            }
+        var addPlayerFlow = null;
+
+        function addFlowEsc(s) {
+            return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
         }
 
-        function showRosterFullPopup(newName) {
-            var rs = state.rosterSlots;
-            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
-            h += '<h2 style="font-size:15px;margin-bottom:4px">Roster Full – Release a Player</h2>';
-            h += '<div style="color:#888;font-size:12px;margin-bottom:12px">Adding <b style="color:#00e5ff">' + newName + '</b> requires releasing one player.</div>';
-            var starterKeys = ["qb", "rb", "wr", "te", "dst", "k", "flex"];
-            if (state.superflex === "yes") starterKeys.push("flex2");
-            var newPos = getPlayerPos(newName);
-            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Starters</div>';
-            starterKeys.forEach(function(key) {
-                var valid = getSlotPos(key);
-                if (valid.indexOf(newPos) < 0) return;
-                var count = key === "qb" ? state.lineupQB : key === "rb" ? state.lineupRB : key === "wr" ? state.lineupWR : key === "te" ? state.lineupTE : key === "flex" ? state.lineupFlex : key === "dst" ? state.lineupDst : key === "k" ? state.lineupK : state.superflexCount;
-                for (var i = 0; i < count; i++) {
-                    var occupant = rs[key][i];
-                    if (!occupant) continue;
-                    var lbl = (key === "flex2" ? "Wild Card" : key.toUpperCase()) + " " + (i + 1);
-                    h += '<div style="padding:8px 10px;margin:3px 0;background:rgba(255,68,68,0.06);border:1px solid rgba(255,68,68,0.3);border-radius:6px;cursor:pointer;font-size:13px;color:#fff" onclick="doRosterFullReplace(\'' + occupant.replace(/'/g, "\\'") + '\',\'' + newName.replace(/'/g, "\\'") + '\')">' + shortName(occupant) + ' <span style="color:#888;font-size:11px">(' + lbl + ')</span></div>';
-                }
-            });
-            var benchSize = getBenchSize();
-            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 6px">Bench</div>';
-            for (var b = 0; b < benchSize; b++) {
-                var bn = rs.bench[b];
-                if (!bn) continue;
-                h += '<div style="padding:8px 10px;margin:3px 0;background:rgba(255,68,68,0.06);border:1px solid rgba(255,68,68,0.3);border-radius:6px;cursor:pointer;font-size:13px;color:#fff" onclick="doRosterFullReplace(\'' + bn.replace(/'/g, "\\'") + '\',\'' + newName.replace(/'/g, "\\'") + '\')">' + shortName(bn) + ' <span style="color:#888;font-size:11px">(Bench ' + (b + 1) + ')</span></div>';
+        function addFlowInt(v) {
+            var n = Number(v);
+            return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+        }
+
+        function getAddSlotCount(key) {
+            if (key === "qb") return addFlowInt(state.lineupQB);
+            if (key === "rb") return addFlowInt(state.lineupRB);
+            if (key === "wr") return addFlowInt(state.lineupWR);
+            if (key === "te") return addFlowInt(state.lineupTE);
+            if (key === "flex") return addFlowInt(state.lineupFlex);
+            if (key === "flex2") return state.superflex === "yes" ? addFlowInt(state.superflexCount) : 0;
+            if (key === "dst") return addFlowInt(state.lineupDst);
+            if (key === "k") return addFlowInt(state.lineupK);
+            if (key === "bench") {
+                var b = typeof getBenchSize === "function" ? getBenchSize() : 0;
+                return isFinite(b) && b > 0 ? Math.floor(b) : 0;
             }
-            document.getElementById("playerModalContent").innerHTML = h;
-            document.getElementById("playerModal").classList.add("show");
+            if (key === "ir") return addFlowInt(state.irSize);
+            return 0;
+        }
+
+        function getAddStarterKeys() {
+            var keys = ["qb", "rb", "wr", "te", "dst", "k", "flex"];
+            if (state.superflex === "yes") keys.push("flex2");
+            return keys;
+        }
+
+        function getAddStarterDisplayDefs() {
+            var defs = [
+                { key: "qb", label: "QB", count: getAddSlotCount("qb") },
+                { key: "rb", label: "RB", count: getAddSlotCount("rb") },
+                { key: "wr", label: "WR", count: getAddSlotCount("wr") },
+                { key: "te", label: "TE", count: getAddSlotCount("te") },
+                { key: "flex", label: "Flex", count: getAddSlotCount("flex") }
+            ];
+            if (state.superflex === "yes") defs.push({ key: "flex2", label: "Wild Card", count: getAddSlotCount("flex2") });
+            defs.push({ key: "dst", label: "D/ST", count: getAddSlotCount("dst") });
+            defs.push({ key: "k", label: "K", count: getAddSlotCount("k") });
+            return defs;
+        }
+
+        function getAddSlotLabel(slot, idx) {
+            if (slot === "bench") return "Bench " + (idx + 1);
+            if (slot === "ir") return "IR " + (idx + 1);
+            var base = slot === "flex2" ? "Wild Card" : String(slot || "").toUpperCase();
+            return base + " " + (idx + 1);
+        }
+
+        function getAddRosterNames(slots) {
+            var rs = slots || state.rosterSlots || {};
+            var out = [];
+            ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "bench", "ir"].forEach(function(k) {
+                var arr = rs[k];
+                if (!Array.isArray(arr)) return;
+                arr.forEach(function(n) {
+                    if (n && out.indexOf(n) < 0) out.push(n);
+                });
+            });
+            return out;
+        }
+
+        function isRosterFullForSlots(slots) {
+            var count = getAddRosterNames(slots).length;
+            var size = addFlowInt(state.rosterSize);
+            return size > 0 && count >= size;
+        }
+
+        function isRosterFull() {
+            var count = getAddRosterNames(state.rosterSlots).length;
+            if (!count && state.roster && state.roster.length) count = state.roster.length;
+            var size = addFlowInt(state.rosterSize);
+            return size > 0 && count >= size;
+        }
+
+        function cloneSlotsForAdd(slots) {
+            var src = slots || state.rosterSlots || {};
+            var out = {};
+            ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "bench", "ir"].forEach(function(k) {
+                out[k] = Array.isArray(src[k]) ? src[k].slice() : [];
+            });
+            return out;
+        }
+
+        function findPlayerSlotInSlots(slots, name) {
+            var keys = ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "bench", "ir"];
+            for (var k = 0; k < keys.length; k++) {
+                var arr = slots[keys[k]];
+                if (!Array.isArray(arr)) continue;
+                var i = arr.indexOf(name);
+                if (i >= 0) return { slot: keys[k], idx: i };
+            }
+            return null;
+        }
+
+        function addSlotAllowsPlayer(slot, name) {
+            if (slot === "bench") return true;
+            if (slot === "ir") return false;
+            var pos = getPlayerPos(name);
+            if (!pos) return false;
+            var valid = getSlotPos(slot);
+            return valid.indexOf(pos) >= 0;
+        }
+
+        function isSlotEmptyForAdd(slots, slot, idx) {
+            var arr = slots[slot];
+            if (!Array.isArray(arr)) return true;
+            return !arr[idx];
+        }
+
+        function findOpenDestination(name, slots, preferred) {
+            slots = slots || state.rosterSlots;
+            if (preferred && preferred.slot && preferred.idx !== undefined && preferred.idx !== null) {
+                var ps = String(preferred.slot);
+                var pi = Number(preferred.idx);
+                if (isFinite(pi) && pi >= 0) {
+                    if (ps === "bench" && pi < getAddSlotCount("bench") && isSlotEmptyForAdd(slots, "bench", pi)) {
+                        return { slot: "bench", idx: pi, label: getAddSlotLabel("bench", pi) };
+                    }
+                    if (ps !== "bench" && ps !== "ir" && getAddSlotCount(ps) > 0 && pi < getAddSlotCount(ps) &&
+                        isSlotEmptyForAdd(slots, ps, pi) && addSlotAllowsPlayer(ps, name)) {
+                        return { slot: ps, idx: pi, label: getAddSlotLabel(ps, pi) };
+                    }
+                }
+            }
+            var keys = getAddStarterKeys();
+            for (var k = 0; k < keys.length; k++) {
+                var key = keys[k];
+                if (!addSlotAllowsPlayer(key, name)) continue;
+                var count = getAddSlotCount(key);
+                for (var i = 0; i < count; i++) {
+                    if (isSlotEmptyForAdd(slots, key, i)) return { slot: key, idx: i, label: getAddSlotLabel(key, i) };
+                }
+            }
+            var benchSize = getAddSlotCount("bench");
+            for (var b = 0; b < benchSize; b++) {
+                if (isSlotEmptyForAdd(slots, "bench", b)) return { slot: "bench", idx: b, label: getAddSlotLabel("bench", b) };
+            }
+            return null;
+        }
+
+        function placePlayerInAddSlots(slots, dest, name) {
+            var arr = Array.isArray(slots[dest.slot]) ? slots[dest.slot] : [];
+            while (arr.length <= dest.idx) arr.push("");
+            arr[dest.idx] = name;
+            slots[dest.slot] = arr;
+        }
+
+        function simulateAddTransaction(name, dropName, preferred, baseSlots) {
+            var slots = cloneSlotsForAdd(baseSlots || state.rosterSlots);
+            if (!name) return { ok: false, error: "No player selected." };
+            if (findPlayerSlotInSlots(slots, name)) return { ok: false, error: name + " is already on your roster." };
+            var dropLoc = null;
+            if (dropName) {
+                dropLoc = findPlayerSlotInSlots(slots, dropName);
+                if (!dropLoc) return { ok: false, error: "Selected drop player is not on your roster." };
+            }
+            if (dropLoc) {
+                var ds = dropLoc.slot;
+                var di = dropLoc.idx;
+                if (ds === "bench") {
+                    slots.bench[di] = name;
+                    return {
+                        ok: true,
+                        slots: slots,
+                        dest: { slot: "bench", idx: di, label: getAddSlotLabel("bench", di) },
+                        dropped: dropName
+                    };
+                }
+                if (ds === "ir") {
+                    if (typeof canGoToIR === "function" && canGoToIR(name)) {
+                        slots.ir[di] = name;
+                        return {
+                            ok: true,
+                            slots: slots,
+                            dest: { slot: "ir", idx: di, label: getAddSlotLabel("ir", di) },
+                            dropped: dropName
+                        };
+                    }
+                    slots.ir.splice(di, 1);
+                    var irDest = findOpenDestination(name, slots, preferred);
+                    if (irDest) {
+                        placePlayerInAddSlots(slots, irDest, name);
+                        return { ok: true, slots: slots, dest: irDest, dropped: dropName };
+                    }
+                    return { ok: false, error: "Can't place " + shortName(name) + " after dropping " + shortName(dropName) + "." };
+                }
+                if (addSlotAllowsPlayer(ds, name)) {
+                    slots[ds][di] = name;
+                    return {
+                        ok: true,
+                        slots: slots,
+                        dest: { slot: ds, idx: di, label: getAddSlotLabel(ds, di) },
+                        dropped: dropName
+                    };
+                }
+                slots[ds].splice(di, 1);
+                var dest = findOpenDestination(name, slots, preferred);
+                if (dest) {
+                    placePlayerInAddSlots(slots, dest, name);
+                    return { ok: true, slots: slots, dest: dest, dropped: dropName };
+                }
+                var openStarters = [];
+                var keys = getAddStarterKeys();
+                for (var k = 0; k < keys.length; k++) {
+                    var key = keys[k];
+                    var cnt = getAddSlotCount(key);
+                    for (var i = 0; i < cnt; i++) {
+                        if (isSlotEmptyForAdd(slots, key, i)) openStarters.push({ slot: key, idx: i });
+                    }
+                }
+                for (var oi = 0; oi < openStarters.length; oi++) {
+                    var open = openStarters[oi];
+                    var benchArr = slots.bench || [];
+                    for (var b = 0; b < benchArr.length; b++) {
+                        var mover = benchArr[b];
+                        if (!mover) continue;
+                        if (!addSlotAllowsPlayer(open.slot, mover)) continue;
+                        slots.bench.splice(b, 1);
+                        while (slots[open.slot].length <= open.idx) slots[open.slot].push("");
+                        slots[open.slot][open.idx] = mover;
+                        var benchDest = findOpenDestination(name, slots, preferred);
+                        if (benchDest) {
+                            placePlayerInAddSlots(slots, benchDest, name);
+                            return { ok: true, slots: slots, dest: benchDest, dropped: dropName };
+                        }
+                        slots[open.slot][open.idx] = "";
+                        slots.bench.splice(b, 0, mover);
+                    }
+                }
+                return { ok: false, error: "No valid spot for " + shortName(name) + " after dropping " + shortName(dropName) + "." };
+            }
+            if (isRosterFullForSlots(slots)) return { ok: false, error: "Roster is full. Select a player to drop." };
+            var noDropDest = findOpenDestination(name, slots, preferred);
+            if (!noDropDest) return { ok: false, error: "No open slot for " + shortName(name) + ". Select a player to drop." };
+            placePlayerInAddSlots(slots, noDropDest, name);
+            return { ok: true, slots: slots, dest: noDropDest, dropped: "" };
+        }
+
+        function openAddPlayerFlow(name, mode, opts) {
+            if (!name) return;
+            opts = opts || {};
+            if (state.roster && state.roster.indexOf(name) >= 0) return;
+            if (findPlayerSlotInSlots(state.rosterSlots || {}, name)) return;
+            state.modalPid = null;
+            addPlayerFlow = {
+                name: name,
+                mode: mode === "claim" ? "claim" : "add",
+                dropName: opts.dropName || null,
+                preferred: (opts.slot !== undefined && opts.slot !== null && opts.slot !== "") ? { slot: opts.slot, idx: opts.idx } : null,
+                error: "",
+                submitting: false,
+                _rendered: false
+            };
+            renderAddPlayerPopup();
+        }
+
+        function quickAddPlayer(name) {
+            if (!name) return;
+            openAddPlayerFlow(name, "add");
+        }
+
+        function showRosterFullPopup(newName, preferredSlot, preferredIdx) {
+            openAddPlayerFlow(newName, canAddImmediately(newName) ? "add" : "claim", { slot: preferredSlot, idx: preferredIdx });
         }
 
         function doRosterFullReplace(releaseName, newName) {
-            removePlayerFromRoster(releaseName);
+            openAddPlayerFlow(newName, canAddImmediately(newName) ? "add" : "claim", { dropName: releaseName });
+            confirmAddPlayer();
+        }
+
+        function toggleAddPlayerDrop(name) {
+            if (!addPlayerFlow || !name || addPlayerFlow.submitting) return;
+            addPlayerFlow.dropName = addPlayerFlow.dropName === name ? null : name;
+            addPlayerFlow.error = "";
+            renderAddPlayerPopup();
+        }
+
+        function selectAddDestination(slot, idx) {
+            if (!addPlayerFlow || addPlayerFlow.submitting) return;
+            if (!slot || slot === "ir") return;
+            var i = Number(idx);
+            if (!isFinite(i) || i < 0) return;
+            if (slot !== "bench" && !addSlotAllowsPlayer(slot, addPlayerFlow.name)) return;
+            if (i >= getAddSlotCount(slot)) return;
+            if (!isSlotEmptyForAdd(state.rosterSlots, slot, i)) return;
+            addPlayerFlow.preferred = { slot: slot, idx: i };
+            addPlayerFlow.error = "";
+            renderAddPlayerPopup();
+        }
+
+        function renderAddFlowRow(slot, idx, label, occupant, opts) {
+            var flow = opts.flow;
+            var dest = opts.dest;
+            var dropName = flow.dropName || "";
+            var isDrop = !!occupant && occupant === dropName;
+            var isDest = !!(dest && dest.slot === slot && dest.idx === idx);
+            var clickableDrop = !!occupant && !flow.submitting;
+            var clickableDest = !occupant && !flow.submitting && slot !== "ir" && (slot === "bench" || addSlotAllowsPlayer(slot, flow.name));
+            var eligibleOpen = clickableDest && !isDest;
+            var style = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;margin:3px 0;border-radius:6px;border:1px solid rgba(0,229,255,0.12);font-size:13px;";
+            if (isDrop) style += "border-color:#f44;background:rgba(255,68,68,0.13);";
+            else if (isDest) style += "border-color:#4f4;background:rgba(100,255,100,0.10);";
+            else if (eligibleOpen) style += "border-color:rgba(100,255,100,0.3);background:rgba(100,255,100,0.03);";
+            if (isDest) style += "box-shadow:inset 0 0 0 1px rgba(100,255,100,0.45);";
+            if (!occupant && !isDest) style += eligibleOpen ? "opacity:0.95;" : "opacity:0.55;";
+            if (clickableDrop || clickableDest) style += "cursor:pointer;";
+            var attrs = ' data-add-slot="' + addFlowEsc(slot) + '" data-add-idx="' + idx + '"';
+            if (clickableDrop) {
+                attrs += ' data-add-drop="' + addFlowEsc(occupant) + '" data-drop-selected="' + (isDrop ? "1" : "0") + '" title="' + (isDrop ? "Click to cancel drop" : "Click to select as drop") + '" onclick="toggleAddPlayerDrop(this.getAttribute(\'data-add-drop\'))"';
+            } else if (clickableDest) {
+                attrs += ' data-add-dest-option="' + addFlowEsc(slot + "_" + idx) + '" title="Click to place player here" onclick="selectAddDestination(\'' + slot + '\',' + idx + ')"';
+            }
+            var left = "";
+            if (occupant) {
+                left += '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">';
+                left += '<b style="color:' + (isDrop ? "#f88" : "#fff") + ';' + (isDrop ? "text-decoration:line-through;" : "") + '">' + addFlowEsc(shortName(occupant)) + '</b>';
+                var opos = getPlayerPos(occupant);
+                if (opos) left += ' <span style="color:#888;font-size:11px">' + addFlowEsc(displayPos(opos)) + '</span>';
+                if (isDrop) left += ' <span style="color:#f44;font-size:10px;font-weight:800;border:1px solid rgba(244,68,68,0.55);border-radius:3px;padding:1px 4px;margin-left:4px">DROP</span>';
+                if (isDest) left += ' <span style="color:#4f4;font-size:10px;font-weight:800;border:1px solid rgba(100,255,100,0.55);border-radius:3px;padding:1px 4px;margin-left:4px">ADD HERE</span>';
+                left += '</span>';
+            } else if (isDest) {
+                left += '<span style="color:#4f4;font-weight:700;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Add ' + addFlowEsc(shortName(flow.name)) + ' here</span>';
+            } else if (clickableDest) {
+                left += '<span style="color:#6c9;font-size:11px">Open — click to place here</span>';
+            } else {
+                left += '<span style="color:#556;font-size:11px">Empty</span>';
+            }
+            var right = '<span style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:2px 7px;font-size:10px;font-weight:700;color:#00e5ff;white-space:nowrap">' + addFlowEsc(label) + '</span>';
+            return '<div' + attrs + ' style="' + style + '">' + left + right + '</div>';
+        }
+
+        function renderAddPlayerPopup() {
+            var flow = addPlayerFlow;
+            if (!flow) return;
+            var box = document.getElementById("playerModalContent");
+            var modal = document.getElementById("playerModal");
+            if (!box || !modal) return;
+            var prevScroll = flow._rendered ? box.scrollTop : 0;
+            var slots = cloneSlotsForAdd(state.rosterSlots || {});
+            var sim = simulateAddTransaction(flow.name, flow.dropName, flow.preferred, state.rosterSlots || {});
+            var dest = sim.ok ? sim.dest : null;
+            var rosterNames = getAddRosterNames(state.rosterSlots || {});
+            var rosterSize = addFlowInt(state.rosterSize);
+            var dropName = flow.dropName || "";
+            var h = '<button class="closeBtn" onclick="hideModals()" aria-label="Close">&times;</button>';
+            h += '<div data-add-player-flow="1">';
+            h += '<h2 style="font-size:17px;margin:0 0 6px;padding-right:28px">Add Player to Roster</h2>';
+            var pos = getPlayerPos(flow.name);
+            var team = getPlayerTeam(flow.name);
+            h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:6px">';
+            h += '<span style="font-size:14px;font-weight:700;color:#fff">' + addFlowEsc(shortName(flow.name)) + '</span>';
+            if (pos) h += '<span style="font-size:11px;font-weight:700;color:' + posColor(pos) + '">' + addFlowEsc(displayPos(pos)) + '</span>';
+            if (team) h += '<span style="font-size:11px;color:#888">' + addFlowEsc(team) + '</span>';
+            h += '<span style="margin-left:auto;font-size:11px;color:#889;white-space:nowrap">Roster ' + rosterNames.length + (rosterSize ? '/' + rosterSize : '') + '</span>';
+            h += '</div>';
+            if (flow.mode === "claim") {
+                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:6px 8px;margin-bottom:8px;line-height:1.4">Waiver claim — processes Wednesday at ' + addFlowEsc(formatWaiverClearLabel(state.waiverClearTime)) + '.</div>';
+            }
+            if (dropName && sim.ok && dest) {
+                h += '<div style="font-size:12px;color:#4f4;margin-bottom:6px;line-height:1.4">Dropping <b style="color:#f88">' + addFlowEsc(shortName(dropName)) + '</b>. Adding <b>' + addFlowEsc(shortName(flow.name)) + '</b> to <b>' + addFlowEsc(dest.label) + '</b>.</div>';
+            } else if (!dropName && sim.ok && dest) {
+                h += '<div style="font-size:12px;color:#4f4;margin-bottom:6px;line-height:1.4">Will add to <b>' + addFlowEsc(dest.label) + '</b>. Select a player below if you want to drop someone.</div>';
+            } else if (!flow.error) {
+                var warnMsg;
+                if (dropName) warnMsg = sim.error || "Unable to make room for this player. Select a different player to drop.";
+                else if (isRosterFull()) warnMsg = 'Roster is full' + (rosterSize ? ' (' + rosterNames.length + '/' + rosterSize + ')' : '') + '. Select a player below to drop, then click Add.';
+                else warnMsg = sim.error || "No open slot available. Select a player below to drop, then click Add.";
+                h += '<div data-add-warning="1" style="font-size:12px;color:#fa0;margin-bottom:6px;line-height:1.4">' + addFlowEsc(warnMsg) + '</div>';
+            }
+            if (flow.error) {
+                h += '<div data-add-error="1" style="font-size:12px;color:#f66;background:rgba(255,68,68,0.08);border:1px solid rgba(255,68,68,0.3);border-radius:6px;padding:6px 8px;margin-bottom:8px">' + addFlowEsc(flow.error) + '</div>';
+            }
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 4px;font-weight:700">Starting Lineup</div>';
+            getAddStarterDisplayDefs().forEach(function(sd) {
+                for (var i = 0; i < sd.count; i++) {
+                    var occ = slots[sd.key] && slots[sd.key][i] ? slots[sd.key][i] : "";
+                    h += renderAddFlowRow(sd.key, i, getAddSlotLabel(sd.key, i), occ, { flow: flow, dest: dest });
+                }
+            });
+            var benchSize = getAddSlotCount("bench");
+            var benchArr = slots.bench || [];
+            var benchLen = Math.max(benchSize, benchArr.length);
+            var benchCount = benchArr.filter(function(n) { return !!n; }).length;
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 4px;font-weight:700">Bench (' + benchCount + '/' + benchSize + ')</div>';
+            for (var b = 0; b < benchLen; b++) {
+                var bocc = benchArr[b] || "";
+                h += renderAddFlowRow("bench", b, getAddSlotLabel("bench", b), bocc, { flow: flow, dest: dest });
+            }
+            var irSize = getAddSlotCount("ir");
+            var irArr = slots.ir || [];
+            var irLen = Math.max(irSize, irArr.length);
+            if (irLen > 0) {
+                var irCount = irArr.filter(function(n) { return !!n; }).length;
+                h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 4px;font-weight:700">Injured Reserve (' + irCount + '/' + irSize + ')</div>';
+                for (var r = 0; r < irLen; r++) {
+                    var rocc = irArr[r] || "";
+                    h += renderAddFlowRow("ir", r, getAddSlotLabel("ir", r), rocc, { flow: flow, dest: dest });
+                }
+            }
+            var disabled = flow.submitting || !sim.ok;
+            var btnLabel = flow.submitting ? "Adding..." : (dropName ? "Add & Drop" : "Add");
+            var btnStyle = "flex:1;padding:10px 14px;border-radius:6px;font-size:14px;font-weight:800;transition:all 0.12s;";
+            if (disabled) btnStyle += "background:#243030;border:2px solid #3b4949;color:#6b7a7a;cursor:not-allowed;opacity:0.85;";
+            else if (dropName) btnStyle += "background:#4f4;border:2px solid #aaffaa;color:#04140a;cursor:pointer;box-shadow:0 0 14px rgba(100,255,100,0.45);";
+            else btnStyle += "background:rgba(100,255,100,0.14);border:2px solid #4f4;color:#4f4;cursor:pointer;";
+            h += '<div style="position:sticky;bottom:-20px;background:#1a2a2a;padding:10px 0 20px;margin-top:12px;border-top:1px solid rgba(0,229,255,0.15);display:flex;gap:8px;align-items:center">';
+            h += '<button type="button" onclick="hideModals()" ' + (flow.submitting ? 'disabled ' : '') + ' style="flex:0 0 auto;padding:10px 14px;border-radius:6px;background:transparent;border:1px solid rgba(0,229,255,0.3);color:#9bb;font-size:13px;cursor:pointer">Cancel</button>';
+            h += '<button type="button" id="addPlayerConfirmBtn" data-add-confirm="1" ' + (disabled ? 'disabled aria-disabled="true" ' : 'onclick="confirmAddPlayer()" ') + 'style="' + btnStyle + '">' + btnLabel + '</button>';
+            h += '</div>';
+            h += '</div>';
+            box.innerHTML = h;
+            modal.classList.add("show");
+            if (flow._rendered) box.scrollTop = prevScroll;
+            else {
+                box.scrollTop = 0;
+                flow._rendered = true;
+            }
+        }
+
+        function confirmAddPlayer() {
+            var flow = addPlayerFlow;
+            if (!flow || flow.submitting) return;
+            var dropName = flow.dropName || null;
+            var sim = simulateAddTransaction(flow.name, dropName, flow.preferred, state.rosterSlots || {});
+            if (!sim.ok) {
+                flow.error = sim.error || "Unable to add player.";
+                renderAddPlayerPopup();
+                return;
+            }
+            if (flow.mode === "claim") {
+                flow.error = "";
+                flow.submitting = true;
+                renderAddPlayerPopup();
+                var dest = sim.dest || { slot: "bench", idx: null };
+                doQueueClaimRequest(flow.name, "add", dest.slot, dest.idx, dropName, {
+                    onSuccess: function() {
+                        addPlayerFlow = null;
+                        hideModals();
+                    },
+                    onError: function(msg) {
+                        if (addPlayerFlow && addPlayerFlow.name === flow.name) {
+                            addPlayerFlow.submitting = false;
+                            addPlayerFlow.error = msg || "Failed to queue claim.";
+                            renderAddPlayerPopup();
+                        }
+                    }
+                });
+                return;
+            }
+            state.rosterSlots = sim.slots;
+            addPlayerFlow = null;
             hideModals();
-            quickAddPlayer(newName);
+            saveRosterSlots();
+            renderRosterList();
+            var rb = document.getElementById("rosterBtn");
+            if (!rb || !rb.classList.contains("active")) renderTable();
+            renderMyGames();
         }
 
         function renderTableIfActive() {
@@ -7249,37 +7644,61 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() {});
         }
 
-        function queueClaim(name, action, slot, idx) {
+        function doQueueClaimRequest(name, action, slot, idx, dropName, opts) {
+            opts = opts || {};
+            function done(claims) {
+                if (claims) state.claims = claims;
+                if (typeof opts.onSuccess === "function") opts.onSuccess();
+                else hideModals();
+                refreshClaimsViews();
+            }
+            function failed(msg) {
+                if (typeof opts.onError === "function") opts.onError(msg);
+                else alert(msg);
+            }
             if (!state.leagueCode) {
                 var local = getClaims();
-                local.push({ name: name, action: action, ts: Date.now(), status: "pending" });
+                var rec = { name: name, action: action, ts: Date.now(), status: "pending" };
+                if (slot) rec.slot = slot;
+                if (idx !== undefined && idx !== null) rec.idx = idx;
+                if (dropName) rec.dropName = dropName;
+                local.push(rec);
                 saveClaims(local);
-                hideModals();
-                refreshClaimsViews();
+                done(null);
                 return;
+            }
+            var payload = {
+                code: state.leagueCode,
+                token: getLeagueToken(state.leagueCode),
+                team: localStorage.getItem("ffTeamName") || "",
+                name: name,
+                action: action,
+                slot: slot || "bench",
+                idx: idx !== undefined ? idx : null,
+                pos: getPlayerPos(name)
+            };
+            if (dropName) {
+                payload.dropName = dropName;
+                if (typeof getRosterPositionsMap === "function") {
+                    try { payload.positions = getRosterPositionsMap(state.rosterSlots); } catch (e) {}
+                }
             }
             fetch(WORKER_URL + "league/claim", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    code: state.leagueCode,
-                    token: getLeagueToken(state.leagueCode),
-                    team: localStorage.getItem("ffTeamName") || "",
-                    name: name,
-                    action: action,
-                    slot: slot || "bench",
-                    idx: idx !== undefined ? idx : null,
-                    pos: getPlayerPos(name)
-                })
+                body: JSON.stringify(payload)
             }).then(function(r) { return r.json(); }).then(function(d) {
-                if (d.ok) {
-                    state.claims = d.claims || [];
-                    hideModals();
-                    refreshClaimsViews();
-                } else {
-                    alert(d.error || "Failed to queue claim.");
-                }
-            }).catch(function() { alert("Network error."); });
+                if (d && d.ok) done(d.claims || []);
+                else failed((d && d.error) || "Failed to queue claim.");
+            }).catch(function() { failed("Network error."); });
+        }
+
+        function queueClaim(name, action, slot, idx, dropName) {
+            if (action === "add") {
+                openAddPlayerFlow(name, "claim", { slot: slot, idx: idx });
+                return;
+            }
+            doQueueClaimRequest(name, action, slot, idx, dropName || "", {});
         }
 
         function processClaims() {
@@ -7592,7 +8011,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     } else {
                         actions = '<span style="display:flex;gap:4px;margin-left:8px;flex-shrink:0"><button type="button" data-claim-act="up" data-claim-id="' + id + '" title="Move up" aria-label="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 8px' + (i === 0 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-claim-act="down" data-claim-id="' + id + '" title="Move down" aria-label="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 8px' + (i === pending.length - 1 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-claim-act="remove" data-claim-id="' + id + '" title="Remove claim" aria-label="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:13px;line-height:1;padding:4px 8px">×</button></span>';
                     }
-                    h += '<div data-claim-row="1" data-claim-id="' + id + '" style="display:flex;align-items:center;padding:8px;margin:4px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:14px"><span style="color:' + color + ';font-weight:700;margin-right:10px;flex-shrink:0">' + icon + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px;margin-left:6px;white-space:nowrap">' + time + '</span>' + actions + '</div>';
+                    h += '<div data-claim-row="1" data-claim-id="' + id + '" style="display:flex;align-items:center;padding:8px;margin:4px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:14px"><span style="color:' + color + ';font-weight:700;margin-right:10px;flex-shrink:0">' + icon + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + shortName(c.name) + (c.dropName ? ' <span style="color:#f66;font-size:10px;font-weight:600">(Drop ' + shortName(c.dropName) + ')</span>' : '') + '</span><span style="color:#888;font-size:11px;margin-left:6px;white-space:nowrap">' + time + '</span>' + actions + '</div>';
                 });
                 h += '</div>';
             }
@@ -7620,7 +8039,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var color = c.action === "add" ? "#fa0" : "#f44";
                     var icon = c.action === "add" ? "+" : "✕";
                     var time = formatClaimDateTime(c.ts);
-                    h += '<div data-claim-row="1" data-claim-id="' + id + '" style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px;flex-shrink:0">' + icon + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + shortName(c.name) + '</span><span style="color:#888;font-size:11px;margin-left:6px;white-space:nowrap">Pending · ' + time + '</span><span style="display:flex;gap:4px;margin-left:8px;flex-shrink:0"><button type="button" data-claim-act="up" data-claim-id="' + id + '" title="Move up" aria-label="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px' + (i === 0 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-claim-act="down" data-claim-id="' + id + '" title="Move down" aria-label="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px' + (i === pending.length - 1 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-claim-act="remove" data-claim-id="' + id + '" title="Remove claim" aria-label="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px">×</button></span></div>';
+                    h += '<div data-claim-row="1" data-claim-id="' + id + '" style="display:flex;align-items:center;padding:6px 8px;margin:3px 0;background:rgba(255,170,0,0.04);border:1px solid rgba(255,170,0,0.2);border-radius:6px;font-size:13px"><span style="color:' + color + ';font-weight:700;margin-right:8px;flex-shrink:0">' + icon + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + shortName(c.name) + (c.dropName ? ' <span style="color:#f66;font-size:10px;font-weight:600">(Drop ' + shortName(c.dropName) + ')</span>' : '') + '</span><span style="color:#888;font-size:11px;margin-left:6px;white-space:nowrap">Pending · ' + time + '</span><span style="display:flex;gap:4px;margin-left:8px;flex-shrink:0"><button type="button" data-claim-act="up" data-claim-id="' + id + '" title="Move up" aria-label="Move up" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px' + (i === 0 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-claim-act="down" data-claim-id="' + id + '" title="Move down" aria-label="Move down" style="background:none;border:1px solid rgba(0,229,255,0.3);border-radius:4px;color:#00e5ff;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px' + (i === pending.length - 1 ? ';opacity:0.3;cursor:default' : '') + '"' + (i === pending.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-claim-act="remove" data-claim-id="' + id + '" title="Remove claim" aria-label="Remove claim" style="background:none;border:1px solid #f44;border-radius:4px;color:#f44;cursor:pointer;font-size:13px;line-height:1;padding:4px 7px">×</button></span></div>';
                 });
             }
             if (recent.length) {
@@ -7650,7 +8069,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return '<button onclick="openTradeProposal(\'' + name.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')" style="' + btnStyle + ';border:2px solid #88f;color:#88f">Trade</button>';
             }
             if (canAddImmediately(name)) {
-                return '<button onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\');hideModals()" style="' + btnStyle + ';border:2px solid rgba(100,255,100,0.5);color:#4f4">+ Add</button>';
+                return '<button onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')" style="' + btnStyle + ';border:2px solid rgba(100,255,100,0.5);color:#4f4">+ Add</button>';
             }
             return '<button onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\',\'bench\',null)" style="' + btnStyle + ';border:2px solid #fa0;color:#fa0">+ Add</button>';
         }
@@ -10775,17 +11194,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 alert(name + " is not eligible for this slot.");
                 return;
             }
-            if (state.roster.indexOf(name) >= 0) {
+            if (state.roster.indexOf(name) >= 0 || findPlayerSlotInSlots(state.rosterSlots || {}, name)) {
                 alert(name + " is already on your roster.");
                 return;
             }
-            var total = state.roster.length;
-            if (total >= state.rosterSize) {
-                showRosterFullPopup(name);
-                return;
-            }
-            movePlayerToSlot(name, slot, idx);
-            renderRosterList();
+            openAddPlayerFlow(name, canAddImmediately(name) ? "add" : "claim", { slot: slot, idx: idx });
         }
 
         function promoteBench(name, benchIdx) {
@@ -11116,6 +11529,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function hideModals() {
             state.modalPid = null;
             claimsEditMode = false;
+            addPlayerFlow = null;
             closeLeagueChat();
             document.getElementById("rosterModal").classList.remove("show");
             document.getElementById("playerSearchModal").classList.remove("show");
