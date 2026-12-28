@@ -2808,7 +2808,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             "ffWeeklyRawWeekTs_",
             "ffSchedule_",
             "ffPastStats_v4_",
-            "ffSeasonProjTotal_v8_",
+            "ffSeasonProjTotal_v9_",
             "ffPrevStats_v2_",
             "ffAdpData_",
             "ffOLData_",
@@ -2959,7 +2959,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                                 if (k.indexOf("ffSchedule_") === 0) return 2;
                                 if (k.indexOf("ffPrevStats_v2_") === 0) return 3;
                                 if (k.indexOf("ffPastStats_v4_") === 0) return 4;
-                                if (k.indexOf("ffSeasonProjTotal_v8_") === 0) return 5;
+                                if (k.indexOf("ffSeasonProjTotal_v9_") === 0) return 5;
                                 if (k.indexOf("ffAdpData_") === 0) return 6;
                                 if (k.indexOf("ffOLData_") === 0) return 7;
                                 if (k.indexOf("ffInjuryData_v4_") === 0) return 8;
@@ -3066,7 +3066,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (!k) continue;
                     var obsolete =
                         (k.indexOf("ffPastStats_") === 0 && k.indexOf("ffPastStats_v4_") !== 0) ||
-                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v8_") !== 0) ||
+                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v9_") !== 0) ||
                         k.indexOf("ffSeasonProj_") === 0 ||
                         k.indexOf("ffSeasonProjTs_") === 0 ||
                         (k.indexOf("ffInjuryData_") === 0 && k.indexOf("ffInjuryData_v4_") !== 0);
@@ -3876,6 +3876,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function computeValRanks() {
+            var elapsed = parseInt(state.weeksElapsed || state.nflWeek || getWeek(), 10);
+            if (!isFinite(elapsed) || elapsed < 1) elapsed = 1;
             var posPlayers = {
                 QB: [],
                 RB: [],
@@ -3890,10 +3892,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!pl || !pl.active) return;
                 var fp = pl.fantasy_positions || [];
                 var pos = fp.length ? fp[0] : pl.position;
-                if (posPlayers[pos]) posPlayers[pos].push({
+                if (!posPlayers[pos]) return;
+                var sp = state.seasonProjections ? state.seasonProjections[pid] : null;
+                var outForSeason = String(pl.injury_status || "").toUpperCase() === "IR" ||
+                    (!!sp && sp.weeks > 0 && !sp.rosWeeks);
+                posPlayers[pos].push({
                     pid: pid,
                     pts: ss.total,
-                    weeks: ss.weeks
+                    weeks: ss.weeks,
+                    outForSeason: outForSeason
                 });
             });
             var N = state.leagueSize;
@@ -3915,9 +3922,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 replacement[pos] = posPlayers[pos][idx] ? (posPlayers[pos][idx].weeks > 0 ? posPlayers[pos][idx].pts / posPlayers[pos][idx].weeks : 0) : 0;
                 if (pos === "K") return;
                 posPlayers[pos].forEach(function(p) {
+                    if (p.outForSeason) return;
                     all.push({
                         pid: p.pid,
-                        vorp: p.pts - (replacement[pos] * p.weeks)
+                        vorp: p.pts - (replacement[pos] * elapsed)
                     });
                 });
             });
@@ -3929,8 +3937,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 ranks[p.pid] = i + 1;
             });
             posPlayers.K.sort(function(a, b) { return b.pts - a.pts; });
-            posPlayers.K.forEach(function(p, i) {
-                ranks[p.pid] = all.length + i + 1;
+            var kIdx = 0;
+            posPlayers.K.forEach(function(p) {
+                if (p.outForSeason) return;
+                ranks[p.pid] = all.length + (++kIdx);
             });
             state.valRanks = ranks;
             state.replacementLevels = replacement;
@@ -4966,7 +4976,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 isNew: pct >= 999
             };
         }
-        async function fetchSeasonProjections(season) {
+        async function fetchSeasonProjections(season, waitForPlayers) {
             // Sleeper's state endpoint returns season as a string ("2026") while
             // getSeason() returns a number, so compare both as numbers (and prefer
             // the NFL state season when available).
@@ -4981,7 +4991,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (wkNow > 18) wkNow = 18;
                 rosStart = wkNow;
             }
-            var cacheKey = "ffSeasonProjTotal_v8_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
+            var cacheKey = "ffSeasonProjTotal_v9_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
             var cacheTsKey = cacheKey + "_ts";
             var cached = await cacheGet(cacheKey);
             var cachedTs = parseInt(await cacheGet(cacheTsKey) || "0", 10) || 0;
@@ -4993,6 +5003,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var rosTotals = {};
             var rosWeekCounts = {};
             var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+            // The pinned season snapshot holds Sleeper's preseason (August) season
+            // projections; weekly endpoints shift in-season and must not replace it.
+            var snapshotPromise = fetchJsonDedup(WORKER_URL + "season-projections/" + encodeURIComponent(seasonNum), 20000);
             // Fetch weeks in small batches and aggregate immediately so memory
             // does not hold all 18 large raw payloads at once.
             var projBatchSize = 3;
@@ -5025,9 +5038,32 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 projBatchResults = null;
             }
+            var snapshot = await snapshotPromise;
+            var playersMap = state.players || {};
+            if (waitForPlayers) {
+                try {
+                    var waitedPlayers = await waitForPlayers;
+                    if (waitedPlayers && typeof waitedPlayers === "object") playersMap = waitedPlayers;
+                } catch (e) {}
+            }
+            var snapPlayers = null;
+            if (snapshot && snapshot.status === "ready" && snapshot.players && typeof snapshot.players === "object" &&
+                (!snapshot.season || parseInt(snapshot.season, 10) === seasonNum)) {
+                snapPlayers = snapshot.players;
+            }
             Object.keys(weeklyTotals).forEach(function(pid) {
+                var total = weeklyTotals[pid];
+                if (snapPlayers && snapPlayers[pid] && snapPlayers[pid].stats) {
+                    var pl = playersMap[pid];
+                    var fp = (pl && pl.fantasy_positions) || [];
+                    var pos = (fp.length ? fp[0] : (pl ? pl.position : "")) || "";
+                    if (pos === "QB" || pos === "RB" || pos === "WR" || pos === "TE") {
+                        var snapPts = getProjPts(snapPlayers[pid].stats);
+                        if (snapPts > 0) total = snapPts;
+                    }
+                }
                 store[pid] = {
-                    total: weeklyTotals[pid],
+                    total: total,
                     weeks: playerWeekCounts[pid],
                     rosTotal: rosTotals[pid] || 0,
                     rosWeeks: rosWeekCounts[pid] || 0
@@ -5334,7 +5370,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.teamPassDefRaw = {};
                 var playersPromise = loadPlayersForSeason(season);
                 var projectionsPromise = fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000);
-                var seasonProjectionsPromise = fetchSeasonProjections(season);
+                var seasonProjectionsPromise = fetchSeasonProjections(season, playersPromise);
                 var seasonStatsPromise = fetchCurrentSeasonStats(season, week, true);
                 var recentWeeksPromise = fetchRecentWeeks(season, week);
                 var liveWeekPromise = fetchLiveWeekStats(season, week);
