@@ -1512,7 +1512,7 @@
             align-items: center;
             justify-content: center;
             gap: 5px;
-            height: 40px;
+            height: 33px;
             padding: 0 11px;
             font-size: 12px;
             font-weight: 600;
@@ -1780,7 +1780,7 @@
 
         @media(max-width:768px) {
             #filterBtn {
-                height: 36px;
+                height: 31.5px;
                 padding: 0 8px;
                 font-size: 11px;
                 gap: 3px
@@ -2653,6 +2653,10 @@
             sortCol: "proj",
             sortDir: -1,
             loaded: false,
+            nflSeason: null,
+            nflWeek: null,
+            nflSeasonType: "",
+            nflHasScores: false,
             teamDefRaw: {},
             teamPassDefRaw: {},
             teamDefRank: {},
@@ -2749,6 +2753,445 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        // ---- Shared in-flight request deduplication ----
+        var jsonInFlight = {};
+        function fetchJsonDedup(url, ms, forceRefresh) {
+            if (!forceRefresh && jsonInFlight[url]) return jsonInFlight[url];
+            var p = fetchWithTimeout(url, ms || 15000).then(function(r) {
+                if (!r.ok) return null;
+                return r.json();
+            }).catch(function() {
+                return null;
+            });
+            jsonInFlight[url] = p;
+            p.then(function() {
+                if (jsonInFlight[url] === p) delete jsonInFlight[url];
+            });
+            return p;
+        }
+
+        // One shared week-stats promise per season/week, plus a short-lived
+        // memo for the live week so background preloads reuse the just-fetched
+        // payload instead of hitting the worker again.
+        var weekStatsPromises = {};
+        var liveWeekRawMemo = { season: "", week: "", ts: 0, data: null };
+        var WEEK_STATS_MEM_TTL_MS = 30 * 1000;
+        function fetchWeekStatsRaw(season, week, forceRefresh) {
+            var key = String(season) + "|" + String(week);
+            var isLiveKey = String(season) === String(state.nflSeason) && String(week) === String(state.nflWeek);
+            // Always share an in-flight request, even when the caller wants a
+            // fresh value (it only bypasses the short-lived completed memo).
+            if (weekStatsPromises[key]) return weekStatsPromises[key];
+            if (!forceRefresh && isLiveKey && liveWeekRawMemo.data !== null && liveWeekRawMemo.season === String(season) &&
+                liveWeekRawMemo.week === String(week) && (Date.now() - liveWeekRawMemo.ts) < WEEK_STATS_MEM_TTL_MS) {
+                return Promise.resolve(liveWeekRawMemo.data);
+            }
+            var url = WORKER_URL + "sleeper/stats/nfl/" + season + "/" + week + "?season_type=regular";
+            var p = fetchJsonDedup(url, 15000, forceRefresh).then(function(data) {
+                if (data !== null && isLiveKey) {
+                    liveWeekRawMemo = { season: String(season), week: String(week), ts: Date.now(), data: data };
+                }
+                if (weekStatsPromises[key] === p) delete weekStatsPromises[key];
+                return data;
+            });
+            weekStatsPromises[key] = p;
+            return p;
+        }
+
+        // Bundled all-weeks stats for a season: one request instead of one per
+        // week. Returns a map of week -> entries; missing weeks fall back to
+        // the single-week endpoint at the call sites.
+        var weekStatsBundleInFlight = {};
+        function fetchWeekStatsBundle(season, throughWeek) {
+            var through = parseInt(throughWeek, 10) || 0;
+            if (through < 1) return Promise.resolve({});
+            var key = String(season) + "|" + through;
+            if (weekStatsBundleInFlight[key]) return weekStatsBundleInFlight[key];
+            var url = WORKER_URL + "sleeper/stats/nfl/" + encodeURIComponent(season) + "/all?through=" + through;
+            var p = fetchJsonDedup(url, 45000).then(function(data) {
+                var weeks = {};
+                if (data && data.ok && data.weeks && typeof data.weeks === "object") {
+                    Object.keys(data.weeks).forEach(function(w) {
+                        var arr = data.weeks[w];
+                        if (Array.isArray(arr) && arr.length) weeks[w] = arr;
+                    });
+                }
+                return weeks;
+            }).catch(function() {
+                return {};
+            });
+            weekStatsBundleInFlight[key] = p;
+            p.then(function() {
+                if (weekStatsBundleInFlight[key] === p) delete weekStatsBundleInFlight[key];
+            });
+            return p;
+        }
+
+        // ---- Storage/cache layer (IndexedDB primary, localStorage fallback) ----
+        var FF_CACHE_DB_NAME = "audibleffCache";
+        var FF_CACHE_STORE = "kv";
+        var FF_CACHE_KEY_PREFIXES = [
+            "ffPlayers_v2_",
+            "ffWeekStats_",
+            "ffWeeklyRaw_",
+            "ffWeeklyRawWeekTs_",
+            "ffSchedule_",
+            "ffPastStats_v4_",
+            "ffSeasonProjTotal_v7_",
+            "ffPrevStats_v2_",
+            "ffAdpData_",
+            "ffOLData_",
+            "ffInjuryData_v4_"
+        ];
+        var FF_PLAYER_CACHE_FIELDS = [
+            "first_name", "last_name", "team", "position", "fantasy_positions",
+            "age", "years_exp", "active", "injury_status", "gsis_id",
+            "depth_chart_order", "news_updated", "rookie", "is_rookie"
+        ];
+        var WEEKLY_RAW_TTL_MS = 10 * 60 * 1000;
+        var WEEKLY_RAW_OLD_TTL_MS = 6 * 60 * 60 * 1000;
+        var COMPLETED_WEEK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+        var ffCacheDbPromise = null;
+        var ffCacheReadyPromise = null;
+
+        function compactPlayerForCache(pl) {
+            var out = {};
+            if (!pl || typeof pl !== "object") return out;
+            for (var i = 0; i < FF_PLAYER_CACHE_FIELDS.length; i++) {
+                var f = FF_PLAYER_CACHE_FIELDS[i];
+                var v = pl[f];
+                if (v !== undefined && v !== null) out[f] = v;
+            }
+            return out;
+        }
+
+        function isFfCacheKey(key) {
+            if (!key) return false;
+            for (var i = 0; i < FF_CACHE_KEY_PREFIXES.length; i++) {
+                if (key.indexOf(FF_CACHE_KEY_PREFIXES[i]) === 0) return true;
+            }
+            return false;
+        }
+
+        function openFfCacheDb() {
+            if (ffCacheDbPromise) return ffCacheDbPromise;
+            ffCacheDbPromise = new Promise(function(resolve) {
+                if (typeof indexedDB === "undefined" || !indexedDB) {
+                    resolve(null);
+                    return;
+                }
+                var req;
+                try {
+                    req = indexedDB.open(FF_CACHE_DB_NAME, 1);
+                } catch (e) {
+                    console.warn("[cache] IndexedDB unavailable, using localStorage fallback:", e && e.message ? e.message : e);
+                    resolve(null);
+                    return;
+                }
+                req.onupgradeneeded = function() {
+                    var db = req.result;
+                    if (!db.objectStoreNames.contains(FF_CACHE_STORE)) db.createObjectStore(FF_CACHE_STORE);
+                };
+                req.onsuccess = function() {
+                    var db = req.result;
+                    db.onversionchange = function() {
+                        try { db.close(); } catch (e) {}
+                        ffCacheDbPromise = null;
+                    };
+                    resolve(db);
+                };
+                req.onerror = function() {
+                    console.warn("[cache] IndexedDB open failed, using localStorage fallback:", req.error && req.error.message ? req.error.message : req.error);
+                    resolve(null);
+                };
+                req.onblocked = function() {
+                    console.warn("[cache] IndexedDB open blocked, using localStorage fallback");
+                    resolve(null);
+                };
+            });
+            return ffCacheDbPromise;
+        }
+
+        function readLegacyLocalCache(key) {
+            try {
+                var raw = localStorage.getItem(key);
+                if (raw === null) return undefined;
+                try { return JSON.parse(raw); } catch (e) { return raw; }
+            } catch (e) {
+                return undefined;
+            }
+        }
+
+        function idbCacheGet(db, key) {
+            return new Promise(function(resolve) {
+                try {
+                    var tx = db.transaction(FF_CACHE_STORE, "readonly");
+                    var req = tx.objectStore(FF_CACHE_STORE).get(key);
+                    req.onsuccess = function() { resolve(req.result); };
+                    req.onerror = function() {
+                        console.warn("[cache] IndexedDB read failed for " + key + ":", req.error && req.error.message ? req.error.message : req.error);
+                        resolve(undefined);
+                    };
+                } catch (e) {
+                    console.warn("[cache] IndexedDB read failed for " + key + ":", e && e.message ? e.message : e);
+                    resolve(undefined);
+                }
+            });
+        }
+
+        async function cacheGet(key) {
+            var db = await openFfCacheDb();
+            if (db) {
+                var val = await idbCacheGet(db, key);
+                if (val !== undefined && val !== null) return val;
+            }
+            var legacy = readLegacyLocalCache(key);
+            if (legacy !== undefined) {
+                if (db) cacheSet(key, legacy);
+                return legacy;
+            }
+            return null;
+        }
+
+        function idbCachePut(db, key, value) {
+            return new Promise(function(resolve, reject) {
+                try {
+                    var tx = db.transaction(FF_CACHE_STORE, "readwrite");
+                    tx.oncomplete = function() { resolve(true); };
+                    tx.onerror = function() { reject(tx.error || new Error("transaction error")); };
+                    tx.onabort = function() { reject(tx.error || new Error("transaction aborted")); };
+                    tx.objectStore(FF_CACHE_STORE).put(value, key);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        function evictIdbCacheForSpace(excludeKey) {
+            return openFfCacheDb().then(function(db) {
+                if (!db) return 0;
+                return new Promise(function(resolve) {
+                    var keys = [];
+                    try {
+                        var tx = db.transaction(FF_CACHE_STORE, "readonly");
+                        var req = tx.objectStore(FF_CACHE_STORE).openKeyCursor();
+                        req.onsuccess = function() {
+                            var cur = req.result;
+                            if (cur) {
+                                keys.push(cur.key);
+                                cur.continue();
+                                return;
+                            }
+                            function rank(k) {
+                                if (k.indexOf("ffWeekStats_") === 0) return 0;
+                                if (k.indexOf("ffWeeklyRaw") === 0) return 1;
+                                if (k.indexOf("ffSchedule_") === 0) return 2;
+                                if (k.indexOf("ffPrevStats_v2_") === 0) return 3;
+                                if (k.indexOf("ffPastStats_v4_") === 0) return 4;
+                                if (k.indexOf("ffSeasonProjTotal_v7_") === 0) return 5;
+                                if (k.indexOf("ffAdpData_") === 0) return 6;
+                                if (k.indexOf("ffOLData_") === 0) return 7;
+                                if (k.indexOf("ffInjuryData_v4_") === 0) return 8;
+                                if (k.indexOf("ffPlayers_v2_") === 0) return 10;
+                                return 9;
+                            }
+                            var candidates = keys.filter(function(k) { return k !== excludeKey; }).sort(function(a, b) { return rank(a) - rank(b); });
+                            var drop = candidates.slice(0, 10);
+                            if (!drop.length) { resolve(0); return; }
+                            try {
+                                var dtx = db.transaction(FF_CACHE_STORE, "readwrite");
+                                dtx.oncomplete = function() {
+                                    console.warn("[cache] IndexedDB write failed; evicted " + drop.length + " cache entries: " + drop.join(", "));
+                                    resolve(drop.length);
+                                };
+                                dtx.onerror = function() { resolve(0); };
+                                var store = dtx.objectStore(FF_CACHE_STORE);
+                                drop.forEach(function(k) { store.delete(k); });
+                            } catch (e) { resolve(0); }
+                        };
+                        req.onerror = function() { resolve(0); };
+                    } catch (e) { resolve(0); }
+                });
+            });
+        }
+
+        async function cacheSet(key, value) {
+            var db = await openFfCacheDb();
+            if (!db) return safeLocalSet(key, JSON.stringify(value), true);
+            try {
+                await idbCachePut(db, key, value);
+                try { localStorage.removeItem(key); } catch (e) {}
+                return true;
+            } catch (err) {
+                console.warn("[cache] IndexedDB write failed for " + key + ":", err && err.message ? err.message : err);
+                var evicted = await evictIdbCacheForSpace(key);
+                if (evicted > 0) {
+                    try {
+                        await idbCachePut(db, key, value);
+                        try { localStorage.removeItem(key); } catch (e) {}
+                        return true;
+                    } catch (err2) {
+                        console.warn("[cache] IndexedDB write still failed for " + key + " after eviction:", err2 && err2.message ? err2.message : err2);
+                    }
+                }
+                return false;
+            }
+        }
+
+        function evictLocalCachesForSpace(excludeKey) {
+            var keys = [];
+            try {
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i);
+                    if (!k || k === excludeKey) continue;
+                    var legacyCache = k.indexOf("ffPlayers_") === 0 || k.indexOf("ffPlayersTs_") === 0 ||
+                        k.indexOf("ffPastStats_") === 0 || k.indexOf("ffSeasonProjTotal_") === 0 ||
+                        k.indexOf("ffSeasonProj_") === 0 || k.indexOf("ffSeasonProjTs_") === 0 ||
+                        k.indexOf("ffInjuryData_") === 0;
+                    if (isFfCacheKey(k) || legacyCache) keys.push(k);
+                }
+            } catch (e) { return 0; }
+            if (!keys.length) return 0;
+            keys.sort(function(a, b) {
+                var ap = a.indexOf("ffPlayers_v2_") === 0 ? 2 : (a.indexOf("ffPastStats_v4_") === 0 ? 1 : 0);
+                var bp = b.indexOf("ffPlayers_v2_") === 0 ? 2 : (b.indexOf("ffPastStats_v4_") === 0 ? 1 : 0);
+                return ap - bp;
+            });
+            var removed = 0;
+            for (var j = 0; j < keys.length; j++) {
+                try { localStorage.removeItem(keys[j]); removed++; } catch (e) {}
+            }
+            if (removed) console.warn("[cache] localStorage quota hit; evicted " + removed + " cache entries to free space.");
+            return removed;
+        }
+
+        function safeLocalSet(key, valueStr, isCache) {
+            try {
+                localStorage.setItem(key, valueStr);
+                return true;
+            } catch (e) {
+                console.warn("[cache] localStorage write failed for " + key + " (" + String(valueStr || "").length + " chars): " + (e && e.message ? e.message : e));
+                if (isCache) {
+                    var removed = evictLocalCachesForSpace(key);
+                    if (removed > 0) {
+                        try {
+                            localStorage.setItem(key, valueStr);
+                            return true;
+                        } catch (e2) {
+                            console.warn("[cache] localStorage write still failed for " + key + " after eviction:", e2 && e2.message ? e2.message : e2);
+                        }
+                    }
+                }
+                return false;
+            }
+        }
+
+        function cleanupObsoleteCacheKeys() {
+            var remove = [];
+            var chars = 0;
+            try {
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i);
+                    if (!k) continue;
+                    var obsolete =
+                        (k.indexOf("ffPastStats_") === 0 && k.indexOf("ffPastStats_v4_") !== 0) ||
+                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v7_") !== 0) ||
+                        k.indexOf("ffSeasonProj_") === 0 ||
+                        k.indexOf("ffSeasonProjTs_") === 0 ||
+                        (k.indexOf("ffInjuryData_") === 0 && k.indexOf("ffInjuryData_v4_") !== 0);
+                    if (obsolete) remove.push(k);
+                }
+                for (var j = 0; j < remove.length; j++) {
+                    try {
+                        var v = localStorage.getItem(remove[j]);
+                        chars += v ? v.length : 0;
+                        localStorage.removeItem(remove[j]);
+                    } catch (e) {}
+                }
+                if (remove.length) console.info("[cache] Cleared " + remove.length + " obsolete cache entries (~" + Math.round(chars / 1024) + " KB).");
+            } catch (e) {
+                console.warn("[cache] Obsolete cache cleanup failed:", e && e.message ? e.message : e);
+            }
+        }
+
+        async function migrateLegacyCacheStorage() {
+            cleanupObsoleteCacheKeys();
+            var db = await openFfCacheDb();
+            if (!db) return;
+            var keys = [];
+            try {
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i);
+                    if (k) keys.push(k);
+                }
+            } catch (e) { return; }
+            // Old player cache: compact fields, store under v2 key
+            for (var pi = 0; pi < keys.length; pi++) {
+                var pk = keys[pi];
+                if (!/^ffPlayers_\d+$/.test(pk)) continue;
+                var season = pk.slice("ffPlayers_".length);
+                var newKey = "ffPlayers_v2_" + season;
+                var tsKey = "ffPlayersTs_" + season;
+                try {
+                    var rawPlayers = localStorage.getItem(pk);
+                    if (rawPlayers) {
+                        var oldPd = JSON.parse(rawPlayers);
+                        var oldTs = parseInt(localStorage.getItem(tsKey) || "0", 10) || 0;
+                        var existing = await cacheGet(newKey);
+                        if (!existing || !existing.ts || existing.ts < oldTs) {
+                            var compact = {};
+                            Object.keys(oldPd || {}).forEach(function(pid) {
+                                if (pid && oldPd[pid]) compact[pid] = compactPlayerForCache(oldPd[pid]);
+                            });
+                            await cacheSet(newKey, { ts: oldTs, players: compact });
+                        }
+                    }
+                    try {
+                        localStorage.removeItem(pk);
+                        localStorage.removeItem(tsKey);
+                    } catch (e) {}
+                } catch (e) {
+                    console.warn("[cache] Dropping unreadable legacy player cache " + pk + ":", e && e.message ? e.message : e);
+                    try {
+                        localStorage.removeItem(pk);
+                        localStorage.removeItem(tsKey);
+                    } catch (e2) {}
+                }
+            }
+            // Other legacy cache keys: move into IndexedDB
+            for (var ki = 0; ki < keys.length; ki++) {
+                var key = keys[ki];
+                if (!isFfCacheKey(key)) continue;
+                if (key.indexOf("ffPlayers_v2_") === 0) {
+                    var existingV2 = await cacheGet(key);
+                    if (existingV2 !== null) { try { localStorage.removeItem(key); } catch (e) {} }
+                    continue;
+                }
+                try {
+                    var raw = localStorage.getItem(key);
+                    if (raw === null) continue;
+                    var parsed;
+                    try { parsed = JSON.parse(raw); } catch (e) { parsed = raw; }
+                    await cacheSet(key, parsed);
+                } catch (e) {
+                    console.warn("[cache] Could not migrate legacy cache " + key + ":", e && e.message ? e.message : e);
+                }
+            }
+            // Remove orphaned player timestamps left after migration
+            for (var ti = 0; ti < keys.length; ti++) {
+                if (keys[ti].indexOf("ffPlayersTs_") === 0) {
+                    try { localStorage.removeItem(keys[ti]); } catch (e) {}
+                }
+            }
+        }
+
+        function ensureCacheReady() {
+            if (!ffCacheReadyPromise) ffCacheReadyPromise = migrateLegacyCacheStorage().catch(function(e) {
+                console.warn("[cache] Legacy cache migration failed:", e && e.message ? e.message : e);
+            });
+            return ffCacheReadyPromise;
+        }
+
         function getSeason() {
             var d = new Date();
             return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
@@ -2771,9 +3214,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function weeksInSeason(year) {
-            if (year <= 2020) return 16;
-            if (year === 2021) return 17;
+            var y = parseInt(year, 10);
+            if (!isFinite(y)) return 18;
+            if (y <= 2020) return 16;
+            if (y === 2021) return 17;
             return 18;
+        }
+
+        function getNflSeasonContext() {
+            var s = parseInt(state.nflSeason, 10);
+            var w = parseInt(state.nflWeek, 10);
+            if (!isFinite(s) || s < 2000) s = getSeason();
+            if (!isFinite(w) || w < 1) w = getWeek();
+            return { season: s, week: w };
+        }
+
+        function isSeasonWeekCompleted(season, week) {
+            var s = parseInt(season, 10);
+            var w = parseInt(week, 10);
+            if (!isFinite(s) || !isFinite(w) || w < 1) return false;
+            if (w > weeksInSeason(s)) return false;
+            var cur = getNflSeasonContext();
+            if (s < cur.season) return true;
+            if (s > cur.season) return false;
+            if (state.nflSeasonType === "post") return true;
+            if (state.nflSeasonType === "off") return state.nflHasScores === true;
+            if (state.nflSeasonType === "pre" || state.nflSeasonType === "preseason") return false;
+            return w < cur.week;
+        }
+
+        function isSeasonCompleted(season) {
+            var s = parseInt(season, 10);
+            if (!isFinite(s)) return false;
+            var cur = getNflSeasonContext();
+            if (s < cur.season) return true;
+            if (s > cur.season) return false;
+            if (state.nflSeasonType === "post") return true;
+            if (state.nflSeasonType === "off") return state.nflHasScores === true;
+            if (state.nflSeasonType === "pre" || state.nflSeasonType === "preseason") return false;
+            return cur.week > weeksInSeason(s);
         }
 
         function getPlayerAge(pid) {
@@ -2991,32 +3470,40 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return await resp.text();
         }
 
+        var injuryDataInFlight = null;
         async function fetchInjuryData() {
+            if (injuryDataInFlight) return injuryDataInFlight;
+            var p = fetchInjuryDataInner();
+            injuryDataInFlight = p;
+            var clear = function() {
+                if (injuryDataInFlight === p) injuryDataInFlight = null;
+            };
+            p.then(clear, clear);
+            return p;
+        }
+        async function fetchInjuryDataInner() {
             var curSeason = getSeason();
             var cacheKey = "ffInjuryData_v4_" + curSeason;
             var cacheTtl = 3600000;
-            try {
-                var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-                if (cached && cached.version === 4 && cached.lookup && cached.byId && cached.byGsis && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
-                    return { lookup: cached.lookup, byId: cached.byId, byGsis: cached.byGsis };
-                }
-            } catch (e) {}
-            try {
-                localStorage.removeItem("ffInjuryData_" + curSeason);
-                localStorage.removeItem("ffInjuryData_v2_" + curSeason);
-                localStorage.removeItem("ffInjuryData_v3_" + curSeason);
-            } catch (e) {}
+            var cached = await cacheGet(cacheKey);
+            if (cached && cached.version === 4 && cached.lookup && cached.byId && cached.byGsis && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
+                return { lookup: cached.lookup, byId: cached.byId, byGsis: cached.byGsis };
+            }
             var years = [];
             for (var yr = 2024; yr <= curSeason; yr++) years.push(yr);
-            var injResults = await Promise.all(years.map(function(yr) {
+            // Start injury logs and roster CSVs together instead of waiting for
+            // all injury logs before requesting any roster.
+            var injPromise = Promise.all(years.map(function(yr) {
                 return fetchWithTimeout(WORKER_URL + "injuries?season=" + yr, 30000).then(function(r) {
                     if (!r.ok) return null;
                     return r.text();
                 }).catch(function() { return null; });
             }));
-            var rosterResponses = await Promise.all(years.map(function(yr) {
+            var rosterPromise = Promise.all(years.map(function(yr) {
                 return fetchWithTimeout(WORKER_URL + "rosters?season=" + yr, 45000).catch(function() { return null; });
             }));
+            var injResults = await injPromise;
+            var rosterResponses = await rosterPromise;
             var missed = {};
             var missedByGsis = {};
             var identity = { knownSleeper: {}, gsisSleeper: {} };
@@ -3027,13 +3514,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (parseInjuryOutText(text, years[idx], missed, missedByGsis)) injOk++;
                 } catch (e) {}
             });
+            var rosterTexts = await Promise.all(rosterResponses.map(function(resp, ri) {
+                if (!resp || !resp.ok) return Promise.resolve(null);
+                return readRosterCsvText(resp, years[ri]).catch(function() { return null; });
+            }));
             var rosterOk = 0;
             for (var ri = 0; ri < years.length; ri++) {
-                var resp = rosterResponses[ri];
-                if (!resp || !resp.ok) continue;
+                var rtext = rosterTexts[ri];
+                if (!rtext) continue;
                 try {
-                    var rtext = await readRosterCsvText(resp, years[ri]);
-                    if (rtext && parseRosterIRText(rtext, years[ri], missed, missedByGsis, identity)) rosterOk++;
+                    if (parseRosterIRText(rtext, years[ri], missed, missedByGsis, identity)) rosterOk++;
                 } catch (e) {}
             }
             var lookup = {};
@@ -3063,29 +3553,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
             }
             if (Object.keys(lookup).length > 0 && complete) {
-                try { localStorage.setItem(cacheKey, JSON.stringify({ version: 4, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis })); } catch (e) {}
+                await cacheSet(cacheKey, { version: 4, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis });
             }
             return { lookup: lookup, byId: byId, byGsis: byGsis };
         }
 
         async function fetchOLData(season) {
             var cacheKey = "ffOLData_" + season;
-            var cached = null,
-                cachedTs = 0;
-            try {
-                cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-                cachedTs = parseInt(localStorage.getItem(cacheKey + "_ts") || "0", 10);
-            } catch (e) {}
+            var cached = await cacheGet(cacheKey);
+            var cachedTs = parseInt(await cacheGet(cacheKey + "_ts") || "0", 10);
             if (cached && cached.teams && Object.keys(cached.teams).length && (Date.now() - cachedTs) < 21600000) return cached;
             try {
-                var r = await fetchWithTimeout(WORKER_URL + "ol?season=" + encodeURIComponent(season), 15000);
-                if (!r.ok) throw r.status;
-                var d = await r.json();
+                var d = await fetchJsonDedup(WORKER_URL + "ol?season=" + encodeURIComponent(season), 15000);
                 if (d && d.ok && d.teams && Object.keys(d.teams).length) {
-                    try {
-                        localStorage.setItem(cacheKey, JSON.stringify(d));
-                        localStorage.setItem(cacheKey + "_ts", String(Date.now()));
-                    } catch (e) {}
+                    await Promise.all([cacheSet(cacheKey, d), cacheSet(cacheKey + "_ts", Date.now())]);
                     return d;
                 }
             } catch (e) {
@@ -3485,14 +3966,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
         async function fetchAdpData(season) {
             var cacheKey = "ffAdpData_" + season;
-            var cached = {};
+            var cached = (await cacheGet(cacheKey)) || {};
             try {
-                cached = JSON.parse(localStorage.getItem(cacheKey) || "{}");
-            } catch (e) {}
-            try {
-                var r = await fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "?season_type=regular", 15000);
-                if (!r.ok) return cached;
-                var data = await r.json();
+                var data = await fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "?season_type=regular", 15000);
+                if (!data || data.ok === false) return cached;
                 var adpField = "adp_ppr";
                 if (state.ppr === 0) adpField = "adp_std";
                 else if (state.ppr === 0.5) adpField = "adp_half_ppr";
@@ -3519,24 +3996,55 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 Object.keys(cached).forEach(function(pid) {
                     if (!adp[pid]) adp[pid] = cached[pid];
                 });
-                try { localStorage.setItem(cacheKey, JSON.stringify(adp)); } catch (e) {}
+                await cacheSet(cacheKey, adp);
                 return adp;
             } catch (e) {
                 return cached;
             }
         }
-        async function getCurrentWeekAndSeason() {
+        var currentWeekSeasonCache = { value: null, ts: 0 };
+        var CURRENT_WEEK_CACHE_MS = 3 * 60 * 1000;
+        var NFL_STATE_CACHE_KEY = "ffNflStateCache_v1";
+        async function getCurrentWeekAndSeason(forceRefresh) {
+            var now = Date.now();
+            if (!forceRefresh) {
+                if (currentWeekSeasonCache.value && (now - currentWeekSeasonCache.ts) < CURRENT_WEEK_CACHE_MS) {
+                    return Object.assign({}, currentWeekSeasonCache.value);
+                }
+                try {
+                    var storedRaw = sessionStorage.getItem(NFL_STATE_CACHE_KEY);
+                    if (storedRaw) {
+                        var stored = JSON.parse(storedRaw);
+                        if (stored && stored.value && stored.ts && (now - stored.ts) < CURRENT_WEEK_CACHE_MS) {
+                            currentWeekSeasonCache.value = stored.value;
+                            currentWeekSeasonCache.ts = stored.ts;
+                            return Object.assign({}, stored.value);
+                        }
+                    }
+                } catch (e) {}
+            }
             try {
                 var r = await fetchWithTimeout(WORKER_URL + "sleeper/v1/state/nfl", 10000);
+                if (!r.ok) throw new Error("HTTP " + r.status);
                 var d = await r.json();
-                return {
+                var value = {
                     season: d.season,
-                    week: d.week
+                    week: d.week,
+                    seasonType: d.season_type || "",
+                    hasScores: d.season_has_scores === true
                 };
+                currentWeekSeasonCache.value = value;
+                currentWeekSeasonCache.ts = Date.now();
+                try {
+                    sessionStorage.setItem(NFL_STATE_CACHE_KEY, JSON.stringify({ ts: currentWeekSeasonCache.ts, value: value }));
+                } catch (e) {}
+                return Object.assign({}, value);
             } catch (e) {
                 return {
                     season: getSeason(),
-                    week: getWeek()
+                    week: getWeek(),
+                    seasonType: "",
+                    hasScores: false
                 };
             }
         }
@@ -4256,112 +4764,129 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.teamPassDefRank[t] = i + 1;
             });
         }
-        async function fetchSeasonStats(season, weeks) {
-            var statsPromises = [];
-            for (var w = 1; w <= weeks; w++) {
-                statsPromises.push(fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
-                    return r.json();
-                }).catch(function() {
-                    return [];
-                }));
+        function parseStatEntries(data) {
+            var out = [];
+            if (!data) return out;
+            if (Array.isArray(data)) {
+                data.forEach(function(entry) {
+                    if (!entry || !entry.player_id) return;
+                    out.push({
+                        pid: entry.player_id,
+                        stats: entry.stats || entry,
+                        team: entry.team || "",
+                        opponent: entry.opponent || ""
+                    });
+                });
+            } else if (typeof data === "object") {
+                if (data.ok === false) return out;
+                Object.keys(data).forEach(function(pid) {
+                    var d = data[pid];
+                    if (!d || typeof d !== "object") return;
+                    out.push({
+                        pid: pid,
+                        stats: d.stats || d,
+                        team: d.team || "",
+                        opponent: d.opponent || ""
+                    });
+                });
             }
-            var allWeeks = await Promise.all(statsPromises);
-            var store = {};
-            allWeeks.forEach(function(weekData) {
-                if (Array.isArray(weekData)) {
-                    weekData.forEach(function(entry) {
-                        var pid = entry.player_id;
-                        var s = entry.stats || entry;
-                        addStat(store, pid, s, entry.team, false);
-                    });
-                } else if (typeof weekData === "object" && weekData !== null) {
-                    Object.keys(weekData).forEach(function(pid) {
-                        var d = weekData[pid];
-                        var s = d.stats || d;
-                        addStat(store, pid, s, d.team, false);
-                    });
+            return out;
+        }
+        async function fetchSeasonStats(season, weeks) {
+            var totalWeeks = parseInt(weeks, 10) || weeksInSeason(season);
+            var bundle = await fetchWeekStatsBundle(season, totalWeeks);
+            var allWeeks = new Array(totalWeeks + 1);
+            var missingWeeks = [];
+            for (var w = 1; w <= totalWeeks; w++) {
+                var bw = bundle && bundle[String(w)];
+                if (Array.isArray(bw) && bw.length) allWeeks[w] = bw;
+                else missingWeeks.push(w);
+            }
+            if (missingWeeks.length) {
+                var missingResults = await Promise.all(missingWeeks.map(function(mw) {
+                    return fetchWeekStatsRaw(season, mw);
+                }));
+                for (var i = 0; i < missingWeeks.length; i++) {
+                    allWeeks[missingWeeks[i]] = missingResults[i];
                 }
-            });
+            }
+            var store = {};
+            var cacheWrites = [];
+            for (var w2 = 1; w2 <= totalWeeks; w2++) {
+                var weekData = allWeeks[w2];
+                var entries = parseStatEntries(weekData);
+                if (!entries.length) continue;
+                entries.forEach(function(entry) {
+                    addStat(store, entry.pid, entry.stats, entry.team, false);
+                });
+                cacheWrites.push(cacheSet("ffWeekStats_" + season + "_" + w2, weekData));
+            }
+            if (cacheWrites.length) await Promise.all(cacheWrites);
             return store;
         }
-        async function fetchCurrentSeasonStats(season, currentWeek) {
+        async function fetchCurrentSeasonStats(season, currentWeek, forceLiveWeek) {
             var store = {};
-            var promises = [];
-            for (var w = 1; w < currentWeek; w++) {
-                var ck = "ffWeekStats_" + season + "_" + w;
-                var cached = null;
-                try {
-                    cached = JSON.parse(localStorage.getItem(ck) || "null");
-                } catch (e) {}
-                if (cached) {
-                    if (Array.isArray(cached)) {
-                        cached.forEach(function(entry) {
-                            var pid = entry.player_id;
-                            var s = entry.stats || entry;
-                            addStat(store, pid, s, entry.team);
-                        });
-                    } else if (typeof cached === "object" && cached !== null) {
-                        Object.keys(cached).forEach(function(pid) {
-                            var d = cached[pid];
-                            var s = d.stats || d;
-                            addStat(store, pid, s, d.team);
-                        });
-                    }
-                } else {
-                    promises.push({
-                        week: w,
-                        p: fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
-                            return r.json();
-                        }).catch(function() {
-                            return [];
-                        })
+            var weekNums = [];
+            for (var w = 1; w < currentWeek; w++) weekNums.push(w);
+            // Start the live week request immediately so parallel callers
+            // (recent weeks, live week, preload) share the same promise.
+            var curP = fetchWeekStatsRaw(season, currentWeek, forceLiveWeek);
+            var cachedList = await Promise.all(weekNums.map(function(w) {
+                return cacheGet("ffWeekStats_" + season + "_" + w);
+            }));
+            var missingWeeks = [];
+            for (var wi = 0; wi < weekNums.length; wi++) {
+                var cachedEntries = parseStatEntries(cachedList[wi]);
+                if (cachedEntries.length) {
+                    cachedEntries.forEach(function(entry) {
+                        addStat(store, entry.pid, entry.stats, entry.team);
                     });
+                } else {
+                    missingWeeks.push(weekNums[wi]);
                 }
             }
-            var curP = fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + currentWeek + "?season_type=regular", 15000).then(function(r) {
-                return r.json();
-            }).catch(function() {
-                return [];
+            var missingResults = {};
+            var stillMissing = [];
+            var totalSeasonWeeks = weeksInSeason(season);
+            var bundleWeeks = missingWeeks.filter(function(mw) {
+                return mw <= totalSeasonWeeks;
             });
-            var results = await Promise.all(promises.map(function(x) {
-                return x.p;
-            }));
-            for (var i = 0; i < promises.length; i++) {
-                var wd = results[i];
-                if (Array.isArray(wd)) {
-                    wd.forEach(function(entry) {
-                        var pid = entry.player_id;
-                        var s = entry.stats || entry;
-                        addStat(store, pid, s, entry.team);
-                    });
-                    try {
-                        localStorage.setItem("ffWeekStats_" + season + "_" + promises[i].week, JSON.stringify(wd));
-                    } catch (e) {}
-                } else if (typeof wd === "object" && wd !== null) {
-                    Object.keys(wd).forEach(function(pid) {
-                        var d = wd[pid];
-                        var s = d.stats || d;
-                        addStat(store, pid, s, d.team);
-                    });
-                    try {
-                        localStorage.setItem("ffWeekStats_" + season + "_" + promises[i].week, JSON.stringify(wd));
-                    } catch (e) {}
-                }
+            if (bundleWeeks.length) {
+                var maxBundleWeek = Math.max.apply(null, bundleWeeks);
+                var bundleData = await fetchWeekStatsBundle(season, maxBundleWeek);
+                bundleWeeks.forEach(function(mw) {
+                    var bw = bundleData && bundleData[String(mw)];
+                    if (Array.isArray(bw) && bw.length) missingResults[mw] = bw;
+                    else stillMissing.push(mw);
+                });
+            }
+            missingWeeks.forEach(function(mw) {
+                if (mw > totalSeasonWeeks) stillMissing.push(mw);
+            });
+            if (stillMissing.length) {
+                var indivResults = await Promise.all(stillMissing.map(function(mw) {
+                    return fetchWeekStatsRaw(season, mw);
+                }));
+                stillMissing.forEach(function(mw, idx) {
+                    missingResults[mw] = indivResults[idx];
+                });
+            }
+            var cacheWrites = [];
+            for (var mi = 0; mi < missingWeeks.length; mi++) {
+                var mw = missingWeeks[mi];
+                var wd = missingResults[mw];
+                var entries = parseStatEntries(wd);
+                if (!entries.length) continue;
+                entries.forEach(function(entry) {
+                    addStat(store, entry.pid, entry.stats, entry.team);
+                });
+                cacheWrites.push(cacheSet("ffWeekStats_" + season + "_" + mw, wd));
             }
             var curData = await curP;
-            if (Array.isArray(curData)) {
-                curData.forEach(function(entry) {
-                    var pid = entry.player_id;
-                    var s = entry.stats || entry;
-                    addStat(store, pid, s, entry.team);
-                });
-            } else if (typeof curData === "object" && curData !== null) {
-                Object.keys(curData).forEach(function(pid) {
-                    var d = curData[pid];
-                    var s = d.stats || d;
-                    addStat(store, pid, s, d.team);
-                });
-            }
+            parseStatEntries(curData).forEach(function(entry) {
+                addStat(store, entry.pid, entry.stats, entry.team);
+            });
+            if (cacheWrites.length) await Promise.all(cacheWrites);
             return store;
         }
         async function fetchRecentWeeks(season, week) {
@@ -4389,14 +4914,41 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var weeksToCheck = [];
             for (var w = startWeek; w <= week; w++) weeksToCheck.push(w);
 
-            var results = await Promise.all(
-                weeksToCheck.map(function(w) {
-                    return fetchWithTimeout(
-                        WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular",
-                        15000
-                    ).then(function(r) { return r.json(); }).catch(function() { return []; });
-                })
-            );
+            var livePromise = fetchWeekStatsRaw(season, week);
+            var cachedList = await Promise.all(weeksToCheck.map(function(w) {
+                if (w < week) return cacheGet("ffWeekStats_" + season + "_" + w);
+                return Promise.resolve(null);
+            }));
+            var results = new Array(weeksToCheck.length);
+            var missingCompleted = [];
+            for (var ri = 0; ri < weeksToCheck.length; ri++) {
+                var rw = weeksToCheck[ri];
+                if (rw === week) continue;
+                if (parseStatEntries(cachedList[ri]).length) {
+                    results[ri] = cachedList[ri];
+                } else {
+                    missingCompleted.push(rw);
+                }
+            }
+            if (missingCompleted.length) {
+                var maxMissing = Math.max.apply(null, missingCompleted);
+                var bundleData = await fetchWeekStatsBundle(season, maxMissing);
+                var stillMissing = [];
+                missingCompleted.forEach(function(mw) {
+                    var bw = bundleData && bundleData[String(mw)];
+                    if (Array.isArray(bw) && bw.length) results[weeksToCheck.indexOf(mw)] = bw;
+                    else stillMissing.push(mw);
+                });
+                if (stillMissing.length) {
+                    var indiv = await Promise.all(stillMissing.map(function(mw) {
+                        return fetchWeekStatsRaw(season, mw);
+                    }));
+                    stillMissing.forEach(function(mw, idx) {
+                        results[weeksToCheck.indexOf(mw)] = indiv[idx];
+                    });
+                }
+            }
+            results[weeksToCheck.length - 1] = await livePromise;
 
             var weeklyScores = results.map(function(r) { return extractScores(r); });
             var currentIdx = weeksToCheck.indexOf(week);
@@ -4428,13 +4980,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return weekly;
         }
 
-                async function fetchLiveWeekStats(season, week) {
-            var data = await fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(r) { return r.json(); }).catch(function() { return []; });
+        async function fetchLiveWeekStats(season, week) {
+            var data = await fetchWeekStatsRaw(season, week);
             var store = {};
             if (Array.isArray(data)) {
-                data.forEach(function(entry) { if (entry.player_id) store[entry.player_id] = entry.stats || entry; });
-            } else if (data && typeof data === "object") {
-                Object.keys(data).forEach(function(pid) { var d = data[pid]; store[pid] = d.stats || d; });
+                data.forEach(function(entry) { if (entry && entry.player_id) store[entry.player_id] = entry.stats || entry; });
+            } else if (data && typeof data === "object" && data.ok !== false) {
+                Object.keys(data).forEach(function(pid) {
+                    var d = data[pid];
+                    if (d && typeof d === "object") store[pid] = d.stats || d;
+                });
             }
             return store;
         }
@@ -4472,7 +5027,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 isNew: pct >= 999
             };
         }
-        async function fetchSeasonProjections(season) {
+        async function fetchSeasonProjections(season, waitForPlayers) {
             // Sleeper's state endpoint returns season as a string ("2026") while
             // getSeason() returns a number, so compare both as numbers (and prefer
             // the NFL state season when available).
@@ -4489,28 +5044,48 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             var cacheKey = "ffSeasonProjTotal_v7_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
             var cacheTsKey = cacheKey + "_ts";
-            try {
-                var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-                var cachedTs = parseInt(localStorage.getItem(cacheTsKey) || "0", 10) || 0;
-                if (cached && Object.keys(cached).length > 0 && (Date.now() - cachedTs) < 21600000) return cached;
-            } catch (e) {}
+            var cached = await cacheGet(cacheKey);
+            var cachedTs = parseInt(await cacheGet(cacheTsKey) || "0", 10) || 0;
+            var projTtl = isSeasonCompleted(seasonNum) ? COMPLETED_WEEK_TTL_MS : 21600000;
+            if (cached && Object.keys(cached).length > 0 && (Date.now() - cachedTs) < projTtl) return cached;
             var store = {};
             var weeklyTotals = {};
             var playerWeekCounts = {};
             var rosTotals = {};
             var rosWeekCounts = {};
             var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
-            var snapshotPromise = fetchWithTimeout(WORKER_URL + "season-projections/" + encodeURIComponent(seasonNum), 20000).then(function(r) {
-                if (!r.ok) return null;
-                return r.json();
-            }).catch(function() { return null; });
-            var projResults = await Promise.all(projWeeks.map(function(w) {
-                return fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
-                    if (!r.ok) throw r.status;
-                    return r.json();
-                }).catch(function() { return null; });
-            }));
+            var snapshotPromise = fetchJsonDedup(WORKER_URL + "season-projections/" + encodeURIComponent(seasonNum), 20000);
+            var bundleUrl = WORKER_URL + "sleeper/projections/nfl/" + encodeURIComponent(seasonNum) + "/all?season_type=regular";
+            var bundle = await fetchJsonDedup(bundleUrl, 45000);
+            var bundleWeeks = (bundle && bundle.ok && bundle.weeks && typeof bundle.weeks === "object") ? bundle.weeks : null;
+            var projResults;
+            if (bundleWeeks) {
+                var missingWeeks = [];
+                projResults = projWeeks.map(function(w) {
+                    if (Object.prototype.hasOwnProperty.call(bundleWeeks, String(w))) {
+                        var bw = bundleWeeks[String(w)];
+                        return Array.isArray(bw) ? bw : Object.values(bw || {});
+                    }
+                    missingWeeks.push(w);
+                    return null;
+                });
+                if (missingWeeks.length) {
+                    var missingProjResults = await Promise.all(missingWeeks.map(function(w) {
+                        return fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000);
+                    }));
+                    missingWeeks.forEach(function(w, idx) {
+                        projResults[w - 1] = missingProjResults[idx];
+                    });
+                }
+            } else {
+                projResults = await Promise.all(projWeeks.map(function(w) {
+                    return fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + w + "?season_type=regular", 15000);
+                }));
+            }
             var snapshot = await snapshotPromise;
+            if (waitForPlayers) {
+                try { await waitForPlayers; } catch (e) {}
+            }
             projResults.forEach(function(data, wi) {
                 if (!data) return;
                 var w = projWeeks[wi];
@@ -4556,10 +5131,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     rosWeeks: rosWeekCounts[pid] || 0
                 };
             });
-            try {
-                localStorage.setItem(cacheKey, JSON.stringify(store));
-                localStorage.setItem(cacheTsKey, String(Date.now()));
-            } catch (e) {}
+            await Promise.all([cacheSet(cacheKey, store), cacheSet(cacheTsKey, Date.now())]);
             return store;
         }
 
@@ -4567,7 +5139,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return "ffPrevStats_v2_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score);
         }
 
-        function changeSeason() {
+        async function changeSeason() {
             var val = document.getElementById("seasonSel").value;
             if (val === "current") {
                 state.prevSeason = null;
@@ -4576,27 +5148,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             } else {
                 var season = parseInt(val);
                 var cached = getCacheKey(season);
-                var cachedData = null;
-                try {
-                    cachedData = localStorage.getItem(cached);
-                } catch (e) {}
-                if (cachedData) {
-                    try {
-                        state.prevSeason = season;
-                        state.prevSeasonStats = JSON.parse(cachedData);
-                        renderTable();
-                    } catch (e) {
-                        cachedData = null;
-                    }
-                }
-                if (!cachedData) {
+                var cachedData = await cacheGet(cached);
+                if (cachedData && typeof cachedData === "object") {
+                    state.prevSeason = season;
+                    state.prevSeasonStats = cachedData;
+                    renderTable();
+                } else {
                     document.getElementById("tableWrap").innerHTML = '<div class="loading">Loading ' + season + ' stats...</div>';
                     fetchSeasonStats(season, weeksInSeason(season)).then(function(stats) {
                         state.prevSeason = season;
                         state.prevSeasonStats = stats;
-                        try {
-                            localStorage.setItem(cached, JSON.stringify(stats));
-                        } catch (e) {}
+                        cacheSet(cached, stats);
                         renderTable();
                     });
                 }
@@ -4733,80 +5295,176 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             return 0;
         }
-        async function loadAll() {
+        async function loadPlayersForSeason(season) {
+            var pc = "ffPlayers_v2_" + season;
+            var pd = null,
+                cacheTs = 0;
+            var pcRec = await cacheGet(pc);
+            if (pcRec && pcRec.players && typeof pcRec.players === "object") {
+                pd = pcRec.players;
+                cacheTs = pcRec.ts || 0;
+            }
+            // Migrate the old full-size player cache if it is still present
+            var legacyPd = null,
+                legacyTs = 0;
             try {
+                var legacyRaw = localStorage.getItem("ffPlayers_" + season);
+                if (legacyRaw) {
+                    legacyPd = JSON.parse(legacyRaw);
+                    legacyTs = parseInt(localStorage.getItem("ffPlayersTs_" + season) || "0", 10) || 0;
+                }
+            } catch (e) { legacyPd = null; }
+            if (legacyPd) {
+                if (!pd || legacyTs > cacheTs) {
+                    var migratedPd = {};
+                    Object.keys(legacyPd).forEach(function(k) {
+                        if (k && legacyPd[k]) migratedPd[k] = compactPlayerForCache(legacyPd[k]);
+                    });
+                    pd = migratedPd;
+                    cacheTs = legacyTs;
+                }
                 try {
-                    var oldKey = "ffSeasonProj_" + getSeason() + "_" + state.ppr + "_" + getWeek();
-                    localStorage.removeItem(oldKey);
-                    localStorage.removeItem("ffSeasonProjTs_" + getSeason() + "_" + state.ppr + "_" + getWeek());
+                    localStorage.removeItem("ffPlayers_" + season);
+                    localStorage.removeItem("ffPlayersTs_" + season);
                 } catch (e) {}
+            }
+            if (!pd || !Object.keys(pd).length || (Date.now() - cacheTs) > 86400000) {
+                var oldPd = pd || {};
+                try {
+                    var _posList = ["QB", "RB", "WR", "TE", "K", "DEF"];
+                    var _posResults = await Promise.all(_posList.map(function(pos) {
+                        return fetchWithTimeout(WORKER_URL + "sleeper/v1/players/nfl?position=" + pos + "&active=true", 15000).then(function(r) {
+                            return r.json();
+                        }).catch(function() {
+                            return {};
+                        });
+                    }));
+                    pd = {};
+                    _posResults.forEach(function(res, i) {
+                        Object.keys(res).forEach(function(k) {
+                            pd[k] = res[k];
+                            if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(pd[k].position) < 0) pd[k].position = _posList[i];
+                        });
+                    });
+                    // Merge: keep previously cached players the API no longer returns
+                    Object.keys(oldPd).forEach(function(k) {
+                        if (!pd[k]) pd[k] = oldPd[k];
+                    });
+                } catch (e) {
+                    pd = oldPd;
+                }
+                var compactPd = {};
+                Object.keys(pd).forEach(function(k) {
+                    if (k && pd[k]) compactPd[k] = compactPlayerForCache(pd[k]);
+                });
+                await cacheSet(pc, { ts: Date.now(), players: compactPd });
+            }
+            Object.keys(pd).forEach(function(k) {
+                if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(pd[k].position) < 0) delete pd[k];
+            });
+            Object.keys(pd).forEach(function(k) {
+                var p = pd[k];
+                if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(p.position) < 0) delete pd[k];
+            });
+            return pd;
+        }
+
+        function parseScoreboardGames(sb) {
+            var games = [];
+            var ev = (sb && sb.events) || [];
+            ev.forEach(function(e) {
+                var comps = e && e.competitions;
+                if (!comps || !comps.length) return;
+                var c = comps[0];
+                var ht = null,
+                    at = null,
+                    hs = "",
+                    as = "";
+                (c.competitors || []).forEach(function(x) {
+                    if (!x) return;
+                    if (x.homeAway === "home") { ht = x.team; hs = x.score || ""; }
+                    if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
+                });
+                if (!ht || !at) return;
+                games.push({
+                    home: ht.abbreviation,
+                    away: at.abbreviation,
+                    homeName: ht.displayName,
+                    awayName: at.displayName,
+                    date: new Date(e.date),
+                    venue: c.venue ? c.venue.fullName : "",
+                    state: e.status && e.status.type ? e.status.type.state : "pre",
+                    completed: e.status && e.status.type ? !!e.status.type.completed : false,
+                    period: e.status ? e.status.period : null,
+                    clock: e.status ? (e.status.displayClock || "") : "",
+                    shortDetail: e.status && e.status.type ? (e.status.type.shortDetail || "") : "",
+                    homeScore: hs,
+                    awayScore: as
+                });
+            });
+            return games;
+        }
+
+        var loadAllGeneration = 0;
+        async function loadAll() {
+            var gen = ++loadAllGeneration;
+            function isCurrent() { return gen === loadAllGeneration; }
+            try {
+                await ensureCacheReady();
+                if (!isCurrent()) return;
                 if (document.getElementById("playersBtn").classList.contains("active")) {
                     document.getElementById("tableWrap").innerHTML = '<div class="loading">Loading...</div>';
                 }
                 document.getElementById("myGames").innerHTML = "";
                 var cur = await getCurrentWeekAndSeason();
+                if (!isCurrent()) return;
                 var season = cur.season;
                 state.nflSeason = season;
                 state.nflWeek = cur.week;
+                state.nflSeasonType = cur.seasonType || "";
+                state.nflHasScores = cur.hasScores === true;
                 var weekSel2 = document.getElementById("weekSel");
                 var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
-                var pc = "ffPlayers_" + season;
-                var pcTs = "ffPlayersTs_" + season;
-                var pd = null,
-                    cacheTs = 0;
-                try {
-                    cacheTs = parseInt(localStorage.getItem(pcTs) || "0");
-                } catch (e) {}
-                try {
-                    pd = JSON.parse(localStorage.getItem(pc) || "null");
-                } catch (e) {}
-                if (!pd || !Object.keys(pd).length || (Date.now() - cacheTs) > 86400000) {
-                    var oldPd = pd || {};
-                    try {
-                        var _posList = ["QB", "RB", "WR", "TE", "K", "DEF"];
-                        var _posResults = await Promise.all(_posList.map(function(pos) {
-                            return fetchWithTimeout(WORKER_URL + "sleeper/v1/players/nfl?position=" + pos + "&active=true", 15000).then(function(r) {
-                                return r.json();
-                            }).catch(function() {
-                                return {};
-                            });
-                        }));
-                        pd = {};
-                        _posResults.forEach(function(res, i) {
-                            Object.keys(res).forEach(function(k) {
-                                pd[k] = res[k];
-                                if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(pd[k].position) < 0) pd[k].position = _posList[i];
-                            });
-                        });
-                        // Merge: keep previously cached players the API no longer returns
-                        Object.keys(oldPd).forEach(function(k) {
-                            if (!pd[k]) pd[k] = oldPd[k];
-                        });
-                    } catch (e) {
-                        pd = oldPd;
+
+                // Start every independent request at once. The base group below
+                // blocks the first table render; everything else streams in.
+                state.teamDefRaw = {};
+                state.teamPassDefRaw = {};
+                var playersPromise = loadPlayersForSeason(season);
+                var projectionsPromise = fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000);
+                var seasonProjectionsPromise = fetchSeasonProjections(season, playersPromise);
+                var seasonStatsPromise = fetchCurrentSeasonStats(season, week, true);
+                var recentWeeksPromise = fetchRecentWeeks(season, week);
+                var liveWeekPromise = fetchLiveWeekStats(season, week);
+                var adpPromise = fetchAdpData(season);
+                var olPromise = fetchOLData(season);
+                var injuryPromise = fetchInjuryData();
+                var scoreboardPromise = fetchJsonDedup(WORKER_URL + "espn/scoreboard?season=" + season + "&week=" + week, 15000);
+
+                function rerenderProgress() {
+                    if (!isCurrent()) return;
+                    renderTableIfActive();
+                    if (document.getElementById("playerModal").classList.contains("show") && state.modalPid) {
+                        showPlayerModal(state.modalPid);
                     }
-                    try {
-                        localStorage.setItem(pc, JSON.stringify(pd));
-                        localStorage.setItem(pcTs, String(Date.now()));
-                    } catch (e) {}
                 }
-                Object.keys(pd).forEach(function(k) {
-                    if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(pd[k].position) < 0) delete pd[k];
-                });
-                Object.keys(pd).forEach(function(k) {
-                    var p = pd[k];
-                    if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(p.position) < 0) delete pd[k];
-                });
+                function setHeaderTs(includeWarn) {
+                    var tsEl = document.getElementById("ts");
+                    if (!tsEl) return;
+                    var warn = includeWarn && state.games.length === 0 ? " ⚠️ No game data" : "";
+                    tsEl.textContent = "Week " + week + " · " + season + " · Updated " + new Date().toLocaleTimeString([], {
+                        hour: "numeric",
+                        minute: "2-digit"
+                    }) + warn;
+                }
+
+                // Critical path: players + this week's projections + season
+                // projections + season stats. Render as soon as these land.
+                var base = await Promise.all([playersPromise, projectionsPromise, seasonStatsPromise, seasonProjectionsPromise]);
+                if (!isCurrent()) return;
+                var pd = base[0];
+                var proj = base[1];
                 state.players = pd;
-                var proj;
-                try {
-                    var pr = await fetchWithTimeout(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000);
-                    if (!pr.ok) throw pr.status;
-                    proj = await pr.json();
-                } catch (e) {
-                    console.warn("Projection fetch failed for week", week);
-                    proj = [];
-                }
                 state.projections = {};
                 if (Array.isArray(proj)) {
                     proj.forEach(function(p) {
@@ -4817,129 +5475,119 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         var d = proj[pid];
                         state.projections[pid] = d.stats || d;
                     });
+                } else {
+                    console.warn("Projection fetch failed for week", week);
                 }
-                if (document.getElementById("playersBtn").classList.contains("active")) {
-                    document.getElementById("tableWrap").innerHTML = '<div class="loading">Loading stats & projections...</div>';
-                }
-                state.teamDefRaw = {};
-                state.teamPassDefRaw = {};
-                var statsAndProj = fetchSeasonProjections(season);
-                var adpPromise = fetchAdpData(season);
-                var results = await Promise.all([fetchCurrentSeasonStats(season, week), statsAndProj, adpPromise]);
-                state.seasonStats = results[0];
+                state.seasonStats = base[2] || {};
                 state.weeksElapsed = week;
-                state.seasonProjections = results[1];
-                Object.keys(state.players).forEach(function(k) {
-                    var pl = state.players[k];
-                    var nm = pl.first_name + " " + pl.last_name;
-                    if (state.roster.indexOf(nm) >= 0) return;
-                    if (!state.seasonStats[k] && !state.seasonProjections[k] && !results[2][k]) delete state.players[k];
-                });
-                Object.keys(state.players).forEach(function(k) {
-                    var p = state.players[k];
-                    var ss = state.seasonStats[k];
-                    var sp = state.seasonProjections[k];
-                    if (!(ss && ss.weeks > 0) && !(sp && sp.total > 0) && !results[2][k]) {
-                        if (!p.news_updated || p.news_updated < (Date.now() - 63072000000)) delete state.players[k];
-                    }
-                });
-                state.adpData = results[2];
-                computeAdpRanks();
-                var olDataPromise = fetchOLData(season);
-                var injResult = await fetchInjuryData();
-                state.injuryData = injResult.lookup || {};
-                state.injuryById = injResult.byId || {};
-                state.injuryByGsis = injResult.byGsis || {};
-                state.olData = await olDataPromise;
+                state.seasonProjections = base[3] || {};
                 computeDefRanks();
-                state.seasonWeekly = await fetchRecentWeeks(season, week);
-                state.liveWeekStats = await fetchLiveWeekStats(season, week);
                 computeValRanks();
                 computeTouchAverages();
+                buildSeasonDropdown();
+                renderTabs();
+                renderTableIfActive();
+                renderMyGames();
+                setHeaderTs(false);
+                reloadLeagueData();
+                state.loaded = true;
+                preloadGameStats(state.nflSeason || season);
+
+                // Secondary updates: apply each as it arrives and re-render.
+                adpPromise.then(function(adpData) {
+                    if (!isCurrent()) return;
+                    state.adpData = adpData || {};
+                    if (state.players && state.seasonStats && state.seasonProjections) {
+                        Object.keys(state.players).forEach(function(k) {
+                            var pl = state.players[k];
+                            var nm = pl.first_name + " " + pl.last_name;
+                            if (state.roster.indexOf(nm) >= 0) return;
+                            if (!state.seasonStats[k] && !state.seasonProjections[k] && !state.adpData[k]) delete state.players[k];
+                        });
+                        Object.keys(state.players).forEach(function(k) {
+                            var p = state.players[k];
+                            var ss = state.seasonStats[k];
+                            var sp = state.seasonProjections[k];
+                            if (!(ss && ss.weeks > 0) && !(sp && sp.total > 0) && !state.adpData[k]) {
+                                if (!p.news_updated || p.news_updated < (Date.now() - 63072000000)) delete state.players[k];
+                            }
+                        });
+                    }
+                    computeAdpRanks();
+                    rerenderProgress();
+                }).catch(function(e) { console.warn("ADP update failed", e); });
+
+                olPromise.then(function(olData) {
+                    if (!isCurrent()) return;
+                    state.olData = olData || { teams: {} };
+                    rerenderProgress();
+                }).catch(function(e) { console.warn("OL update failed", e); });
+
+                injuryPromise.then(function(injResult) {
+                    if (!isCurrent()) return;
+                    state.injuryData = (injResult && injResult.lookup) || {};
+                    state.injuryById = (injResult && injResult.byId) || {};
+                    state.injuryByGsis = (injResult && injResult.byGsis) || {};
+                    rerenderProgress();
+                }).catch(function(e) { console.warn("Injury update failed", e); });
+
+                recentWeeksPromise.then(function(recent) {
+                    if (!isCurrent()) return;
+                    state.seasonWeekly = recent || {};
+                    rerenderProgress();
+                }).catch(function(e) { console.warn("Recent weeks update failed", e); });
+
+                liveWeekPromise.then(function(live) {
+                    if (!isCurrent()) return;
+                    state.liveWeekStats = live || {};
+                    rerenderProgress();
+                }).catch(function(e) { console.warn("Live week update failed", e); });
+
+                scoreboardPromise.then(function(sb) {
+                    if (!isCurrent()) return;
+                    state.games = parseScoreboardGames(sb);
+                    setHeaderTs(true);
+                    renderTableIfActive();
+                    renderMyGames();
+                    loadAllWeather().then(function(newWx) {
+                        if (!isCurrent()) return;
+                        if (Object.keys(newWx).length > 0) {
+                            state.weatherData = newWx;
+                            renderTableIfActive();
+                            renderMyGames();
+                        }
+                    });
+                }).catch(function(e) { console.warn("Scoreboard update failed", e); });
+
                 var pastStart = state.multiTrend ? Math.max(2024, season - 3) : Math.max(2024, season - 2);
                 for (var ps = season - 1; ps >= pastStart; ps--) {
                     (function(ps) {
                         var psCache = "ffPastStats_v4_" + ps + "_" + state.ppr + "_" + JSON.stringify(state.score);
-                        var psCached = null;
-                        try {
-                            psCached = JSON.parse(localStorage.getItem(psCache) || "null");
-                        } catch (e) {}
-                        if (psCached) {
-                            state.pastSeasons[ps] = psCached;
-                        } else {
-                            fetchSeasonStats(ps, weeksInSeason(ps)).then(function(stats) {
-                                state.pastSeasons[ps] = stats;
-                                try {
-                                    localStorage.setItem(psCache, JSON.stringify(stats));
-                                } catch (e) {}
-                                renderTableIfActive();
-                                if (document.getElementById("playerModal").classList.contains("show") && state.modalPid) {
-                                    showPlayerModal(state.modalPid);
-                                }
-                            });
-                        }
+                        cacheGet(psCache).then(function(psCached) {
+                            if (!isCurrent()) return;
+                            if (psCached && typeof psCached === "object") {
+                                state.pastSeasons[ps] = psCached;
+                                rerenderProgress();
+                            } else {
+                                fetchSeasonStats(ps, weeksInSeason(ps)).then(function(stats) {
+                                    if (!isCurrent()) return;
+                                    state.pastSeasons[ps] = stats;
+                                    cacheSet(psCache, stats);
+                                    rerenderProgress();
+                                });
+                            }
+                        });
                         if (!state.pastSeasonProjections[ps]) {
                             fetchSeasonProjections(ps).then(function(projData) {
+                                if (!isCurrent()) return;
                                 state.pastSeasonProjections[ps] = projData;
-                                renderTableIfActive();
-                                if (document.getElementById("playerModal").classList.contains("show") && state.modalPid) {
-                                    showPlayerModal(state.modalPid);
-                                }
+                                rerenderProgress();
                             });
                         }
                     })(ps);
                 }
-                var sb;
-                try {
-                    sb = await fetchWithTimeout(WORKER_URL + "espn/scoreboard?season=" + season + "&week=" + week, 15000).then(function(r) {
-                        return r.json();
-                    });
-                } catch (e) {
-                    sb = {
-                        events: []
-                    };
-                }
-                state.games = [];
-                var ev = sb.events || [];
-                ev.forEach(function(e) {
-                    var c = e.competitions[0];
-                    var ht = "",
-                        at = "",
-                        hs = "",
-                        as = "";
-                    c.competitors.forEach(function(x) {
-                        if (x.homeAway === "home") { ht = x.team; hs = x.score || ""; }
-                        if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
-                    });
-                    state.games.push({
-                        home: ht.abbreviation,
-                        away: at.abbreviation,
-                        homeName: ht.displayName,
-                        awayName: at.displayName,
-                        date: new Date(e.date),
-                        venue: c.venue ? c.venue.fullName : "",
-                        state: e.status && e.status.type ? e.status.type.state : "pre",
-                        completed: e.status && e.status.type ? !!e.status.type.completed : false,
-                        period: e.status ? e.status.period : null,
-                        clock: e.status ? (e.status.displayClock || "") : "",
-                        shortDetail: e.status && e.status.type ? (e.status.type.shortDetail || "") : "",
-                        homeScore: hs,
-                        awayScore: as
-                    });
-                });
-                loadAllWeather().then(function(newWx) { if (Object.keys(newWx).length > 0) { state.weatherData = newWx; renderTableIfActive(); renderMyGames(); } });
-                buildSeasonDropdown();
-                var warn = state.games.length ? "" : " ⚠️ No game data";
-                document.getElementById("ts").textContent = "Week " + week + " · " + season + " · Updated " + new Date().toLocaleTimeString([], {
-                    hour: "numeric",
-                    minute: "2-digit"
-                }) + warn;
-                renderTabs();
-                renderTableIfActive();
-                renderMyGames();
-                reloadLeagueData();
-                state.loaded = true;
             } catch (err) {
+                if (!isCurrent()) return;
                 console.error("loadAll failed:", err);
                 if (document.getElementById("playersBtn").classList.contains("active")) {
                     document.getElementById("tableWrap").innerHTML = '<div class="loading" style="color:#f66"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f66" stroke-width="2" style="vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Load failed: ' + err.message + '<br><br><button class="btn" onclick="loadAll()">↻ Retry</button></div>';
@@ -5593,64 +6241,139 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("tableWrap").innerHTML = h;
         }
 
-        var WEEKLY_RAW_TTL_MS = 10 * 60 * 1000;
-        var WEEKLY_RAW_OLD_TTL_MS = 6 * 60 * 60 * 1000;
+        var weeklyRawInFlight = {};
+        var scheduleInFlight = {};
 
-        function fetchWeeklyRawRange(season, throughWeek, forceWeek) {
+        function buildWeekScheduleMap(entries) {
+            var map = {};
+            for (var i = 0; i < entries.length; i++) {
+                var e = entries[i];
+                if (!e || !e.team || !e.opponent) continue;
+                map[e.team] = e.opponent;
+                if (!map[e.opponent]) map[e.opponent] = e.team;
+            }
+            return map;
+        }
+
+        async function mergeScheduleCache(season, weekMaps) {
+            var keys = Object.keys(weekMaps || {});
+            if (!keys.length) return;
+            var cacheKey = "ffSchedule_" + season;
+            var cached = await cacheGet(cacheKey);
+            var sched = cached && typeof cached === "object" ? cached : {};
+            var changed = false;
+            keys.forEach(function(w) {
+                var m = weekMaps[w];
+                if (!m || !Object.keys(m).length) return;
+                if (!sched[w] || typeof sched[w] !== "object") sched[w] = {};
+                Object.keys(m).forEach(function(t) {
+                    if (m[t] && sched[w][t] !== m[t]) {
+                        sched[w][t] = m[t];
+                        changed = true;
+                    }
+                });
+            });
+            if (changed) await cacheSet(cacheKey, sched);
+        }
+
+        async function fetchWeeklyRawRange(season, throughWeek, forceWeek) {
+            var inflightKey = String(season) + "|" + (parseInt(throughWeek, 10) || 0) + "|" + (parseInt(forceWeek, 10) || 0);
+            if (weeklyRawInFlight[inflightKey]) return weeklyRawInFlight[inflightKey];
+            var p = fetchWeeklyRawRangeInner(season, throughWeek, forceWeek);
+            weeklyRawInFlight[inflightKey] = p;
+            try {
+                return await p;
+            } finally {
+                delete weeklyRawInFlight[inflightKey];
+            }
+        }
+
+        async function fetchWeeklyRawRangeInner(season, throughWeek, forceWeek) {
             var cacheKey = "ffWeeklyRaw_" + season;
             var weekTsKey = "ffWeeklyRawWeekTs_" + season;
-            var cached = null;
-            var weekTs = {};
-            try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch (e) {}
-            try { weekTs = JSON.parse(localStorage.getItem(weekTsKey) || "{}") || {}; } catch (e) {}
+            var cached = await cacheGet(cacheKey);
+            if (!cached || typeof cached !== "object") cached = {};
+            var weekTs = (await cacheGet(weekTsKey)) || {};
             var totalWeeks = weeksInSeason(season);
             var naturalMax = totalWeeks;
-            if (parseInt(season, 10) === getSeason()) {
-                var curWk = state.nflWeek || getWeek();
-                if (curWk >= 1 && curWk <= totalWeeks) naturalMax = curWk;
+            var curCtx = getNflSeasonContext();
+            if (parseInt(season, 10) === curCtx.season) {
+                naturalMax = Math.min(totalWeeks, Math.max(1, curCtx.week));
             }
-            var requested = parseInt(throughWeek, 10);
+            var requested = parseInt(throughWeek, 10) || 0;
             var maxWeek = requested >= 1 ? Math.min(totalWeeks, requested) : naturalMax;
             var now = Date.now();
+            var cachedEmpty = Object.keys(cached).length === 0;
             var staleWeeks = [];
             for (var w = 1; w <= maxWeek; w++) {
+                var wkCompleted = isSeasonWeekCompleted(season, w);
                 var wTs = parseInt(weekTs[String(w)] || "0", 10) || 0;
-                var ttl = w >= naturalMax ? WEEKLY_RAW_TTL_MS : WEEKLY_RAW_OLD_TTL_MS;
-                if (forceWeek === w || !wTs || (now - wTs) > ttl) staleWeeks.push(w);
+                var ttl = wkCompleted ? COMPLETED_WEEK_TTL_MS : (w >= naturalMax ? WEEKLY_RAW_TTL_MS : WEEKLY_RAW_OLD_TTL_MS);
+                var forced = String(forceWeek) === String(w) && !wkCompleted;
+                if (cachedEmpty || forced || !wTs || (now - wTs) > ttl) staleWeeks.push(w);
             }
-            if (!staleWeeks.length && cached && Object.keys(cached).length > 0) return Promise.resolve(cached);
-            var promises = staleWeeks.map(function(w) {
-                return fetchWithTimeout(WORKER_URL + "sleeper/stats/nfl/" + season + "/" + w + "?season_type=regular", 15000).then(function(r) {
-                    return r.json();
-                }).then(function(data) {
-                    return { week: w, data: data };
-                }).catch(function() { return { week: w, data: null }; });
+            if (!staleWeeks.length && !cachedEmpty) return cached;
+            var store = cached;
+            var anyChange = false;
+            var weekMaps = {};
+            var reused = {};
+            var completedStale = staleWeeks.filter(function(w) {
+                return isSeasonWeekCompleted(season, w);
             });
-            return Promise.all(promises).then(function(results) {
-                var store = cached && typeof cached === "object" ? cached : {};
-                var any = false;
+            if (completedStale.length) {
+                var cachedWeekPayloads = await Promise.all(completedStale.map(function(w) {
+                    return cacheGet("ffWeekStats_" + season + "_" + w);
+                }));
+                for (var ci = 0; ci < completedStale.length; ci++) {
+                    var cw = completedStale[ci];
+                    var entries = parseStatEntries(cachedWeekPayloads[ci]);
+                    if (!entries.length) continue;
+                    entries.forEach(function(entry) {
+                        if (!store[entry.pid]) store[entry.pid] = [];
+                        store[entry.pid][cw - 1] = entry.stats;
+                    });
+                    var smap = buildWeekScheduleMap(entries);
+                    if (Object.keys(smap).length) weekMaps[String(cw)] = smap;
+                    weekTs[String(cw)] = String(now);
+                    reused[String(cw)] = true;
+                    anyChange = true;
+                }
+            }
+            var fetchWeeks = staleWeeks.filter(function(w) { return !reused[String(w)]; });
+            if (fetchWeeks.length) {
+                var results = await Promise.all(fetchWeeks.map(function(w) {
+                    var forced = String(forceWeek) === String(w) && !isSeasonWeekCompleted(season, w);
+                    return fetchWeekStatsRaw(season, w, forced).then(function(data) {
+                        return { week: w, data: data };
+                    });
+                }));
                 results.forEach(function(res) {
                     if (!res || !res.data) return;
-                    any = true;
-                    var entries = Array.isArray(res.data) ? res.data : Object.values(res.data || {});
+                    var entries = parseStatEntries(res.data);
+                    if (!entries.length) {
+                        if (!isSeasonWeekCompleted(season, res.week)) {
+                            weekTs[String(res.week)] = String(now);
+                            anyChange = true;
+                        }
+                        return;
+                    }
                     entries.forEach(function(entry) {
-                        var pid = entry.player_id;
-                        if (!pid) return;
-                        var st = entry.stats || entry;
-                        if (!store[pid]) store[pid] = [];
-                        store[pid][res.week - 1] = st;
+                        if (!store[entry.pid]) store[entry.pid] = [];
+                        store[entry.pid][res.week - 1] = entry.stats;
                     });
+                    var smap = buildWeekScheduleMap(entries);
+                    if (Object.keys(smap).length) weekMaps[String(res.week)] = smap;
                     weekTs[String(res.week)] = String(now);
+                    anyChange = true;
                 });
-                if (!any && cached && Object.keys(cached).length > 0) return cached;
-                if (any) {
-                    try {
-                        localStorage.setItem(cacheKey, JSON.stringify(store));
-                        localStorage.setItem(weekTsKey, JSON.stringify(weekTs));
-                    } catch (e) {}
-                }
-                return store;
-            });
+            }
+            if (!anyChange) return store;
+            await Promise.all([
+                cacheSet(cacheKey, store),
+                cacheSet(weekTsKey, weekTs),
+                mergeScheduleCache(season, weekMaps)
+            ]);
+            return store;
         }
 
         function fetchWeeklyRaw(season) {
@@ -5659,43 +6382,122 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function fetchWeeklyRawFresh(season, week) {
             var wk = parseInt(week, 10) || 0;
-            return fetchWeeklyRawRange(season, wk, wk);
+            var forceWk = (wk && !isSeasonWeekCompleted(season, wk)) ? wk : 0;
+            return fetchWeeklyRawRange(season, wk, forceWk);
         }
 
-        function fetchWeekSchedule(season) {
-            var cacheKey = "ffSchedule_" + season;
-            var cached = null;
-            try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch(e) {}
-            if (cached && Object.keys(cached).length > 0) return Promise.resolve(cached);
-            var weeks = weeksInSeason(season);
-            var promises = [];
-            for (var w = 1; w <= weeks; w++) {
-                promises.push(fetchWithTimeout(WORKER_URL + "espn/scoreboard?season=" + season + "&week=" + w, 15000).then(function(r) {
-                    return r.json();
-                }).catch(function() { return null; }));
+        async function fetchWeekSchedule(season) {
+            var inflightKey = String(season);
+            if (scheduleInFlight[inflightKey]) return scheduleInFlight[inflightKey];
+            var p = fetchWeekScheduleInner(season);
+            scheduleInFlight[inflightKey] = p;
+            try {
+                return await p;
+            } finally {
+                delete scheduleInFlight[inflightKey];
             }
-            return Promise.all(promises).then(function(results) {
-                var schedule = {};
-                results.forEach(function(data, wi) {
+        }
+
+        async function fetchWeekScheduleInner(season) {
+            var cacheKey = "ffSchedule_" + season;
+            var cachedRaw = await cacheGet(cacheKey);
+            var cached = cachedRaw && typeof cachedRaw === "object" ? cachedRaw : {};
+            var schedule = {};
+            Object.keys(cached).forEach(function(w) {
+                var m = cached[w];
+                if (m && typeof m === "object" && Object.keys(m).length) schedule[w] = m;
+            });
+            var totalWeeks = weeksInSeason(season);
+            var maxRequired = totalWeeks;
+            var curCtx = getNflSeasonContext();
+            if (parseInt(season, 10) === curCtx.season) {
+                maxRequired = Math.min(totalWeeks, Math.max(1, curCtx.week));
+            }
+            var missing = [];
+            for (var w = 1; w <= maxRequired; w++) {
+                if (!schedule[String(w)] || !Object.keys(schedule[String(w)]).length) missing.push(w);
+            }
+            if (!missing.length) return schedule;
+            var weekMaps = {};
+            var fetchList = [];
+            var completedMissing = missing.filter(function(w) { return isSeasonWeekCompleted(season, w); });
+            var notCompletedMissing = missing.filter(function(w) { return !isSeasonWeekCompleted(season, w); });
+            if (completedMissing.length) {
+                var cachedPayloads = await Promise.all(completedMissing.map(function(w) {
+                    return cacheGet("ffWeekStats_" + season + "_" + w);
+                }));
+                completedMissing.forEach(function(cw, i) {
+                    var entries = parseStatEntries(cachedPayloads[i]);
+                    var smap = buildWeekScheduleMap(entries);
+                    if (Object.keys(smap).length) weekMaps[String(cw)] = smap;
+                    else fetchList.push(cw);
+                });
+            }
+            fetchList = fetchList.concat(notCompletedMissing).sort(function(a, b) { return a - b; });
+            if (fetchList.length) {
+                var results = await Promise.all(fetchList.map(function(w) {
+                    return fetchWithTimeout(WORKER_URL + "espn/scoreboard?season=" + season + "&week=" + w, 15000).then(function(r) {
+                        if (!r.ok) throw new Error("HTTP " + r.status);
+                        return r.json();
+                    }).catch(function() {
+                        return null;
+                    });
+                }));
+                results.forEach(function(data, i) {
                     if (!data) return;
-                    var events = data.events || [];
-                    var weekMap = {};
-                    events.forEach(function(ev) {
-                        var c = ev.competitions[0];
+                    var w = fetchList[i];
+                    var map = {};
+                    (data.events || []).forEach(function(ev) {
+                        var c = ev && ev.competitions && ev.competitions[0];
+                        if (!c) return;
                         var home = "", away = "";
-                        c.competitors.forEach(function(x) {
+                        (c.competitors || []).forEach(function(x) {
+                            if (!x || !x.team) return;
                             if (x.homeAway === "home") home = x.team.abbreviation;
-                            if (x.homeAway === "away") away = x.team.abbreviation;
+                            else if (x.homeAway === "away") away = x.team.abbreviation;
                         });
                         if (home && away) {
-                            weekMap[home] = away;
-                            weekMap[away] = home;
+                            map[home] = away;
+                            map[away] = home;
                         }
                     });
-                    schedule[wi + 1] = weekMap;
+                    if (Object.keys(map).length) weekMaps[String(w)] = map;
                 });
-                try { localStorage.setItem(cacheKey, JSON.stringify(schedule)); } catch(e) {}
-                return schedule;
+            }
+            var mergedKeys = Object.keys(weekMaps);
+            if (mergedKeys.length) {
+                mergedKeys.forEach(function(w) {
+                    if (!schedule[w] || typeof schedule[w] !== "object") schedule[w] = {};
+                    Object.keys(weekMaps[w]).forEach(function(t) { schedule[w][t] = weekMaps[w][t]; });
+                    cached[w] = schedule[w];
+                });
+                await cacheSet(cacheKey, cached);
+            }
+            return schedule;
+        }
+
+        var gameStatsPreload = { season: null, ts: 0, promise: null };
+        function preloadGameStats(season) {
+            if (!season) return;
+            if (gameStatsPreload.promise) return;
+            var now = Date.now();
+            if (String(gameStatsPreload.season) === String(season) && (now - gameStatsPreload.ts) < 2 * 60 * 1000) return;
+            gameStatsPreload.season = season;
+            gameStatsPreload.ts = now;
+            var wait = new Promise(function(resolve) {
+                if (typeof requestIdleCallback === "function") requestIdleCallback(function() { resolve(); }, { timeout: 2500 });
+                else setTimeout(resolve, 1200);
+            });
+            var p = wait.then(function() {
+                return fetchWeeklyRaw(season);
+            }).then(function() {
+                return fetchWeekSchedule(season);
+            });
+            gameStatsPreload.promise = p;
+            p.catch(function(e) {
+                console.warn("[preload] Game stats preload failed:", e && e.message ? e.message : e);
+            }).then(function() {
+                if (gameStatsPreload.promise === p) gameStatsPreload.promise = null;
             });
         }
 
@@ -6630,17 +7432,22 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return h;
         }
 
+        var gameStatsTabToken = 0;
         function loadGameStatsTab(pid, pos, pl) {
-            var curSeason = getSeason();
+            gameStatsTabToken++;
+            var token = gameStatsTabToken;
+            var curSeason = state.nflSeason || getSeason();
             var subTabs = getPosSubTabs(pos);
             if (subTabs.length === 0) {
                 document.getElementById("playerModalTabContent").innerHTML = '<div class="loading">No game stats available for this position.</div>';
                 return;
             }
             if (!playerModalSubTab) playerModalSubTab = subTabs[0].id;
-            Promise.all([fetchWeeklyRaw(curSeason), fetchWeekSchedule(curSeason)]).then(function(results) {
-                var weeklyRaw = results[0];
-                var schedule = results[1];
+            function isCurrent() {
+                return token === gameStatsTabToken && playerModalTab === "game" && state.modalPid === pid;
+            }
+            function renderGameStats(weeklyRaw, schedule) {
+                if (!isCurrent()) return;
                 var playerWeeks = weeklyRaw[pid] || [];
                 var team = pl.team;
                 var h = '<div style="display:flex;gap:4px;margin-bottom:10px">';
@@ -6666,6 +7473,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
                 h += '</table></div>';
                 document.getElementById("playerModalTabContent").innerHTML = h;
+            }
+            fetchWeeklyRaw(curSeason).then(function(weeklyRaw) {
+                if (!isCurrent()) return null;
+                return fetchWeekSchedule(curSeason).catch(function() { return {}; }).then(function(schedule) {
+                    renderGameStats(weeklyRaw, schedule || {});
+                });
+            }).catch(function() {
+                if (!isCurrent()) return;
+                var el = document.getElementById("playerModalTabContent");
+                if (el) el.innerHTML = '<div class="loading">Failed to load game stats.</div>';
             });
         }
 
@@ -9943,12 +10760,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 }
                 state.nflSeason = season;
                 state.nflWeek = cur.week;
+                state.nflSeasonType = cur.seasonType || "";
+                state.nflHasScores = cur.hasScores === true;
                 var weekSel2 = document.getElementById("weekSel");
                 var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
                 await refreshGameStatus(season, week);
                 state.teamDefRaw = {};
                 state.teamPassDefRaw = {};
-                var newStats = await fetchCurrentSeasonStats(season, week);
+                var newStats = await fetchCurrentSeasonStats(season, week, true);
                 state.seasonStats = newStats;
                 computeDefRanks();
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
