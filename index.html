@@ -8216,8 +8216,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function isWaiverLocked() {
             var et = getETDateInfo();
-            if (et.weekday !== "Wed") return false;
             var clear = parseWaiverClearTime(state.waiverClearTime);
+            // After the week rolls over on Tuesday, last week's players are on
+            // waivers until Wednesday's clear time even though the next week's
+            // games all still show as "pre".
+            if (et.weekday === "Tue") return true;
+            if (et.weekday !== "Wed") return false;
             return et.minutes < clear.minutes;
         }
 
