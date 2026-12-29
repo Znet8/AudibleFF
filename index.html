@@ -3578,7 +3578,9 @@
             seasonProjections: {},
             seasonStats: {},
             seasonWeekly: {},
+            seasonWeeklyKey: "",
             liveWeekStats: {},
+            liveWeekStatsKey: "",
             pastSeasons: {},
             pastSeasonProjections: {},
             prevSeasonStats: {},
@@ -5594,11 +5596,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function getOpponent(team) {
-            var game = state.games.find(function(g) {
-                return g.home === team || g.away === team;
-            });
+            var t = normalizeTeamAbbr(team);
+            var game = findTeamGame(t);
             if (!game) return null;
-            return game.home === team ? game.away : game.home;
+            return normalizeTeamAbbr(game.home) === t ? normalizeTeamAbbr(game.away) : normalizeTeamAbbr(game.home);
         }
 
         function getDefQualityMult(team, type) {
@@ -6331,6 +6332,28 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return pd;
         }
 
+        var TEAM_ABBR_ALIASES = {
+            WSH: "WAS",
+            JAC: "JAX",
+            LA: "LAR",
+            LVR: "LV"
+        };
+
+        function normalizeTeamAbbr(abbr) {
+            var a = String(abbr || "").trim().toUpperCase();
+            return TEAM_ABBR_ALIASES[a] || a;
+        }
+
+        function findTeamGame(team) {
+            var t = normalizeTeamAbbr(team);
+            if (!t || !state.games || !state.games.length) return null;
+            for (var i = 0; i < state.games.length; i++) {
+                var g = state.games[i];
+                if (g && (normalizeTeamAbbr(g.home) === t || normalizeTeamAbbr(g.away) === t)) return g;
+            }
+            return null;
+        }
+
         function parseScoreboardGames(sb) {
             var games = [];
             var ev = (sb && sb.events) || [];
@@ -6349,8 +6372,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 if (!ht || !at) return;
                 games.push({
-                    home: ht.abbreviation,
-                    away: at.abbreviation,
+                    home: normalizeTeamAbbr(ht.abbreviation),
+                    away: normalizeTeamAbbr(at.abbreviation),
                     homeName: ht.displayName,
                     awayName: at.displayName,
                     date: new Date(e.date),
@@ -6421,8 +6444,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
 
                 // Critical path: players + this week's projections + season
-                // projections + season stats. Render as soon as these land.
-                var base = await Promise.all([playersPromise, projectionsPromise, seasonStatsPromise, seasonProjectionsPromise]);
+                // projections + season stats + scoreboard/live week, so the first
+                // render has accurate game locks and BYE labels.
+                var base = await Promise.all([
+                    playersPromise,
+                    projectionsPromise,
+                    seasonStatsPromise,
+                    seasonProjectionsPromise,
+                    scoreboardPromise.catch(function(e) { console.warn("Scoreboard update failed", e); return null; }),
+                    liveWeekPromise.catch(function(e) { console.warn("Live week update failed", e); return null; })
+                ]);
                 if (!isCurrent()) return;
                 var pd = base[0];
                 var proj = base[1];
@@ -6443,6 +6474,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.seasonStats = base[2] || {};
                 state.weeksElapsed = week;
                 state.seasonProjections = base[3] || {};
+                state.games = parseScoreboardGames(base[4]);
+                state.liveWeekStats = base[5] || {};
+                state.liveWeekStatsKey = season + "|" + week;
                 computeDefRanks();
                 computeValRanks();
                 computeTouchAverages();
@@ -6496,12 +6530,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 recentWeeksPromise.then(function(recent) {
                     if (!isCurrent()) return;
                     state.seasonWeekly = recent || {};
+                    state.seasonWeeklyKey = season + "|" + week;
                     rerenderProgress();
                 }).catch(function(e) { console.warn("Recent weeks update failed", e); });
 
                 liveWeekPromise.then(function(live) {
                     if (!isCurrent()) return;
                     state.liveWeekStats = live || {};
+                    state.liveWeekStatsKey = season + "|" + week;
                     rerenderProgress();
                 }).catch(function(e) { console.warn("Live week update failed", e); });
 
@@ -6568,8 +6604,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
                     });
                     games.push({
-                        home: ht.abbreviation,
-                        away: at.abbreviation,
+                        home: normalizeTeamAbbr(ht.abbreviation),
+                        away: normalizeTeamAbbr(at.abbreviation),
                         homeName: ht.displayName,
                         awayName: at.displayName,
                         date: new Date(e.date),
@@ -7440,9 +7476,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 } else {
                     adjProj = proj * (1 - wxPct);
                 }
-                var hasGame = state.games.find(function(g) {
-                    return g.home === p.team || g.away === p.team;
-                });
+                var hasGame = findTeamGame(p.team);
                 var trend = getTrend(p.pid);
                 var trendHtml = "–";
                 var trendTitle = "";
@@ -7613,13 +7647,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var weeklyRawInFlight = {};
         var scheduleInFlight = {};
 
+        function normalizeScheduleMap(map) {
+            var out = {};
+            if (!map || typeof map !== "object") return out;
+            Object.keys(map).forEach(function(k) {
+                var nk = normalizeTeamAbbr(k);
+                var nv = normalizeTeamAbbr(map[k]);
+                if (nk && nv) out[nk] = nv;
+            });
+            return out;
+        }
+
         function buildWeekScheduleMap(entries) {
             var map = {};
             for (var i = 0; i < entries.length; i++) {
                 var e = entries[i];
                 if (!e || !e.team || !e.opponent) continue;
-                map[e.team] = e.opponent;
-                if (!map[e.opponent]) map[e.opponent] = e.team;
+                var team = normalizeTeamAbbr(e.team);
+                var opp = normalizeTeamAbbr(e.opponent);
+                if (!team || !opp) continue;
+                map[team] = opp;
+                if (!map[opp]) map[opp] = team;
             }
             return map;
         }
@@ -7629,11 +7677,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!keys.length) return;
             var cacheKey = "ffSchedule_" + season;
             var cached = await cacheGet(cacheKey);
-            var sched = cached && typeof cached === "object" ? cached : {};
+            var sched = {};
+            if (cached && typeof cached === "object") {
+                Object.keys(cached).forEach(function(w) {
+                    var m = normalizeScheduleMap(cached[w]);
+                    if (Object.keys(m).length) sched[w] = m;
+                });
+            }
             var changed = false;
             keys.forEach(function(w) {
-                var m = weekMaps[w];
-                if (!m || !Object.keys(m).length) return;
+                var m = normalizeScheduleMap(weekMaps[w]);
+                if (!Object.keys(m).length) return;
                 if (!sched[w] || typeof sched[w] !== "object") sched[w] = {};
                 Object.keys(m).forEach(function(t) {
                     if (m[t] && sched[w][t] !== m[t]) {
@@ -7773,8 +7827,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var cached = cachedRaw && typeof cachedRaw === "object" ? cachedRaw : {};
             var schedule = {};
             Object.keys(cached).forEach(function(w) {
-                var m = cached[w];
-                if (m && typeof m === "object" && Object.keys(m).length) schedule[w] = m;
+                var m = normalizeScheduleMap(cached[w]);
+                if (Object.keys(m).length) schedule[w] = m;
             });
             var totalWeeks = weeksInSeason(season);
             var maxRequired = totalWeeks;
@@ -7822,8 +7876,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         var home = "", away = "";
                         (c.competitors || []).forEach(function(x) {
                             if (!x || !x.team) return;
-                            if (x.homeAway === "home") home = x.team.abbreviation;
-                            else if (x.homeAway === "away") away = x.team.abbreviation;
+                            if (x.homeAway === "home") home = normalizeTeamAbbr(x.team.abbreviation);
+                            else if (x.homeAway === "away") away = normalizeTeamAbbr(x.team.abbreviation);
                         });
                         if (home && away) {
                             map[home] = away;
@@ -8182,27 +8236,59 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function playerGameState(team) {
-            var g = state.games.find(function(x) { return x.home === team || x.away === team; });
+            var g = findTeamGame(team);
             if (!g) return "none";
             if (g.completed || g.state === "post") return "done";
             if (g.state === "in" || (g.date && Date.now() >= g.date.getTime())) return "in";
             return "pre";
         }
 
+        function getPlayerPidByName(name) {
+            var keys = Object.keys(state.players);
+            for (var i = 0; i < keys.length; i++) {
+                var pid = keys[i];
+                var pl = state.players[pid];
+                if (pl && (pl.first_name + " " + pl.last_name) === name) return pid;
+            }
+            return "";
+        }
+
         function getPlayerTeam(name) {
-            var pid = Object.keys(state.players).find(function(p) {
-                var pl = state.players[p];
-                return pl && (pl.first_name + " " + pl.last_name) === name;
-            });
+            var pid = getPlayerPidByName(name);
             return pid ? state.players[pid].team : "";
         }
 
+        function currentStatsWeekKey() {
+            var cur = getNflSeasonContext();
+            var sel = document.getElementById("weekSel");
+            var week = (sel && sel.value !== "auto" && sel.value !== "") ? parseInt(sel.value, 10) : cur.week;
+            if (!isFinite(week) || week < 1) week = cur.week;
+            return cur.season + "|" + week;
+        }
+
+        function playerHasPlayedThisWeek(pid) {
+            if (!pid) return false;
+            var key = currentStatsWeekKey();
+            if (state.liveWeekStatsKey === key && state.liveWeekStats) {
+                var s = state.liveWeekStats[pid];
+                if (s && ((s.gp || 0) > 0 || playerPlayedInStats(s))) return true;
+            }
+            if (state.seasonWeeklyKey === key && state.seasonWeekly) {
+                var wk = state.seasonWeekly[pid];
+                if (wk && wk.isCurrent) return true;
+            }
+            return false;
+        }
+
         function canAddImmediately(name) {
+            var pid = getPlayerPidByName(name);
+            if (playerHasPlayedThisWeek(pid)) return false;
+            var team = getPlayerTeam(name);
+            var gs = playerGameState(team);
+            if (gs === "done" || gs === "in") return false;
             if (isWaiverDay()) return true;
             if (isWaiverLocked()) return false;
-            var team = getPlayerTeam(name);
             if (!team) return true;
-            var gs = playerGameState(team);
             return gs === "pre" || gs === "none";
         }
 
@@ -9283,7 +9369,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             for (var w = 1; w <= weeksInSeason(curSeason); w++) {
                 var s = playerWeeks[w - 1];
                 if (!s) continue;
-                var opp = (schedule[w] && schedule[w][team]) || "–";
+                var opp = (schedule[w] && schedule[w][normalizeTeamAbbr(team)]) || "–";
                 h += renderWeekRow(w, opp, s, playerModalSubTab, pos);
             }
             h += '</table></div>';
@@ -12637,24 +12723,29 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function rosterRowGameInfo(name) {
             var pid = rosterPlayerPid(name);
             var pl = pid ? state.players[pid] : null;
-            var team = pl ? pl.team : "";
-            var g = team ? state.games.find(function(x) { return x.home === team || x.away === team; }) : null;
-            if (!g) return '<span class="rosterGameInfo rosterGameBye">BYE</span>';
-            var opp = g.home === team ? g.away : g.home;
+            var team = pl ? normalizeTeamAbbr(pl.team) : "";
+            var g = team ? findTeamGame(team) : null;
+            if (!g) {
+                if (pid && playerHasPlayedThisWeek(pid)) return '<span class="rosterGameInfo">Played</span>';
+                return '<span class="rosterGameInfo rosterGameBye">BYE</span>';
+            }
+            var gHome = normalizeTeamAbbr(g.home);
+            var gAway = normalizeTeamAbbr(g.away);
+            var opp = gHome === team ? gAway : gHome;
             var when = g.date.toLocaleDateString([], { weekday: "short" }) + ' ' + g.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
             var gs = playerGameState(team);
             var status = gs === "done" ? '<span class="rosterGameStatus done">FINAL</span>' : gs === "in" ? '<span class="rosterGameStatus live">LIVE</span>' : '';
             var live = "";
             if (gs === "in" || gs === "done") {
                 if (g.homeScore !== undefined && g.homeScore !== "" && g.awayScore !== undefined && g.awayScore !== "") {
-                    live += ' · ' + g.home + ' ' + g.homeScore + '–' + g.awayScore + ' ' + g.away;
+                    live += ' · ' + gHome + ' ' + g.homeScore + '–' + g.awayScore + ' ' + gAway;
                 }
                 if (gs === "in") {
                     var clockStr = g.shortDetail || ((g.period ? (g.period > 4 ? "OT" : "Q" + g.period) : "") + (g.clock ? " " + g.clock : "")).trim();
                     if (clockStr) live += ' · ' + clockStr;
                 }
             }
-            return '<span class="rosterGameInfo">' + (g.away === team ? '@' : 'vs') + ' ' + opp + ' · ' + when + live + (status ? ' ' + status : '') + '</span>';
+            return '<span class="rosterGameInfo">' + (gAway === team ? '@' : 'vs') + ' ' + opp + ' · ' + when + live + (status ? ' ' + status : '') + '</span>';
         }
 
         function rosterRowScoreHtml(name) {
@@ -13587,7 +13678,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 state.seasonStats = newStats;
                 computeDefRanks();
                 state.seasonWeekly = await fetchRecentWeeks(season, week);
+                state.seasonWeeklyKey = season + "|" + week;
                 state.liveWeekStats = await fetchLiveWeekStats(season, week);
+                state.liveWeekStatsKey = season + "|" + week;
                 computeValRanks();
                 computeTouchAverages();
                 renderTableIfActive();
