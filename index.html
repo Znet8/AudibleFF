@@ -1044,6 +1044,39 @@
             box-shadow: 0 0 6px rgba(255, 59, 59, 0.7)
         }
 
+        #tradeToast {
+            display: none;
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            z-index: 95;
+            max-width: min(420px, calc(100vw - 24px));
+            box-sizing: border-box;
+            background: #1a2a2a;
+            border: 1px solid rgba(0, 229, 255, 0.45);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 229, 255, 0.15);
+            cursor: pointer;
+            overflow-wrap: anywhere
+        }
+
+        #tradeToast.show {
+            display: block
+        }
+
+        #tradeToast.accepted {
+            border-color: rgba(68, 255, 68, 0.45)
+        }
+
+        #tradeToast.vetoed {
+            border-color: rgba(255, 68, 68, 0.5)
+        }
+
         .tabDot {
             display: inline-block;
             width: 6px;
@@ -1128,6 +1161,31 @@
             align-self: flex-start;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.08)
+        }
+
+        .chatMsg.system {
+            align-self: stretch;
+            max-width: 100%;
+            background: rgba(0, 229, 255, 0.06);
+            border: 1px solid rgba(0, 229, 255, 0.25)
+        }
+
+        .chatMsg.system.accepted {
+            background: rgba(68, 255, 68, 0.06);
+            border-color: rgba(68, 255, 68, 0.35)
+        }
+
+        .chatMsg.system.vetoed {
+            background: rgba(255, 68, 68, 0.06);
+            border-color: rgba(255, 68, 68, 0.4)
+        }
+
+        .chatMsg.system .chatMeta {
+            color: #6ee;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase
         }
 
         .chatMeta {
@@ -2458,6 +2516,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="8" y1="9" x2="16" y2="9"></line><line x1="8" y1="13" x2="13" y2="13"></line></svg>
         <span id="chatDot"></span>
     </div>
+    <div id="tradeToast" onclick="openTradeAlert()" role="alert" aria-live="polite"></div>
     <div id="burgerBtn" onclick="toggleBurger()"><span></span><span></span><span></span></div>
     <div id="burgerPanel">
         <div class="burgerSection"><div class="burgerSettings" onclick="openLeagueModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> League</div></div>
@@ -9653,6 +9712,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!d.ok) alert(d.error || "Failed");
                 renderLeagueTrading(document.getElementById("leagueContent"));
                 if (typeof loadTradeOffers === "function") loadTradeOffers();
+                chatFetch();
             });
         }
 
@@ -10267,51 +10327,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return { cls: "pending", label: "Pending" };
         }
 
-        function sendTradeAnnouncement(offer, proposal, outcome) {
-            if (!offer || !state.leagueCode) return Promise.resolve(false);
-            var me = chatMe() || String(offer.to || "");
-            if (!me || !window.crypto || !window.crypto.subtle) return Promise.resolve(false);
-            chatEnsureSession();
-            var ruling = tradeRulingValue((proposal && proposal.ruling) || offer.ruling);
-            var text;
-            if (outcome === "review") {
-                if (ruling === "commissioner") {
-                    var cEnds = Number((proposal && proposal.ends) || offer.reviewEnds || 0);
-                    var cHrs = cEnds > Date.now() ? Math.max(1, Math.round((cEnds - Date.now()) / 3600000)) : 0;
-                    text = "📣 Trade accepted: " + offer.from + " ⇄ " + offer.to + " — awaiting commissioner review." + (cHrs > 0 ? " Auto-approves in " + cHrs + "h if no decision." : "");
-                } else {
-                    var ends = Number((proposal && proposal.ends) || offer.reviewEnds || 0);
-                    var hrs = ends > Date.now() ? Math.max(1, Math.round((ends - Date.now()) / 3600000)) : Math.max(0, Number(currentVetoPeriod()));
-                    text = "📣 Trade accepted: " + offer.from + " ⇄ " + offer.to + " — league veto open for " + hrs + "h. Vote in League → Trading.";
-                }
-            } else {
-                text = "📣 Trade completed: " + offer.from + " ⇄ " + offer.to + ".";
-            }
-            text += " " + offer.from + " sends " + tradeSideSummary(offer.offer) + " for " + tradeSideSummary(offer.request) + ".";
-            var cid = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-            var payload = { from: me, text: text, ts: Date.now(), cid: cid, channel: "league" };
-            return ensureLeagueToken().then(function(ok) {
-                if (!ok) throw new Error("Could not authorize your team in this league.");
-                return chatEncrypt(chatScope("league"), payload);
-            }).then(function(env) {
-                return fetch(WORKER_URL + "league/chat", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct })
-                });
-            }).then(function(r) {
-                return r.json().catch(function() { return {}; }).then(function(d) {
-                    if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ("HTTP " + r.status));
-                    chatState.seenCids[cid] = true;
-                    if (d.message && d.message.id) chatState.seenEnvIds[d.message.id] = true;
-                    chatState.messages.push({ cid: cid, from: me, text: text, ts: payload.ts, channel: "league" });
-                    chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
-                    chatRender();
-                    return true;
-                });
-            });
-        }
-
         function chatTradeSideHtml(side) {
             side = side || {};
             var parts = [];
@@ -10459,12 +10474,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         var lsBtn = document.getElementById("leagueSettingsBtn");
                         if (lc && lsBtn && lsBtn.classList.contains("active") && leagueTab === "trading") renderLeagueTrading(lc);
                     });
-                    if (resultOffer && (resultOffer.status === "review" || resultOffer.status === "accepted")) {
-                        sendTradeAnnouncement(resultOffer, resultProposal, resultOffer.status === "review" ? "review" : "completed").catch(function(e) {
-                            chatState.error = "Trade accepted, but league announcement failed: " + ((e && e.message) || "network");
-                            chatRender();
-                        });
-                    }
+                    chatFetch();
                 }
             }).catch(function(e) {
                 if (btn) btn.disabled = false;
@@ -13184,7 +13194,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             loaded: false,
             error: "",
             notice: "",
-            sending: false
+            sending: false,
+            alertTimer: null,
+            postedNotifs: {}
         };
         var chatKeyCache = {};
 
@@ -13230,6 +13242,117 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             try { localStorage.setItem(chatSeenKey(), JSON.stringify(chatState.seen || {})); } catch (e) {}
         }
 
+        function chatNotifSeenKey() {
+            return "ffTradeNotifSeen_" + (state.leagueCode || "") + "_" + chatMe();
+        }
+
+        async function chatPostNotification(n) {
+            if (!state.leagueCode || !n || !n.id || !n.text) return false;
+            var me = chatMe();
+            if (!me || !window.crypto || !window.crypto.subtle) return false;
+            var notifId = String(n.id);
+            var cid = "notif:" + notifId;
+            var key = "notif_" + notifId;
+            if (chatState.seenCids[cid] || chatState.postedNotifs[key]) return false;
+            chatState.postedNotifs[key] = true;
+            var ts = Number(n.ts) || Date.now();
+            var outcome = String(n.outcome || "");
+            var payload = {
+                from: "League Alert",
+                text: String(n.text),
+                ts: ts,
+                cid: cid,
+                channel: "league",
+                system: true,
+                outcome: outcome,
+                notifId: notifId
+            };
+            try {
+                var tokenOk = await ensureLeagueToken();
+                if (!tokenOk) throw new Error("Could not authorize your team in this league.");
+                var env = await chatEncrypt(chatScope("league"), payload);
+                var r = await fetch(WORKER_URL + "league/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct, key: key })
+                });
+                var d = await r.json().catch(function() { return {}; });
+                if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ("HTTP " + r.status));
+                chatState.seenCids[cid] = true;
+                if (d.message && d.message.id) chatState.seenEnvIds[d.message.id] = true;
+                chatState.messages.push({
+                    cid: cid,
+                    from: "League Alert",
+                    text: payload.text,
+                    ts: ts,
+                    channel: "league",
+                    system: true,
+                    outcome: outcome,
+                    notifId: notifId
+                });
+                chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
+                return true;
+            } catch (e) {
+                delete chatState.postedNotifs[key];
+                return false;
+            }
+        }
+
+        async function chatSyncNotifications(list) {
+            list = Array.isArray(list) ? list : [];
+            var key = chatNotifSeenKey();
+            var stored = null;
+            try { stored = localStorage.getItem(key); } catch (e) {}
+            if (stored === null) {
+                var baseline = 0;
+                list.forEach(function(n) { if (n && Number(n.ts) > baseline) baseline = Number(n.ts); });
+                try { localStorage.setItem(key, String(baseline)); } catch (e) {}
+            } else if (list.length) {
+                var seenTs = Number(stored) || 0;
+                var fresh = [];
+                list.forEach(function(n) {
+                    if (n && n.id && Number(n.ts) > seenTs) fresh.push(n);
+                });
+                if (fresh.length) {
+                    var newest = fresh[0];
+                    fresh.forEach(function(n) { if (Number(n.ts) > Number(newest.ts)) newest = n; });
+                    try { localStorage.setItem(key, String(Number(newest.ts) || 0)); } catch (e) {}
+                    var modal = document.getElementById("chatModal");
+                    var chatVisible = !!(modal && modal.classList.contains("show") && chatState.channel === "league" && !document.hidden);
+                    if (!chatVisible) showTradeToast(newest.text, String(newest.outcome || ""));
+                }
+            }
+            for (var i = 0; i < list.length; i++) {
+                var n = list[i];
+                if (!n || !n.id || !n.text) continue;
+                var cid = "notif:" + String(n.id);
+                var pkey = "notif_" + String(n.id);
+                if (chatState.seenCids[cid] || chatState.postedNotifs[pkey]) continue;
+                await chatPostNotification(n);
+            }
+        }
+
+        function showTradeToast(text, outcome) {
+            var el = document.getElementById("tradeToast");
+            if (!el) return;
+            if (chatState.alertTimer) { clearTimeout(chatState.alertTimer); chatState.alertTimer = null; }
+            el.textContent = String(text || "");
+            el.classList.remove("accepted", "vetoed");
+            if (outcome === "accepted" || outcome === "vetoed") el.classList.add(outcome);
+            el.classList.add("show");
+            chatState.alertTimer = setTimeout(function() {
+                el.classList.remove("show");
+                chatState.alertTimer = null;
+            }, 8000);
+        }
+
+        function openTradeAlert() {
+            var el = document.getElementById("tradeToast");
+            if (el) el.classList.remove("show");
+            if (chatState.alertTimer) { clearTimeout(chatState.alertTimer); chatState.alertTimer = null; }
+            if (state.leagueCode) openLeagueChat("league");
+        }
+
         function chatEnsureSession() {
             var keyId = (state.leagueCode || "") + "|" + chatMe();
             if (chatState.keyLeague === keyId) return;
@@ -13238,6 +13361,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             chatState.messages = [];
             chatState.seenCids = {};
             chatState.seenEnvIds = {};
+            chatState.postedNotifs = {};
             chatState.teams = [];
             chatState.teamsLoaded = false;
             chatState.loaded = false;
@@ -13356,13 +13480,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 } else {
                     var h = "";
                     list.forEach(function(m) {
-                        var mine = m.from === me;
+                        var mine = m.from === me && !m.system;
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
                         var isTrade = !!(m.trade || m.tradeId);
-                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : m.from) + ' · ' + t + '</div>';
+                        var sysCls = m.system ? " system" + (m.outcome === "accepted" || m.outcome === "vetoed" ? " " + m.outcome : "") : "";
+                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + sysCls + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : (m.system ? "League Alert" : m.from)) + ' · ' + t + '</div>';
                         if (isTrade) h += chatTradeCardHtml(m);
                         else h += chatEsc(m.text);
-                        if (!mine) h += '<button class="chatReportBtn" type="button" data-cid="' + chatEsc(m.cid || "") + '" onclick="reportChatMessage(this)">Report</button>';
+                        if (!mine && !m.system) h += '<button class="chatReportBtn" type="button" data-cid="' + chatEsc(m.cid || "") + '" onclick="reportChatMessage(this)">Report</button>';
                         h += '</div>';
                     });
                     el.innerHTML = h;
@@ -13435,6 +13560,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     msg.tradeId = String(payload.tradeId || payload.trade.id || "");
                     sawTrade = true;
                 }
+                if (payload.system) {
+                    msg.system = true;
+                    msg.outcome = String(payload.outcome || "");
+                    msg.notifId = String(payload.notifId || "");
+                }
                 chatState.messages.push(msg);
             }
             chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
@@ -13463,6 +13593,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var list = Array.isArray(d) ? d : (d && Array.isArray(d.messages) ? d.messages : []);
                     chatState.error = "";
                     var sawTrade = await chatDecode(list);
+                    await chatSyncNotifications(d && Array.isArray(d.notifications) ? d.notifications : null);
                     chatState.loaded = true;
                     chatRenderTabs();
                     chatRender();
