@@ -14157,7 +14157,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var b = document.getElementById("legendBody");
             var btn = document.querySelector("#legendWrap .btn");
             if (!w) return;
-            if (state.legendVisible) {
+            if (state.legendVisible && document.body.classList.contains("playersView")) {
                 w.style.display = "";
                 if (b) b.style.display = "";
                 if (btn) btn.textContent = "▾";
