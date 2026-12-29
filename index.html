@@ -76,6 +76,46 @@
             background: #2a3a3a
         }
 
+        .teamLogo {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+            flex-shrink: 0;
+            display: block
+        }
+
+        .teamLogoBtn {
+            position: relative;
+            padding: 0;
+            margin: 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: block;
+            line-height: 0;
+            border-radius: 50%
+        }
+
+        .teamLogoBtn:hover .teamLogo {
+            filter: brightness(1.15)
+        }
+
+        .teamLogoEdit {
+            position: absolute;
+            right: -3px;
+            bottom: -3px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00e5ff;
+            border: 1px solid #0a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none
+        }
+
         .btn.active {
             background: #2a4a4a;
             color: #fff;
@@ -3692,6 +3732,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             injuryByGsis: {},
             replacementLevels: {},
             touchAverages: null,
+            teamLogos: {},
             waiverOrder: [],
             claims: [],
             leagueData: null,
@@ -3701,6 +3742,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             dynastyLedger: null
         };
         if (state.playoffStyle === "double") state.playoffStyle = "single";
+
+        var DEFAULT_TEAM_LOGO = "Logos/dragon.png";
+        function teamLogoUrl(team) {
+            var logos = state.teamLogos || {};
+            if (team && logos[team]) return logos[team];
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (team && team === me) {
+                try {
+                    var local = localStorage.getItem("ffTeamLogo") || "";
+                    if (local && local.indexOf("data:image/") === 0) return local;
+                } catch (e) {}
+            }
+            return DEFAULT_TEAM_LOGO;
+        }
 
         function fetchWithTimeout(url, ms) {
             return new Promise(function(resolve, reject) {
@@ -8641,6 +8696,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.trades = d.trades || [];
             state.dynastyLedger = d.dynasty || null;
             state.leagueLineups = d.lineups || {};
+            var prevLogosKey = JSON.stringify(state.teamLogos || {});
+            state.teamLogos = (d.logos && typeof d.logos === "object") ? d.logos : {};
+            var logosChanged = prevLogosKey !== JSON.stringify(state.teamLogos);
             var settingsChanged = false;
             var nextSettings = d.settings || (d.league && d.league.settings);
             if (nextSettings && typeof nextSettings === "object") settingsChanged = applyLeagueSettings(nextSettings);
@@ -8659,8 +8717,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             var rosterChanged = false;
             if (opts.hydrateRoster !== false) rosterChanged = hydrateLeagueRoster(d);
-            if ((rosterChanged || waiverOrderChanged) && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
+            if ((rosterChanged || waiverOrderChanged || logosChanged) && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
                 try { renderRosterList(); } catch (e) {}
+            }
+            if (logosChanged && document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) {
+                try { renderMatchupView(); } catch (e) {}
             }
             if (waiverOrderChanged) {
                 var waiverPm = document.getElementById("playerModal");
@@ -8702,6 +8763,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 ((state.seasonStats && Object.keys(state.seasonStats).length) || (state.seasonProjections && Object.keys(state.seasonProjections).length))) {
                 computeValRanks();
             }
+            if (typeof syncLocalTeamLogoToLeague === "function") syncLocalTeamLogoToLeague();
             return { settingsChanged: settingsChanged, rosterChanged: rosterChanged };
         }
 
@@ -11798,6 +11860,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     return;
                 }
                 var league = data.league;
+                state.teamLogos = (data.logos && typeof data.logos === "object") ? data.logos : {};
                 var rosters = data.rosters;
                 var schedule = league.schedule || {};
                 var overrides = league.overrides || {};
@@ -11855,10 +11918,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
 
                 var h2 = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:16px">Week ' + cur + ' Matchup</div>';
-                h2 += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;padding:0 4px">';
-                h2 += '<div style="font-size:16px;font-weight:700;color:#00e5ff;flex:1;text-align:left">' + leftName + ' <span style="font-size:10px;color:#888">AWAY</span></div>';
-                h2 += '<div style="font-size:12px;color:#888;padding:0 8px">vs</div>';
-                h2 += '<div style="font-size:16px;font-weight:700;color:#00e5ff;flex:1;text-align:right">' + rightName + ' <span style="font-size:10px;color:#888">HOME</span></div>';
+                h2 += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 4px">';
+                h2 += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-start"><img class="teamLogo" src="' + teamLogoUrl(leftName) + '" alt=""><div style="font-size:16px;font-weight:700;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + leftName + ' <span style="font-size:10px;color:#888">AWAY</span></div></div>';
+                h2 += '<div style="font-size:12px;color:#888;padding:0 8px;flex-shrink:0">vs</div>';
+                h2 += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-end;text-align:right"><img class="teamLogo" src="' + teamLogoUrl(rightName) + '" alt=""><div style="font-size:16px;font-weight:700;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + rightName + ' <span style="font-size:10px;color:#888">HOME</span></div></div>';
                 h2 += '</div>';
                 h2 += '<div style="border-top:1px solid rgba(0,229,255,0.15);padding-top:8px">';
                 rows.forEach(function(row) {
@@ -12029,6 +12092,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.coCommissioner = "";
             state.leagueData = null;
             state.leagueLineups = {};
+            state.teamLogos = {};
+            state._localLogoSyncKey = "";
             state.waiverOrder = [];
             state.claims = [];
             state.tradeBlock = [];
@@ -12477,6 +12542,198 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             inp.focus();
         }
 
+        var teamLogoDraft = null;
+        var teamLogoBusy = false;
+        var teamLogoMaxDataUrl = 390000;
+
+        function openTeamLogoModal() {
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (!me) {
+                uiAlert("Set your team name first (Team → Edit Name).", { title: "Team Logo" });
+                return;
+            }
+            teamLogoDraft = null;
+            teamLogoBusy = false;
+            var cur = teamLogoUrl(me).replace(/"/g, "&quot;");
+            var inLeague = !!(state.leagueCode && getLeagueToken(state.leagueCode));
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:17px;color:#00e5ff;margin-bottom:12px">Team Logo</h2>';
+            h += '<div style="display:flex;justify-content:center;margin:6px 0 14px"><div style="width:128px;height:128px;border-radius:12px;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;overflow:hidden"><img id="teamLogoPreview" src="' + cur + '" alt="" style="width:112px;height:112px;object-fit:contain"></div></div>';
+            h += '<input id="teamLogoFile" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleTeamLogoFile(this)">';
+            h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:9px 14px;font-size:13px;border-radius:6px" onclick="document.getElementById(\'teamLogoFile\').click()">Choose Image</button>';
+            h += '<div style="font-size:11px;color:#888;margin-top:8px;line-height:1.45">PNG, JPG, or WebP. Images are centered and resized to 256×256 automatically.</div>';
+            h += '<div style="font-size:11px;color:' + (inLeague ? '#00e5ff' : '#fa0') + ';margin-top:6px;line-height:1.45">' + (inLeague ? 'Saved to your league so every team sees it.' : 'Join a league to share your logo with everyone in it.') + '</div>';
+            h += '<div id="teamLogoStatus" style="font-size:11px;color:#f66;margin-top:8px;min-height:14px"></div>';
+            h += '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">';
+            h += '<button onclick="resetTeamLogoDraft()" style="background:#3a5252;border:none;border-radius:4px;padding:8px 12px;font-size:12px;color:#e6f5f5;cursor:pointer;font-weight:700">Use Default</button>';
+            h += '<button onclick="hideModals()" style="background:#3a5252;border:none;border-radius:4px;padding:8px 14px;font-size:12px;color:#e6f5f5;cursor:pointer;font-weight:700">Cancel</button>';
+            h += '<button class="btn teamSolidCyan" id="teamLogoSaveBtn" onclick="saveTeamLogo()" style="padding:7px 16px;font-size:13px;border-radius:4px">Save</button>';
+            h += '</div>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function setTeamLogoModalStatus(msg, ok) {
+            var status = document.getElementById("teamLogoStatus");
+            if (!status) return;
+            status.textContent = msg || "";
+            status.style.color = ok ? "#4f4" : "#f66";
+        }
+
+        function handleTeamLogoFile(input) {
+            var file = input && input.files && input.files[0];
+            if (!file) return;
+            if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+                setTeamLogoModalStatus("Choose a PNG, JPG, or WebP image.");
+                input.value = "";
+                return;
+            }
+            if (file.size > 8 * 1024 * 1024) {
+                setTeamLogoModalStatus("Image is too large (max 8 MB).");
+                input.value = "";
+                return;
+            }
+            setTeamLogoModalStatus("Processing image...", true);
+            var reader = new FileReader();
+            reader.onerror = function() {
+                setTeamLogoModalStatus("Could not read that image.");
+                input.value = "";
+            };
+            reader.onload = function() {
+                var img = new Image();
+                img.onload = function() {
+                    try {
+                        var iw = img.naturalWidth || img.width;
+                        var ih = img.naturalHeight || img.height;
+                        if (!iw || !ih) {
+                            setTeamLogoModalStatus("That image could not be loaded.");
+                            input.value = "";
+                            return;
+                        }
+                        var size = 256;
+                        var cv = document.createElement("canvas");
+                        cv.width = size;
+                        cv.height = size;
+                        var ctx = cv.getContext("2d");
+                        ctx.clearRect(0, 0, size, size);
+                        var scale = Math.min(size / iw, size / ih);
+                        var dw = Math.max(1, Math.round(iw * scale));
+                        var dh = Math.max(1, Math.round(ih * scale));
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = "high";
+                        ctx.drawImage(img, Math.round((size - dw) / 2), Math.round((size - dh) / 2), dw, dh);
+                        var dataUrl = cv.toDataURL("image/png");
+                        if (!dataUrl || dataUrl.length > teamLogoMaxDataUrl) {
+                            setTeamLogoModalStatus("That image is too detailed. Try a simpler logo.");
+                            input.value = "";
+                            return;
+                        }
+                        teamLogoDraft = dataUrl;
+                        var prev = document.getElementById("teamLogoPreview");
+                        if (prev) prev.src = dataUrl;
+                        setTeamLogoModalStatus("Image ready. Click Save to use it.", true);
+                    } catch (e) {
+                        setTeamLogoModalStatus("Could not process that image.");
+                    }
+                    input.value = "";
+                };
+                img.onerror = function() {
+                    setTeamLogoModalStatus("That file is not a valid image.");
+                    input.value = "";
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetTeamLogoDraft() {
+            teamLogoDraft = "";
+            var prev = document.getElementById("teamLogoPreview");
+            if (prev) prev.src = DEFAULT_TEAM_LOGO;
+            setTeamLogoModalStatus("Default logo selected. Click Save to apply.", true);
+        }
+
+        function saveTeamLogo() {
+            if (teamLogoBusy) return;
+            if (teamLogoDraft === null) {
+                setTeamLogoModalStatus("Choose an image first, or press Use Default.");
+                return;
+            }
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (!me) return;
+            var chosen = teamLogoDraft || "";
+            var inLeague = !!(state.leagueCode && getLeagueToken(state.leagueCode));
+            function saveLocal() {
+                try {
+                    if (chosen) localStorage.setItem("ffTeamLogo", chosen);
+                    else localStorage.removeItem("ffTeamLogo");
+                } catch (e) {}
+            }
+            function applySaved() {
+                saveLocal();
+                hideModals();
+                if (document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                if (document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) renderMatchupView();
+            }
+            if (!inLeague) {
+                applySaved();
+                return;
+            }
+            teamLogoBusy = true;
+            var btn = document.getElementById("teamLogoSaveBtn");
+            if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+            fetch(WORKER_URL + "league/logo", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), dataUrl: chosen })
+            }).then(function(r) {
+                return r.json().catch(function() { return { ok: false, error: "Unexpected response from server." }; });
+            }).then(function(d) {
+                teamLogoBusy = false;
+                if (btn) { btn.disabled = false; btn.textContent = "Save"; }
+                if (!d || !d.ok) {
+                    setTeamLogoModalStatus((d && d.error) || "Could not save logo.");
+                    return;
+                }
+                if (d.logos && typeof d.logos === "object") state.teamLogos = d.logos;
+                else {
+                    state.teamLogos = state.teamLogos || {};
+                    if (chosen) state.teamLogos[me] = chosen;
+                    else delete state.teamLogos[me];
+                }
+                applySaved();
+            }).catch(function() {
+                teamLogoBusy = false;
+                if (btn) { btn.disabled = false; btn.textContent = "Save"; }
+                setTeamLogoModalStatus("Network error. Logo was not saved.");
+            });
+        }
+
+        function syncLocalTeamLogoToLeague() {
+            if (!state.leagueCode) return;
+            var me = localStorage.getItem("ffTeamName") || "";
+            var token = getLeagueToken(state.leagueCode);
+            if (!me || !token) return;
+            if (state.teamLogos && state.teamLogos[me]) return;
+            var key = state.leagueCode + "|" + me;
+            if (state._localLogoSyncKey === key) return;
+            var local = "";
+            try { local = localStorage.getItem("ffTeamLogo") || ""; } catch (e) {}
+            if (!local || local.indexOf("data:image/") !== 0 || local.length > teamLogoMaxDataUrl) return;
+            state._localLogoSyncKey = key;
+            fetch(WORKER_URL + "league/logo", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: state.leagueCode, team: me, token: token, dataUrl: local })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d && d.ok && d.logos && typeof d.logos === "object") {
+                    state.teamLogos = d.logos;
+                    if (document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                    if (document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) renderMatchupView();
+                }
+            }).catch(function() {});
+        }
+
                 function showRosterView() {
             document.body.classList.remove("playersView");
             document.body.classList.remove("leagueView");
@@ -12899,7 +13156,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 : headerBtnBaseStyle + "background:#00e5ff;color:#04141a;box-shadow:0 0 10px rgba(0,229,255,0.25)";
             var nameBtnSmallStyle = "background:#00e5ff;border:none;border-radius:4px;padding:4px 9px;font-size:11px;line-height:1.2;color:#04141a;cursor:pointer;font-weight:800;white-space:nowrap;flex-shrink:0";
             var teamHeaderLeft = tn
-                ? '<span style="display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto"><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
+                ? '<span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><button type="button" class="teamLogoBtn" onclick="openTeamLogoModal()" title="Change team logo" aria-label="Change team logo"><img class="teamLogo" src="' + teamLogoUrl(tn) + '" alt=""><span class="teamLogoEdit"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#04141a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span></button><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
                 : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
             h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px">' + teamHeaderLeft + '<span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end"><button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
