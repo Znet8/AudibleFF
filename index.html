@@ -1256,8 +1256,15 @@
             background: rgba(68, 255, 68, 0.08)
         }
 
+        .chatTradeStatus.review {
+            color: #fc3;
+            border-color: rgba(255, 204, 51, 0.4);
+            background: rgba(255, 204, 51, 0.08)
+        }
+
         .chatTradeStatus.declined,
         .chatTradeStatus.cancelled,
+        .chatTradeStatus.vetoed,
         .chatTradeStatus.invalid {
             color: #f66;
             border-color: rgba(255, 102, 102, 0.4);
@@ -3038,6 +3045,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             minStarters: parseInt(localStorage.getItem("ffMinStarters") || "0"),
             tradeDeadlineWeek: parseInt(localStorage.getItem("ffTradeDeadlineWeek") || "14"),
             vetoPeriod: parseInt(localStorage.getItem("ffVetoPeriod") || "24"),
+            tradeRuling: (["league_vote","commissioner","none"].indexOf(localStorage.getItem("ffTradeRuling")) >= 0 ? localStorage.getItem("ffTradeRuling") : "league_vote"),
             maxTradesPerWeek: parseInt(localStorage.getItem("ffMaxTradesPerWeek") || "2"),
             maxTradesPerSeason: parseInt(localStorage.getItem("ffMaxTradesPerSeason") || "10"),
             keeperCount: parseInt(localStorage.getItem("ffKeeperCount") || "2"),
@@ -7652,6 +7660,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 minStarters: state.minStarters,
                 tradeDeadlineWeek: state.tradeDeadlineWeek,
                 vetoPeriod: state.vetoPeriod,
+                tradeRuling: (["league_vote","commissioner","none"].indexOf(state.tradeRuling) >= 0 ? state.tradeRuling : "league_vote"),
                 maxTradesPerWeek: state.maxTradesPerWeek,
                 maxTradesPerSeason: state.maxTradesPerSeason,
                 dynasty: !!state.dynasty,
@@ -7687,7 +7696,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.ppr, state.superflex, state.leagueSize, state.draftType, state.auctionBudget,
                 state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle, state.tiebreaker,
                 state.waiverPriority, state.lineupDeadline, state.maxLineupChanges, state.minStarters,
-                state.tradeDeadlineWeek, state.vetoPeriod, state.maxTradesPerWeek, state.maxTradesPerSeason,
+                state.tradeDeadlineWeek, state.vetoPeriod, state.tradeRuling, state.maxTradesPerWeek, state.maxTradesPerSeason,
                 state.dynasty, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
                 state.rookieDraftYear, state.freeAgencyOpenWeek, state.freeAgencyCloseWeek, state.maxDynastyRoster,
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
@@ -7718,6 +7727,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             num("minStarters", state.minStarters);
             num("tradeDeadlineWeek", state.tradeDeadlineWeek);
             num("vetoPeriod", state.vetoPeriod);
+            if (["league_vote","commissioner","none"].indexOf(settings.tradeRuling) >= 0) state.tradeRuling = settings.tradeRuling;
             num("maxTradesPerWeek", state.maxTradesPerWeek);
             num("maxTradesPerSeason", state.maxTradesPerSeason);
             if (settings.dynasty !== undefined) state.dynasty = !!settings.dynasty;
@@ -7772,6 +7782,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffMinStarters", String(state.minStarters));
             localStorage.setItem("ffTradeDeadlineWeek", String(state.tradeDeadlineWeek));
             localStorage.setItem("ffVetoPeriod", String(state.vetoPeriod));
+            localStorage.setItem("ffTradeRuling", state.tradeRuling || "league_vote");
             localStorage.setItem("ffMaxTradesPerWeek", String(state.maxTradesPerWeek));
             localStorage.setItem("ffMaxTradesPerSeason", String(state.maxTradesPerSeason));
             localStorage.setItem("ffDynasty", state.dynasty ? "1" : "0");
@@ -7799,7 +7810,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.ppr, state.superflex, state.leagueSize, state.draftType, state.auctionBudget,
                 state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle, state.tiebreaker,
                 state.waiverPriority, state.lineupDeadline, state.maxLineupChanges, state.minStarters,
-                state.tradeDeadlineWeek, state.vetoPeriod, state.maxTradesPerWeek, state.maxTradesPerSeason,
+                state.tradeDeadlineWeek, state.vetoPeriod, state.tradeRuling, state.maxTradesPerWeek, state.maxTradesPerSeason,
                 state.dynasty, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
                 state.rookieDraftYear, state.freeAgencyOpenWeek, state.freeAgencyCloseWeek, state.maxDynastyRoster,
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
@@ -7827,6 +7838,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (d && d.ok) {
                     if (typeof d.waiverOrder !== "undefined") state.waiverOrder = d.waiverOrder || [];
+                    if (d.settings && typeof d.settings === "object") {
+                        applyLeagueSettings(d.settings);
+                        if (state.leagueData) state.leagueData.settings = d.settings;
+                    }
                     if (d.league) {
                         if (state.leagueData) state.leagueData.league = d.league;
                         if (d.league.coCommissioner !== undefined) {
@@ -9475,6 +9490,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return out;
         }
 
+        function tradeRulingValue(ruling) {
+            return ruling === "commissioner" || ruling === "none" ? ruling : "league_vote";
+        }
+
+        function tradeRulingLabel(ruling) {
+            ruling = tradeRulingValue(ruling);
+            return ruling === "commissioner" ? "Commissioner Review" : ruling === "none" ? "Automatic" : "League Vote";
+        }
+
+        function currentTradeRuling() {
+            var s = state.leagueData && state.leagueData.settings ? state.leagueData.settings : null;
+            if (s && ["league_vote","commissioner","none"].indexOf(s.tradeRuling) >= 0) return s.tradeRuling;
+            return tradeRulingValue(state.tradeRuling);
+        }
+
+        function currentVetoPeriod() {
+            var s = state.leagueData && state.leagueData.settings ? state.leagueData.settings : null;
+            if (s && s.vetoPeriod !== undefined && s.vetoPeriod !== null && s.vetoPeriod !== "" && isFinite(Number(s.vetoPeriod))) return Number(s.vetoPeriod);
+            return state.vetoPeriod !== undefined && isFinite(Number(state.vetoPeriod)) ? Number(state.vetoPeriod) : 24;
+        }
+
         function renderLeagueTrading(el) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to trade.</div></div>';
@@ -9512,21 +9548,31 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var active = trades.filter(function(p) { return p.status === "voting"; });
                 if (!active.length) h += '<div style="color:#888;font-size:12px">No active proposals.</div>';
                 active.forEach(function(p) {
+                    var ruling = tradeRulingValue(p.ruling);
+                    var isCommissioner = ruling === "commissioner";
                     var voters = p.voters || [];
                     var votes = p.votes || {};
                     var vetoes = voters.filter(function(t) { return votes[t] === "veto"; }).length;
                     var threshold = Math.floor(voters.length / 2) + 1;
-                    var hrs = Math.max(0, Math.round((p.ends - Date.now()) / 3600000));
-                    var canVote = voters.indexOf(me) >= 0 && !votes[me];
-                    h += '<div class="gameCard" style="margin:8px 0"><div style="font-weight:700;color:#00e5ff;margin-bottom:6px">' + p.from + ' ⇄ ' + p.to + ' <span style="color:#888;font-size:11px;font-weight:400">· ' + hrs + 'h left</span></div>';
+                    var hrsLeft = p.ends ? Math.max(0, Math.round((p.ends - Date.now()) / 3600000)) : 0;
+                    var timeLabel = isCommissioner ? ("Commissioner Review" + (p.ends ? " · auto-approves in " + hrsLeft + "h" : "")) : (tradeRulingLabel(ruling) + (p.ends ? " · " + hrsLeft + "h left" : ""));
+                    var canVote = !isCommissioner && voters.indexOf(me) >= 0 && !votes[me];
+                    h += '<div class="gameCard" style="margin:8px 0"><div style="font-weight:700;color:#00e5ff;margin-bottom:6px">' + p.from + ' ⇄ ' + p.to + ' <span style="color:#888;font-size:11px;font-weight:400">· ' + timeLabel + '</span></div>';
                     h += '<div style="font-size:12px;color:#ccc">' + p.from + ' sends: <b>' + ((p.offer.players || []).map(shortName).join(", ") || "–") + '</b>' + ((p.offer.picks || []).length ? ' + ' + formatPicks(p.offer.picks) : '') + (p.offer.salary ? ' + $' + p.offer.salary : '') + '</div>';
                     h += '<div style="font-size:12px;color:#ccc;margin-top:3px">' + p.to + ' sends: <b>' + ((p.request.players || []).map(shortName).join(", ") || "–") + '</b>' + ((p.request.picks || []).length ? ' + ' + formatPicks(p.request.picks) : '') + (p.request.salary ? ' + $' + p.request.salary : '') + '</div>';
                     if (p.note) h += '<div style="font-size:11px;color:#888;margin-top:4px">Note: ' + p.note + '</div>';
-                    h += '<div style="font-size:11px;color:#fa0;margin-top:6px">Vetoes: ' + vetoes + ' / ' + threshold + ' needed (' + voters.length + ' voters)</div>';
-                    if (canVote) {
-                        h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;font-size:12px;border-color:#f44;color:#f44" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn" style="flex:1;font-size:12px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
-                    } else if (votes[me]) {
-                        h += '<div style="font-size:11px;color:#888;margin-top:6px">You voted: ' + votes[me] + '</div>';
+                    if (isCommissioner) {
+                        h += '<div style="font-size:11px;color:#fa0;margin-top:6px">Awaiting commissioner decision.' + (p.ends ? ' Auto-approves in ' + hrsLeft + 'h if no decision.' : '') + '</div>';
+                        if (isLeagueAdmin()) {
+                            h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;font-size:12px;border-color:#f44;color:#f44" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn" style="flex:1;font-size:12px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
+                        }
+                    } else {
+                        h += '<div style="font-size:11px;color:#fa0;margin-top:6px">Vetoes: ' + vetoes + ' / ' + threshold + ' needed (' + voters.length + ' voters)</div>';
+                        if (canVote) {
+                            h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;font-size:12px;border-color:#f44;color:#f44" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn" style="flex:1;font-size:12px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
+                        } else if (votes[me]) {
+                            h += '<div style="font-size:11px;color:#888;margin-top:6px">You voted: ' + votes[me] + '</div>';
+                        }
                     }
                     if (isLeagueAdmin()) h += '<div style="margin-top:6px"><button class="btn" style="padding:4px 10px;font-size:11px;opacity:0.8" onclick="cancelTradeProposal(\'' + p.id + '\')">Cancel (proposal mistake)</button></div>';
                     h += '</div>';
@@ -9605,7 +9651,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), proposalId: proposalId, vote: vote })
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) alert(d.error || "Failed");
-                else renderLeagueTrading(document.getElementById("leagueContent"));
+                renderLeagueTrading(document.getElementById("leagueContent"));
+                if (typeof loadTradeOffers === "function") loadTradeOffers();
             });
         }
 
@@ -9618,7 +9665,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), proposalId: proposalId, reason: reason })
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) alert(d.error || "Failed");
-                else renderLeagueTrading(document.getElementById("leagueContent"));
+                else {
+                    renderLeagueTrading(document.getElementById("leagueContent"));
+                    if (typeof loadTradeOffers === "function") loadTradeOffers();
+                }
             });
         }
 
@@ -9659,7 +9709,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
                 h += '<label style="display:block;font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Note</label>';
                 h += '<input id="tpNote" type="text" placeholder="Optional message..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:8px;color:#fff;font-size:13px;box-sizing:border-box">';
-                h += '<button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="submitTradeProposal(\'' + me.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Submit Proposal (' + (state.vetoPeriod !== undefined ? state.vetoPeriod : 24) + 'h Vote)</button>';
+                var submitRuling = currentTradeRuling();
+                var submitLbl = submitRuling === "commissioner" ? "Commissioner Review" : submitRuling === "none" ? "Instant" : (currentVetoPeriod() + "h Vote");
+                h += '<button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="submitTradeProposal(\'' + me.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Submit Proposal (' + submitLbl + ')</button>';
                 document.getElementById("playerModalContent").innerHTML = h;
                 document.getElementById("playerModal").classList.add("show");
             });
@@ -9686,10 +9738,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     hideModals();
                     if (d.resolved && d.proposal) {
                         var st = d.proposal.status;
-                        alert(st === "accepted" ? "Proposal accepted immediately (no veto period)." : ("Proposal " + st + (d.proposal.invalidReason ? ": " + d.proposal.invalidReason : "")));
+                        alert(st === "accepted" ? "Proposal accepted immediately." : ("Proposal " + st + (d.proposal.invalidReason ? ": " + d.proposal.invalidReason : "")));
+                    } else if (d.proposal && tradeRulingValue(d.proposal.ruling) === "commissioner") {
+                        alert("Proposal submitted – awaiting commissioner review.");
                     } else {
-                        var vp = state.vetoPeriod !== undefined ? state.vetoPeriod : 24;
-                        alert("Proposal submitted – " + vp + " hour league vote.");
+                        alert("Proposal submitted – " + currentVetoPeriod() + " hour league vote.");
                     }
                     renderLeagueTrading(document.getElementById("leagueContent"));
                 }
@@ -10161,6 +10214,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 request: tradeSideList(offer.request),
                 note: String(offer.note || ""),
                 status: String(offer.status || "pending"),
+                ruling: offer.ruling ? String(offer.ruling) : "",
                 week: offer.week,
                 season: offer.season,
                 counterOf: offer.counterOf ? String(offer.counterOf) : "",
@@ -10200,14 +10254,62 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
-        function tradeStatusInfo(status) {
+        function tradeStatusInfo(status, ruling) {
             var s = String(status || "pending").toLowerCase();
+            var r = tradeRulingValue(ruling);
+            if (s === "review") return { cls: "review", label: r === "commissioner" ? "Commissioner Review" : "League Vote" };
+            if (s === "vetoed") return { cls: "vetoed", label: r === "commissioner" ? "Vetoed by Commissioner" : "Vetoed" };
             if (s === "accepted") return { cls: "accepted", label: "Accepted" };
             if (s === "declined") return { cls: "declined", label: "Declined" };
             if (s === "countered") return { cls: "countered", label: "Countered" };
             if (s === "cancelled") return { cls: "cancelled", label: "Cancelled" };
             if (s === "invalid") return { cls: "invalid", label: "Invalid" };
             return { cls: "pending", label: "Pending" };
+        }
+
+        function sendTradeAnnouncement(offer, proposal, outcome) {
+            if (!offer || !state.leagueCode) return Promise.resolve(false);
+            var me = chatMe() || String(offer.to || "");
+            if (!me || !window.crypto || !window.crypto.subtle) return Promise.resolve(false);
+            chatEnsureSession();
+            var ruling = tradeRulingValue((proposal && proposal.ruling) || offer.ruling);
+            var text;
+            if (outcome === "review") {
+                if (ruling === "commissioner") {
+                    var cEnds = Number((proposal && proposal.ends) || offer.reviewEnds || 0);
+                    var cHrs = cEnds > Date.now() ? Math.max(1, Math.round((cEnds - Date.now()) / 3600000)) : 0;
+                    text = "📣 Trade accepted: " + offer.from + " ⇄ " + offer.to + " — awaiting commissioner review." + (cHrs > 0 ? " Auto-approves in " + cHrs + "h if no decision." : "");
+                } else {
+                    var ends = Number((proposal && proposal.ends) || offer.reviewEnds || 0);
+                    var hrs = ends > Date.now() ? Math.max(1, Math.round((ends - Date.now()) / 3600000)) : Math.max(0, Number(currentVetoPeriod()));
+                    text = "📣 Trade accepted: " + offer.from + " ⇄ " + offer.to + " — league veto open for " + hrs + "h. Vote in League → Trading.";
+                }
+            } else {
+                text = "📣 Trade completed: " + offer.from + " ⇄ " + offer.to + ".";
+            }
+            text += " " + offer.from + " sends " + tradeSideSummary(offer.offer) + " for " + tradeSideSummary(offer.request) + ".";
+            var cid = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+            var payload = { from: me, text: text, ts: Date.now(), cid: cid, channel: "league" };
+            return ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                return chatEncrypt(chatScope("league"), payload);
+            }).then(function(env) {
+                return fetch(WORKER_URL + "league/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct })
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ("HTTP " + r.status));
+                    chatState.seenCids[cid] = true;
+                    if (d.message && d.message.id) chatState.seenEnvIds[d.message.id] = true;
+                    chatState.messages.push({ cid: cid, from: me, text: text, ts: payload.ts, channel: "league" });
+                    chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
+                    chatRender();
+                    return true;
+                });
+            });
         }
 
         function chatTradeSideHtml(side) {
@@ -10232,7 +10334,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var id = String((m && m.tradeId) || base.id || "");
             var live = tradeOffersById[id];
             var offer = live || base;
-            var statusInfo = tradeStatusInfo(offer.status || base.status);
+            var rulingVal = tradeRulingValue(offer.ruling || base.ruling);
+            var statusInfo = tradeStatusInfo(offer.status || base.status, rulingVal);
             var from = String(offer.from || base.from || "");
             var to = String(offer.to || base.to || "");
             var isCounter = !!(offer.counterOf || base.counterOf);
@@ -10244,7 +10347,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div class="chatTradeSide"><span class="chatTradeWho">' + chatEsc(to) + ' sends</span> ' + chatTradeSideHtml(offer.request || base.request || {}) + '</div>';
             var note = String(offer.note || base.note || "");
             if (note) h += '<div class="chatTradeNote">Note: ' + chatEsc(note) + '</div>';
-            if (statusInfo.cls === "invalid" && offer.invalidReason) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.invalidReason)) + '</div>';
+            if (statusInfo.cls === "review") {
+                var rEnds = Number(offer.reviewEnds || 0);
+                var rHrs = rEnds > Date.now() ? Math.max(1, Math.round((rEnds - Date.now()) / 3600000)) : 0;
+                if (rulingVal === "commissioner") {
+                    h += '<div class="chatTradeNote" style="color:#fc3">Awaiting commissioner review.' + (rHrs > 0 ? " Auto-approves in " + rHrs + "h if no decision." : "") + '</div>';
+                } else {
+                    h += '<div class="chatTradeNote" style="color:#fc3">League veto window open' + (rHrs > 0 ? " (" + rHrs + "h left)" : "") + ' — vote in League → Trading.</div>';
+                }
+            }
+            if (statusInfo.cls === "invalid" && (offer.invalidReason || base.invalidReason)) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.invalidReason || base.invalidReason)) + '</div>';
+            if (statusInfo.cls === "cancelled" && (offer.cancelReason || base.cancelReason)) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.cancelReason || base.cancelReason)) + '</div>';
             if (statusInfo.cls === "pending" && id) {
                 if (to === me && from !== me) {
                     h += '<div class="chatTradeActions">';
@@ -10309,15 +10422,50 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).then(function(r) {
                 return r.json().catch(function() { return {}; }).then(function(d) {
                     if (d && d.offer && d.offer.id) tradeOffersById[d.offer.id] = d.offer;
-                    if (!r.ok || !d.ok) throw new Error((d && d.error) || "Trade action failed.");
+                    if (!r.ok || !d.ok) {
+                        var err = new Error((d && d.error) || "Trade action failed.");
+                        err.response = d;
+                        throw err;
+                    }
                     return d;
                 });
-            }).then(function() {
+            }).then(function(d) {
+                var resultOffer = d.offer || null;
+                var resultProposal = d.proposal || null;
+                var isReview = action === "accept" && resultOffer && resultOffer.status === "review";
                 chatState.error = "";
-                chatState.notice = action === "accept" ? "Trade accepted." : action === "decline" ? "Trade declined." : action === "cancel" ? "Trade offer cancelled." : "Trade updated.";
+                if (action === "accept") {
+                    if (isReview) {
+                        var ruling = tradeRulingValue(d.ruling || resultOffer.ruling);
+                        if (ruling === "commissioner") {
+                            chatState.notice = "Trade accepted — awaiting commissioner review.";
+                        } else {
+                            var hrs = resultProposal && resultProposal.ends ? Math.max(1, Math.round((resultProposal.ends - Date.now()) / 3600000)) : Math.max(0, currentVetoPeriod());
+                            chatState.notice = "Trade accepted — league veto open for " + hrs + "h.";
+                        }
+                    } else if (resultOffer && resultOffer.status === "accepted") {
+                        chatState.notice = "Trade accepted.";
+                    } else {
+                        chatState.notice = "Trade updated.";
+                    }
+                } else if (action === "decline") chatState.notice = "Trade declined.";
+                else if (action === "cancel") chatState.notice = "Trade offer cancelled.";
+                else chatState.notice = "Trade updated.";
                 chatRender();
                 loadTradeOffers();
-                if (action === "accept") reloadLeagueData();
+                if (action === "accept") {
+                    reloadLeagueData(function() {
+                        var lc = document.getElementById("leagueContent");
+                        var lsBtn = document.getElementById("leagueSettingsBtn");
+                        if (lc && lsBtn && lsBtn.classList.contains("active") && leagueTab === "trading") renderLeagueTrading(lc);
+                    });
+                    if (resultOffer && (resultOffer.status === "review" || resultOffer.status === "accepted")) {
+                        sendTradeAnnouncement(resultOffer, resultProposal, resultOffer.status === "review" ? "review" : "completed").catch(function(e) {
+                            chatState.error = "Trade accepted, but league announcement failed: " + ((e && e.message) || "network");
+                            chatRender();
+                        });
+                    }
+                }
             }).catch(function(e) {
                 if (btn) btn.disabled = false;
                 chatState.notice = "";
@@ -10334,7 +10482,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!offer) { alert("Trade offer not found."); return; }
             if (offer.to !== chatMe()) { alert("Only the receiving team can accept this offer."); return; }
             if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
-            if (!confirm("Accept this trade with " + offer.from + "?")) return;
+            var ruling = currentTradeRuling();
+            var confirmMsg = "Accept this trade with " + offer.from + "?";
+            if (ruling === "commissioner") {
+                confirmMsg += " It will be sent to commissioner review.";
+            } else if (ruling === "league_vote") {
+                var vp = currentVetoPeriod();
+                confirmMsg += vp > 0 ? (" The league will have " + vp + "h to veto.") : " No veto period is set, so it will process immediately.";
+            } else {
+                confirmMsg += " It will process immediately.";
+            }
+            if (!confirm(confirmMsg)) return;
             respondToTradeOffer("accept", id, el);
         }
 
@@ -10685,6 +10843,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("minStarters").value = state.minStarters;
             document.getElementById("tradeDeadlineWeek").value = state.tradeDeadlineWeek;
             document.getElementById("vetoPeriod").value = state.vetoPeriod;
+            var tradeRulingSel = document.getElementById("tradeRuling");
+            if (tradeRulingSel) tradeRulingSel.value = ["league_vote","commissioner","none"].indexOf(state.tradeRuling) >= 0 ? state.tradeRuling : "league_vote";
             document.getElementById("maxTradesPerWeek").value = state.maxTradesPerWeek;
             document.getElementById("maxTradesPerSeason").value = state.maxTradesPerSeason;
             document.getElementById("keeperCount").value = state.keeperCount;
@@ -10760,8 +10920,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<h3 ' + sec + '>Trades</h3>';
             h += '<label ' + lbl + '>Trade Deadline (Week)</label>';
             h += '<input type="number" id="tradeDeadlineWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Veto Period (hours)</label>';
+            h += '<label ' + lbl + '>Trade Ruling</label>';
+            h += '<select id="tradeRuling" onchange="saveSettings()" ' + inp + '><option value="league_vote">League Vote (Veto)</option><option value="commissioner">Commissioner Review</option><option value="none">Automatic (No Review)</option></select>';
+            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">League Vote: accepted trades are announced league-wide and owners can veto during the Veto Period. Commissioner Review: commissioner/co-commissioner approves or vetoes; if a Veto Period is set, the trade auto-approves when it expires without a decision. Automatic: trades process immediately.</div>';
+            h += '<label ' + lbl + '>Review / Veto Period (hours)</label>';
             h += '<input type="number" id="vetoPeriod" min="0" max="168" step="1" onchange="saveSettings()" ' + inp + '>';
+            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">League Vote: 0 hours = process immediately. Commissioner Review: 0 hours = wait for commissioner (no auto-approval).</div>';
             h += '<label ' + lbl + '>Max Trades / Week</label>';
             h += '<input type="number" id="maxTradesPerWeek" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
             h += '<label ' + lbl + '>Max Trades / Season</label>';
@@ -11415,6 +11579,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.minStarters = intField("minStarters", 0);
             state.tradeDeadlineWeek = parseInt(document.getElementById("tradeDeadlineWeek").value) || 14;
             state.vetoPeriod = intField("vetoPeriod", 24);
+            var tradeRulingInput = document.getElementById("tradeRuling");
+            if (tradeRulingInput) state.tradeRuling = tradeRulingInput.value;
+            if (["league_vote","commissioner","none"].indexOf(state.tradeRuling) < 0) state.tradeRuling = "league_vote";
             state.maxTradesPerWeek = intField("maxTradesPerWeek", 2);
             state.maxTradesPerSeason = intField("maxTradesPerSeason", 10);
             state.keeperCount = intField("keeperCount", 2);
@@ -11464,6 +11631,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffMinStarters", String(state.minStarters));
             localStorage.setItem("ffTradeDeadlineWeek", String(state.tradeDeadlineWeek));
             localStorage.setItem("ffVetoPeriod", String(state.vetoPeriod));
+            localStorage.setItem("ffTradeRuling", state.tradeRuling || "league_vote");
             localStorage.setItem("ffMaxTradesPerWeek", String(state.maxTradesPerWeek));
             localStorage.setItem("ffMaxTradesPerSeason", String(state.maxTradesPerSeason));
             localStorage.setItem("ffKeeperCount", String(state.keeperCount));
@@ -13298,7 +13466,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     chatState.loaded = true;
                     chatRenderTabs();
                     chatRender();
-                    if (sawTrade) loadTradeOffers();
+                    if (sawTrade || chatState.open) loadTradeOffers();
                 })
                 .catch(function(e) {
                     chatState.error = "Chat unavailable: " + (e.message || "network") + ". Add the league/chat route to your worker.";
