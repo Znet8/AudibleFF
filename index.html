@@ -3869,6 +3869,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             playoffStyle: localStorage.getItem("ffPlayoffStyle") || "single",
             tiebreaker: localStorage.getItem("ffTiebreaker") || "head2head",
             waiverPriority: localStorage.getItem("ffWaiverPriority") || "reverse",
+            waiverDay: normalizeWaiverDay(localStorage.getItem("ffWaiverDay")),
             waiverClearTime: localStorage.getItem("ffWaiverClearTime") || "00:00",
             lineupDeadline: localStorage.getItem("ffLineupDeadline") || "beforeKickoff",
             maxLineupChanges: parseInt(localStorage.getItem("ffMaxLineupChanges") || "99"),
@@ -7502,7 +7503,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<span style="margin-left:auto;font-size:11px;color:#889;white-space:nowrap">Roster ' + rosterNames.length + (rosterSize ? '/' + rosterSize : '') + '</span>';
             h += '</div>';
             if (flow.mode === "claim") {
-                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:6px 8px;margin-bottom:8px;line-height:1.4">Waiver claim — processes Wednesday at ' + addFlowEsc(formatWaiverClearLabel(state.waiverClearTime)) + '.</div>';
+                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:6px 8px;margin-bottom:8px;line-height:1.4">Waiver claim — processes ' + addFlowEsc(getWaiverDayLabel()) + ' at ' + addFlowEsc(formatWaiverClearLabel(state.waiverClearTime)) + '.</div>';
             }
             if (dropName && sim.ok && dest) {
                 h += '<div style="font-size:12px;color:#4f4;margin-bottom:6px;line-height:1.4">Dropping <b style="color:#f88">' + addFlowEsc(shortName(dropName)) + '</b>. Adding <b>' + addFlowEsc(shortName(flow.name)) + '</b> to <b>' + addFlowEsc(dest.label) + '</b>.</div>';
@@ -8522,6 +8523,22 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return h + ":" + (t.minute < 10 ? "0" : "") + t.minute + " " + (t.hour < 12 ? "AM" : "PM") + " ET";
         }
 
+        function normalizeWaiverDay(value) {
+            var v = String(value === undefined || value === null ? "" : value).trim().toLowerCase();
+            return (v === "tue" || v === "tuesday" || v === "2") ? "tue" : "wed";
+        }
+
+        function getWaiverDayInfo() {
+            if (normalizeWaiverDay(state.waiverDay) === "tue") {
+                return { value: "tue", name: "Tuesday", short: "Tue" };
+            }
+            return { value: "wed", name: "Wednesday", short: "Wed" };
+        }
+
+        function getWaiverDayLabel() {
+            return getWaiverDayInfo().name;
+        }
+
         function getETDateInfo(now) {
             var d = now || new Date();
             try {
@@ -8559,7 +8576,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function isWaiverDay() {
             var et = getETDateInfo();
-            if (et.weekday !== "Wed") return false;
+            var day = getWaiverDayInfo();
+            if (et.weekday !== day.short) return false;
             var clear = parseWaiverClearTime(state.waiverClearTime);
             return et.minutes >= clear.minutes;
         }
@@ -8567,19 +8585,26 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function isWaiverLocked() {
             var et = getETDateInfo();
             var clear = parseWaiverClearTime(state.waiverClearTime);
-            // After the week rolls over on Tuesday, last week's players are on
-            // waivers until Wednesday's clear time even though the next week's
-            // games all still show as "pre".
-            if (et.weekday === "Tue") return true;
-            if (et.weekday !== "Wed") return false;
-            return et.minutes < clear.minutes;
+            var day = getWaiverDayInfo();
+            if (day.value === "wed") {
+                // After the week rolls over on Tuesday, last week's players are on
+                // waivers until Wednesday's clear time even though the next week's
+                // games all still show as "pre".
+                if (et.weekday === "Tue") return true;
+                if (et.weekday !== "Wed") return false;
+                return et.minutes < clear.minutes;
+            }
+            // Tuesday waivers stay locked until Tuesday's clear time.
+            if (et.weekday === "Tue") return et.minutes < clear.minutes;
+            return false;
         }
 
         var lastWaiverAutoKey = "";
         function maybeRefreshWaiverClear() {
             if (document.hidden || !state.leagueCode) return;
             var et = getETDateInfo();
-            if (et.weekday !== "Wed") return;
+            var day = getWaiverDayInfo();
+            if (et.weekday !== day.short) return;
             var clear = parseWaiverClearTime(state.waiverClearTime);
             if (et.minutes < clear.minutes) return;
             var key = et.dateKey + "|" + clear.value;
@@ -8754,6 +8779,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 playoffStyle: state.playoffStyle === "points" ? "points" : "single",
                 tiebreaker: state.tiebreaker || "head2head",
                 waiverPriority: state.waiverPriority || "reverse",
+                waiverDay: normalizeWaiverDay(state.waiverDay),
                 waiverClearTime: parseWaiverClearTime(state.waiverClearTime).value,
                 flexDst: !!state.flexDst,
                 flexK: !!state.flexK,
@@ -8804,7 +8830,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
                 state.lineupRB, state.lineupWR, state.lineupTE, state.lineupFlex, state.superflexCount,
                 state.lineupDst, state.lineupK, state.rosterSize, state.irSize, state.score,
-                state.flexDst, state.flexK, state.waiverClearTime
+                state.flexDst, state.flexK, state.waiverClearTime, state.waiverDay
             ]);
             function num(key, fallback) {
                 var v = Number(settings[key]);
@@ -8821,6 +8847,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.playoffStyle = settings.playoffStyle === "points" ? "points" : "single";
             if (["head2head", "totalPts", "fei"].indexOf(settings.tiebreaker) >= 0) state.tiebreaker = settings.tiebreaker;
             if (["reverse", "standings", "random"].indexOf(settings.waiverPriority) >= 0) state.waiverPriority = settings.waiverPriority;
+            if (settings.waiverDay !== undefined) state.waiverDay = normalizeWaiverDay(settings.waiverDay);
             if (typeof settings.waiverClearTime === "string") state.waiverClearTime = parseWaiverClearTime(settings.waiverClearTime).value;
             if (settings.flexDst !== undefined) state.flexDst = settings.flexDst === true || settings.flexDst === "yes" || settings.flexDst === 1 || settings.flexDst === "1";
             if (settings.flexK !== undefined) state.flexK = settings.flexK === true || settings.flexK === "yes" || settings.flexK === 1 || settings.flexK === "1";
@@ -8876,6 +8903,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
             localStorage.setItem("ffTiebreaker", state.tiebreaker);
             localStorage.setItem("ffWaiverPriority", state.waiverPriority);
+            localStorage.setItem("ffWaiverDay", normalizeWaiverDay(state.waiverDay));
             localStorage.setItem("ffWaiverClearTime", parseWaiverClearTime(state.waiverClearTime).value);
             localStorage.setItem("ffFlexDst", state.flexDst ? "1" : "0");
             localStorage.setItem("ffFlexK", state.flexK ? "1" : "0");
@@ -8918,7 +8946,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
                 state.lineupRB, state.lineupWR, state.lineupTE, state.lineupFlex, state.superflexCount,
                 state.lineupDst, state.lineupK, state.rosterSize, state.irSize, state.score,
-                state.flexDst, state.flexK, state.waiverClearTime
+                state.flexDst, state.flexK, state.waiverClearTime, state.waiverDay
             ]);
             return before !== after;
         }
@@ -9426,7 +9454,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div style="color:#888;font-size:13px;text-align:center;padding:20px">No claims yet.</div>';
             }
             if (pending.length) {
-                h += '<div style="font-size:11px;color:#fa0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Pending (processes Wednesday at ' + formatWaiverClearLabel(state.waiverClearTime) + ')</div>';
+                h += '<div style="font-size:11px;color:#fa0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Pending (processes ' + getWaiverDayLabel() + ' at ' + formatWaiverClearLabel(state.waiverClearTime) + ')</div>';
                 if (claimsEditMode) {
                     h += '<div style="font-size:11px;color:#889;margin:0 0 6px">Drag the &#9776; handle on a claim to reorder it.</div>';
                 }
@@ -11917,6 +11945,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("playoffStyle").value = state.playoffStyle === "points" ? "points" : "single";
             document.getElementById("tiebreaker").value = state.tiebreaker;
             document.getElementById("waiverPriority").value = state.waiverPriority;
+            var wdSel = document.getElementById("waiverDay");
+            if (wdSel) wdSel.value = normalizeWaiverDay(state.waiverDay);
             var wct = parseWaiverClearTime(state.waiverClearTime).value;
             var wctSel = document.getElementById("waiverClearTime");
             if (wctSel) {
@@ -11998,13 +12028,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<h3 ' + sec + '>Waivers & Roster Management</h3>';
             h += '<label ' + lbl + '>Waiver Priority</label>';
             h += '<select id="waiverPriority" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Standings</option><option value="standings">Standings Order</option><option value="random">Random</option></select>';
-            h += '<label ' + lbl + '>Wednesday Waiver Clear Time (ET)</label>';
+            h += '<label ' + lbl + '>Waiver Wire Day</label>';
+            h += '<select id="waiverDay" onchange="saveSettings()" ' + inp + '><option value="wed">Wednesday (default)</option><option value="tue">Tuesday</option></select>';
+            h += '<label ' + lbl + '>Waiver Clear Time (ET)</label>';
             h += '<select id="waiverClearTime" onchange="saveSettings()" ' + inp + '>';
             for (var wh = 0; wh < 24; wh++) {
                 var wv = (wh < 10 ? "0" : "") + wh + ":00";
                 h += '<option value="' + wv + '">' + formatWaiverClearLabel(wv) + '</option>';
             }
             h += '</select>';
+            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Waiver claims process automatically on the selected day at the clear time.</div>';
             h += '<label ' + lbl + '>Lineup Deadline</label>';
             h += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="beforeKickoff">Before Kickoff (standard)</option><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
             h += '<label ' + lbl + '>Max Lineup Changes / Week (99 = unlimited)</label>';
@@ -12681,6 +12714,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (state.playoffStyle === "double") state.playoffStyle = "single";
             state.tiebreaker = document.getElementById("tiebreaker").value;
             state.waiverPriority = document.getElementById("waiverPriority").value;
+            var waiverDaySel = document.getElementById("waiverDay");
+            if (waiverDaySel) state.waiverDay = normalizeWaiverDay(waiverDaySel.value);
             state.waiverClearTime = parseWaiverClearTime(document.getElementById("waiverClearTime") ? document.getElementById("waiverClearTime").value : state.waiverClearTime).value;
             state.flexDst = document.getElementById("flexDstToggle") ? document.getElementById("flexDstToggle").checked : !!state.flexDst;
             state.flexK = document.getElementById("flexKToggle") ? document.getElementById("flexKToggle").checked : !!state.flexK;
@@ -12733,6 +12768,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
             localStorage.setItem("ffTiebreaker", state.tiebreaker);
             localStorage.setItem("ffWaiverPriority", state.waiverPriority);
+            localStorage.setItem("ffWaiverDay", normalizeWaiverDay(state.waiverDay));
             localStorage.setItem("ffWaiverClearTime", parseWaiverClearTime(state.waiverClearTime).value);
             localStorage.setItem("ffFlexDst", state.flexDst ? "1" : "0");
             localStorage.setItem("ffFlexK", state.flexK ? "1" : "0");
