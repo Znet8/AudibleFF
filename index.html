@@ -3032,6 +3032,13 @@
             }
         }
 
+        @media(max-width:768px) {
+            .teamRosterHeader > .teamRosterHeaderActions {
+                flex-basis: 100%;
+                justify-content: flex-end
+            }
+        }
+
         @media(min-width:769px) {
             body.playersView .searchRow {
                 position: sticky;
@@ -13546,7 +13553,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var teamHeaderLeft = tn
                 ? '<span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><button type="button" class="teamLogoBtn" onclick="openTeamLogoModal()" title="Change team logo" aria-label="Change team logo"><img class="teamLogo" src="' + teamLogoUrl(tn) + '" alt=""><span class="teamLogoEdit"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#04141a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span></button><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
                 : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
-            h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap">' + teamHeaderLeft + '<span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;margin-left:auto"><button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
+            h = '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap">' + teamHeaderLeft + '<span class="teamRosterHeaderActions" style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;margin-left:auto"><button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
         }
 
