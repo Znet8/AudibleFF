@@ -381,6 +381,94 @@
             top: auto
         }
 
+        #playerModalContent.playerCardBox {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 640px;
+            height: 85vh;
+            height: 85dvh;
+            max-height: 680px;
+            padding: 0;
+            overflow: hidden;
+            box-sizing: border-box
+        }
+
+        #playerModalContent.playerCardBox > .closeBtn {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            float: none;
+            line-height: 1;
+            z-index: 2
+        }
+
+        #playerModalContent.playerCardBox .playerCardHead {
+            flex: 0 0 auto;
+            padding: 20px 20px 0
+        }
+
+        #playerModalContent.playerCardBox .playerCardHead > div:first-child {
+            padding-right: 28px
+        }
+
+        #playerModalContent.playerCardBox .playerCardTabs {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 4px;
+            margin: 12px 20px 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #334;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch
+        }
+
+        #playerModalContent.playerCardBox .playerCardTab {
+            padding: 4px 10px;
+            font-size: 12px;
+            color: #888;
+            font-weight: 400;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        #playerModalContent.playerCardBox .playerCardTab.active {
+            color: #00e5ff;
+            font-weight: 700;
+            border-bottom-color: #00e5ff
+        }
+
+        #playerModalContent.playerCardBox #playerModalTabContent {
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 14px 20px 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box
+        }
+
+        @media(max-width:768px) {
+            #playerModalContent.playerCardBox > .closeBtn {
+                top: 10px;
+                right: 12px
+            }
+
+            #playerModalContent.playerCardBox .playerCardHead {
+                padding: 16px 16px 0
+            }
+
+            #playerModalContent.playerCardBox .playerCardTabs {
+                margin: 10px 16px 0
+            }
+
+            #playerModalContent.playerCardBox #playerModalTabContent {
+                padding: 12px 16px 16px
+            }
+        }
+
         .modalBox h2 {
             font-size: 18px;
             margin-bottom: 12px
@@ -2241,6 +2329,35 @@
         }
 
         @media(max-width:768px) {
+            body.leagueView {
+                margin: 0;
+                padding: 0 12px 0;
+                height: 100vh;
+                height: 100dvh;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box
+            }
+
+            body.leagueView #topBarSpacer {
+                margin: 0 -12px;
+                flex: 0 0 auto
+            }
+
+            body.leagueView #mainScroll {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow: auto;
+                -webkit-overflow-scrolling: touch;
+                position: relative;
+                padding-bottom: 70px
+            }
+
+            body.leagueView #leagueTabsWrap {
+                top: 0
+            }
+
             body.playersView {
                 margin: 0;
                 padding: 0 12px 0;
@@ -5843,7 +5960,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (!isCurrent()) return;
                     renderTableIfActive();
                     if (document.getElementById("playerModal").classList.contains("show") && state.modalPid) {
-                        showPlayerModal(state.modalPid);
+                        refreshPlayerModal();
                     }
                 }
                 function setHeaderTs(includeWarn) {
@@ -6606,6 +6723,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<button type="button" id="addPlayerConfirmBtn" data-add-confirm="1" ' + (disabled ? 'disabled aria-disabled="true" ' : 'onclick="confirmAddPlayer()" ') + 'style="' + btnStyle + '">' + btnLabel + '</button>';
             h += '</div>';
             h += '</div>';
+            clearPlayerCardBox();
             box.innerHTML = h;
             modal.classList.add("show");
             if (flow._rendered) box.scrollTop = prevScroll;
@@ -7433,19 +7551,37 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         var playerModalTab = "fantasy";
         var playerModalSubTab = "";
+        var playerCardHeaderHtml = "";
+
+        function clearPlayerCardBox() {
+            playerCardHeaderHtml = "";
+            var box = document.getElementById("playerModalContent");
+            if (!box) return;
+            box.classList.remove("playerCardBox");
+            box.removeAttribute("data-player-card-pid");
+        }
 
         function setPlayerModalTab(tab) {
             playerModalTab = tab;
             playerModalSubTab = "";
-            renderPlayerModalTabs();
+            renderPlayerModalTabs({ resetScroll: true });
         }
 
         function setPlayerModalSubTab(sub) {
             playerModalSubTab = sub;
-            renderPlayerModalTabs();
+            var pid = state.modalPid;
+            if (!pid || playerModalTab !== "game") return;
+            var pl = state.players[pid];
+            if (!pl) return;
+            var fp = pl.fantasy_positions || [];
+            var pos = fp.length ? fp[0] : pl.position;
+            loadGameStatsTab(pid, pos, pl, { keepContent: true });
+            var content = document.getElementById("playerModalTabContent");
+            if (content) content.scrollTop = 0;
         }
 
-        function renderPlayerModalTabs() {
+        function renderPlayerModalTabs(opts) {
+            opts = opts || {};
             var pid = state.modalPid;
             if (!pid) return;
             var pl = state.players[pid];
@@ -7454,36 +7590,57 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var pos = fp.length ? fp[0] : pl.position;
             var name = pl.first_name + " " + pl.last_name;
             var team = pl.team;
-            var curSeason = getSeason();
+            var box = document.getElementById("playerModalContent");
+            var modal = document.getElementById("playerModal");
+            if (!box || !modal) return;
 
-            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
-            h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h2 style="margin:0;flex:1">' + name + ' ' + injFull(pid) + ' ' + getPlayerActionBtnHtml(pid) + '</h2></div>';
-            h += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + getOLBadge(pos, team) + '</div>';
-
+            var head = document.getElementById("playerCardHead");
+            var tabsEl = document.getElementById("playerCardTabs");
+            var content = document.getElementById("playerModalTabContent");
+            var sameShell = !!(box.classList.contains("playerCardBox") &&
+                box.getAttribute("data-player-card-pid") === String(pid) &&
+                head && tabsEl && content);
             var tabs = [{id:"fantasy",label:"Fantasy"},{id:"game",label:"Game Stats"},{id:"totals",label:"Season Totals"}];
-            h += '<div style="display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid #334;padding-bottom:6px">';
+            if (!sameShell) {
+                var tabsInit = "";
+                tabs.forEach(function(t) {
+                    var active = playerModalTab === t.id;
+                    tabsInit += '<span class="playerCardTab' + (active ? ' active' : '') + '" data-player-tab="' + t.id + '" onclick="setPlayerModalTab(\'' + t.id + '\')">' + t.label + '</span>';
+                });
+                box.classList.add("playerCardBox");
+                box.setAttribute("data-player-card-pid", String(pid));
+                box.innerHTML = '<button class="closeBtn" onclick="hideModals()" aria-label="Close">&times;</button>' +
+                    '<div class="playerCardHead" id="playerCardHead"></div>' +
+                    '<div class="playerCardTabs" id="playerCardTabs">' + tabsInit + '</div>' +
+                    '<div id="playerModalTabContent"></div>';
+                head = document.getElementById("playerCardHead");
+                tabsEl = document.getElementById("playerCardTabs");
+                content = document.getElementById("playerModalTabContent");
+                playerCardHeaderHtml = "";
+            }
+
+            var headerHtml = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h2 style="margin:0;flex:1">' + name + ' ' + injFull(pid) + ' ' + getPlayerActionBtnHtml(pid) + '</h2></div>';
+            headerHtml += '<div style="color:#888;font-size:13px;margin-bottom:12px"><span style="color:' + posColor(pos) + ';font-weight:700">' + (fp.length ? fp.join("/") : pl.position) + '</span> · ' + team + getOLBadge(pos, team) + '</div>';
+            if (playerCardHeaderHtml !== headerHtml) {
+                head.innerHTML = headerHtml;
+                playerCardHeaderHtml = headerHtml;
+            }
+
             tabs.forEach(function(t) {
-                var active = playerModalTab === t.id;
-                h += '<span onclick="setPlayerModalTab(\'' + t.id + '\')" style="padding:4px 10px;font-size:12px;cursor:pointer;color:' + (active ? "#00e5ff" : "#888") + ';font-weight:' + (active ? "700" : "400") + ';border-bottom:2px solid ' + (active ? "#00e5ff" : "transparent") + '">' + t.label + '</span>';
+                var tabEl = tabsEl.querySelector('[data-player-tab="' + t.id + '"]');
+                if (tabEl) tabEl.classList.toggle("active", playerModalTab === t.id);
             });
-            h += '</div>';
-            h += '<div id="playerModalTabContent">';
+
+            modal.classList.add("show");
+            if (opts.resetScroll) content.scrollTop = 0;
 
             if (playerModalTab === "fantasy") {
-                h += renderFantasyTab(pid, pos, pl);
+                content.innerHTML = renderFantasyTab(pid, pos, pl);
             } else if (playerModalTab === "game") {
-                h += '<div class="loading">Loading weekly stats...</div>';
-                h += '</div>';
-                document.getElementById("playerModalContent").innerHTML = h;
-                document.getElementById("playerModal").classList.add("show");
-                loadGameStatsTab(pid, pos, pl);
-                return;
+                loadGameStatsTab(pid, pos, pl, { keepContent: !opts.resetScroll });
             } else if (playerModalTab === "totals") {
-                h += renderTotalsTab(pid, pos, pl);
+                content.innerHTML = renderTotalsTab(pid, pos, pl);
             }
-            h += '</div>';
-            document.getElementById("playerModalContent").innerHTML = h;
-            document.getElementById("playerModal").classList.add("show");
         }
   
         function getClaims() {
@@ -8657,56 +8814,72 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         var gameStatsTabToken = 0;
-        function loadGameStatsTab(pid, pos, pl) {
+        var gameStatsTabCache = {};
+
+        function buildGameStatsHtml(pid, pos, pl, subTabs, weeklyRaw, schedule) {
+            var curSeason = state.nflSeason || getSeason();
+            var playerWeeks = weeklyRaw[pid] || [];
+            var team = pl.team;
+            var h = '<div style="display:flex;gap:4px;margin-bottom:10px;overflow-x:auto">';
+            subTabs.forEach(function(st) {
+                var active = playerModalSubTab === st.id;
+                h += '<span onclick="setPlayerModalSubTab(\'' + st.id + '\')" style="padding:4px 10px;font-size:11px;cursor:pointer;white-space:nowrap;color:' + (active ? "#00e5ff" : "#888") + ';font-weight:' + (active ? "700" : "400") + ';border-bottom:2px solid ' + (active ? "#00e5ff" : "transparent") + '">' + st.label + '</span>';
+            });
+            h += '</div>';
+            var cols = getSubTabCols(playerModalSubTab);
+            h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>';
+            h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Wk</th>';
+            h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Opp</th>';
+            h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center">Fpts</th>';
+            cols.forEach(function(c) {
+                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center">' + c + '</th>';
+            });
+            h += '</tr>';
+            for (var w = 1; w <= weeksInSeason(curSeason); w++) {
+                var s = playerWeeks[w - 1];
+                if (!s) continue;
+                var opp = (schedule[w] && schedule[w][team]) || "–";
+                h += renderWeekRow(w, opp, s, playerModalSubTab, pos);
+            }
+            h += '</table></div>';
+            return h;
+        }
+
+        function loadGameStatsTab(pid, pos, pl, opts) {
+            opts = opts || {};
             gameStatsTabToken++;
             var token = gameStatsTabToken;
             var curSeason = state.nflSeason || getSeason();
             var subTabs = getPosSubTabs(pos);
+            var contentEl = document.getElementById("playerModalTabContent");
+            if (!contentEl) return;
             if (subTabs.length === 0) {
-                document.getElementById("playerModalTabContent").innerHTML = '<div class="loading">No game stats available for this position.</div>';
+                contentEl.innerHTML = '<div class="loading">No game stats available for this position.</div>';
                 return;
             }
-            if (!playerModalSubTab) playerModalSubTab = subTabs[0].id;
+            var hasSub = subTabs.some(function(st) { return st.id === playerModalSubTab; });
+            if (!playerModalSubTab || !hasSub) playerModalSubTab = subTabs[0].id;
+            var cacheKey = String(curSeason);
+            var cached = gameStatsTabCache[cacheKey];
+            if (cached) {
+                contentEl.innerHTML = buildGameStatsHtml(pid, pos, pl, subTabs, cached.weeklyRaw, cached.schedule);
+                return;
+            }
             function isCurrent() {
                 return token === gameStatsTabToken && playerModalTab === "game" && state.modalPid === pid;
             }
-            function renderGameStats(weeklyRaw, schedule) {
-                if (!isCurrent()) return;
-                var playerWeeks = weeklyRaw[pid] || [];
-                var team = pl.team;
-                var h = '<div style="display:flex;gap:4px;margin-bottom:10px">';
-                subTabs.forEach(function(st) {
-                    var active = playerModalSubTab === st.id;
-                    h += '<span onclick="setPlayerModalSubTab(\'' + st.id + '\')" style="padding:4px 10px;font-size:11px;cursor:pointer;color:' + (active ? "#00e5ff" : "#888") + ';font-weight:' + (active ? "700" : "400") + ';border-bottom:2px solid ' + (active ? "#00e5ff" : "transparent") + '">' + st.label + '</span>';
-                });
-                h += '</div>';
-                var cols = getSubTabCols(playerModalSubTab);
-                h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>';
-                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Wk</th>';
-                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:left">Opp</th>';
-                h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center">Fpts</th>';
-                cols.forEach(function(c) {
-                    h += '<th style="padding:4px 6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15);text-align:center">' + c + '</th>';
-                });
-                h += '</tr>';
-                for (var w = 1; w <= weeksInSeason(curSeason); w++) {
-                    var s = playerWeeks[w - 1];
-                    if (!s) continue;
-                    var opp = (schedule[w] && schedule[w][team]) || "–";
-                    h += renderWeekRow(w, opp, s, playerModalSubTab, pos);
-                }
-                h += '</table></div>';
-                document.getElementById("playerModalTabContent").innerHTML = h;
-            }
+            if (!opts.keepContent) contentEl.innerHTML = '<div class="loading">Loading weekly stats...</div>';
             fetchWeeklyRaw(curSeason).then(function(weeklyRaw) {
                 if (!isCurrent()) return null;
                 return fetchWeekSchedule(curSeason).catch(function() { return {}; }).then(function(schedule) {
-                    renderGameStats(weeklyRaw, schedule || {});
+                    if (!isCurrent()) return;
+                    var sched = schedule || {};
+                    gameStatsTabCache[cacheKey] = { weeklyRaw: weeklyRaw, schedule: sched };
+                    contentEl.innerHTML = buildGameStatsHtml(pid, pos, pl, subTabs, weeklyRaw, sched);
                 });
             }).catch(function() {
                 if (!isCurrent()) return;
-                var el = document.getElementById("playerModalTabContent");
-                if (el) el.innerHTML = '<div class="loading">Failed to load game stats.</div>';
+                contentEl.innerHTML = '<div class="loading">Failed to load game stats.</div>';
             });
         }
 
@@ -8752,7 +8925,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.modalPid = pid;
             playerModalTab = "fantasy";
             playerModalSubTab = "";
-            renderPlayerModalTabs();
+            renderPlayerModalTabs({ resetScroll: true });
+        }
+
+        function refreshPlayerModal() {
+            if (!state.modalPid || !state.players[state.modalPid]) return;
+            renderPlayerModalTabs({ resetScroll: false });
         }
 
         function getPastSeasonAvg(pid, season) {
@@ -8839,8 +9017,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var leagueTab = "standings";
 
         function showLeagueSettingsView() {
+            var enteringLeague = !document.body.classList.contains("leagueView");
             document.body.classList.remove("playersView");
             document.body.classList.add("leagueView");
+            if (enteringLeague) {
+                var leagueScroll = document.getElementById("mainScroll");
+                if (leagueScroll) leagueScroll.scrollTop = 0;
+            }
             document.getElementById("leagueSettingsBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
             document.getElementById("matchupBtn").classList.remove("active");
@@ -9772,6 +9955,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var submitRuling = currentTradeRuling();
                 var submitLbl = submitRuling === "commissioner" ? "Commissioner Review" : submitRuling === "none" ? "Instant" : (currentVetoPeriod() + "h Vote");
                 h += '<button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="submitTradeProposal(\'' + me.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Submit Proposal (' + submitLbl + ')</button>';
+                clearPlayerCardBox();
                 document.getElementById("playerModalContent").innerHTML = h;
                 document.getElementById("playerModal").classList.add("show");
             });
@@ -11756,6 +11940,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function showPlayersView() {
             document.body.classList.remove("leagueView");
             document.body.classList.add("playersView");
+            var playersScroll = document.getElementById("mainScroll");
+            if (playersScroll) playersScroll.scrollTop = 0;
             syncMainScrollWidth();
             document.getElementById("playersBtn").classList.add("active");
             document.getElementById("rosterBtn").classList.remove("active");
@@ -12757,6 +12943,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function hideModals() {
             state.modalPid = null;
+            clearPlayerCardBox();
             claimsEditMode = false;
             addPlayerFlow = null;
             closeLeagueChat();
