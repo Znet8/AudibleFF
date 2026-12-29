@@ -1646,10 +1646,35 @@
             color: #fff
         }
 
-        .rosterPlayerRow {
-            padding: 12px 8px;
+        .rosterItem.rosterSlotRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             gap: 8px;
-            flex-wrap: wrap
+            padding: 10px 12px;
+            margin: 4px 0;
+            border: 1px solid rgba(0, 229, 255, 0.12);
+            border-radius: 8px;
+            background: rgba(0, 229, 255, 0.025)
+        }
+
+        .rosterItem.rosterPlayerRow {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            grid-template-areas: "rosterName rosterScore rosterActions";
+            align-items: center;
+            column-gap: 12px;
+            row-gap: 4px;
+            padding: 12px 14px
+        }
+
+        .rosterActions {
+            grid-area: rosterActions;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-shrink: 0;
+            gap: 4px
         }
 
         .rosterItem button.rosterTradeBtn {
@@ -1921,57 +1946,176 @@
         }
 
         .rosterPlayerRow .rosterName {
-            font-size: 15px
+            grid-area: rosterName;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 15px;
+            line-height: 1.35
         }
 
-        .rosterScoreCol {
-            display: inline-block;
-            text-align: center;
-            min-width: 70px;
-            margin-right: 8px;
+        .rosterPlayerRow .rosterName b {
+            font-size: 16px
+        }
+
+        .rosterPlayerRow .rosterPos {
+            color: #889;
+            font-size: 12px;
+            font-weight: 600
+        }
+
+        .rosterPlayerRow .rosterScoreCol {
+            grid-area: rosterScore;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 2px;
+            min-width: 82px;
+            max-width: 240px;
+            text-align: right;
             line-height: 1.25
         }
 
-        .rosterProjText {
+        .rosterPlayerRow .rosterScoreMain {
+            display: flex;
+            align-items: baseline;
+            justify-content: flex-end;
+            gap: 6px;
+            white-space: nowrap
+        }
+
+        .rosterPlayerRow .rosterActual {
+            font-size: 17px;
+            font-weight: 700;
+            color: #888;
+            line-height: 1.1
+        }
+
+        .rosterPlayerRow .rosterActual.hasScore {
+            color: #fc3
+        }
+
+        .rosterPlayerRow .rosterProjText {
             font-size: 10px;
+            font-weight: 600;
+            color: #4f4;
+            white-space: nowrap
+        }
+
+        .rosterPlayerRow .rosterLiveStats {
+            font-size: 10px;
+            color: #9fb7c4;
+            line-height: 1.35
+        }
+
+        .rosterPlayerRow .rosterGameInfo {
+            display: block;
+            white-space: normal;
+            margin-top: 3px;
+            color: #b9d3df;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.4
+        }
+
+        .rosterPlayerRow .rosterGameBye {
+            color: #8aa;
+            letter-spacing: 0.4px
+        }
+
+        .rosterPlayerRow .rosterGameStatus {
+            display: inline-block;
+            margin-left: 5px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            line-height: 1.4;
+            vertical-align: 1px
+        }
+
+        .rosterPlayerRow .rosterGameStatus.live {
+            background: rgba(68, 255, 68, 0.16);
             color: #4f4
         }
 
-        .rosterGameInfo {
-            display: block;
-            white-space: normal;
-            margin-top: 4px
+        .rosterPlayerRow .rosterGameStatus.done {
+            background: rgba(255, 255, 255, 0.08);
+            color: #bcd
         }
 
         @media(max-width:768px) {
-            .rosterPlayerRow {
-                padding: 16px 10px;
-                align-items: flex-start
+            .rosterItem.rosterSlotRow {
+                padding: 10px 10px;
+                margin: 5px 0;
+                border-radius: 8px
             }
 
-            .rosterPlayerRow > .rosterName {
-                flex-basis: 100% !important
+            .rosterItem.rosterPlayerRow {
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "rosterName rosterActions"
+                    "rosterScore rosterScore";
+                align-items: start;
+                column-gap: 8px;
+                row-gap: 8px;
+                padding: 12px
             }
 
             .rosterPlayerRow .rosterName {
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
+                font-size: 16px
+            }
+
+            .rosterPlayerRow .rosterName b {
                 font-size: 17px
             }
 
-            .rosterScoreCol {
-                min-width: 96px
+            .rosterActions {
+                justify-self: end;
+                align-self: start;
+                gap: 3px
             }
 
-            .rosterScoreCol > span:first-child {
+            .rosterPlayerRow .rosterScoreCol {
+                align-items: stretch;
+                gap: 4px;
+                width: 100%;
+                min-width: 0;
+                max-width: none;
+                padding: 8px 10px;
+                border: 1px solid rgba(0, 229, 255, 0.10);
+                border-radius: 6px;
+                background: rgba(0, 229, 255, 0.045);
+                text-align: left;
+                box-sizing: border-box
+            }
+
+            .rosterPlayerRow .rosterScoreMain {
+                justify-content: flex-start;
+                gap: 8px
+            }
+
+            .rosterPlayerRow .rosterActual {
                 font-size: 20px
             }
 
-            .rosterProjText,
-            .rosterLiveStats {
+            .rosterPlayerRow .rosterProjText {
                 font-size: 12px
             }
 
-            .rosterGameInfo {
-                display: block;
+            .rosterPlayerRow .rosterLiveStats {
+                font-size: 12px;
+                color: #cfe6f0;
+                line-height: 1.4
+            }
+
+            .rosterPlayerRow .rosterGameInfo {
                 font-size: 11px;
                 margin-top: 4px
             }
@@ -12343,11 +12487,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var pl = pid ? state.players[pid] : null;
             var team = pl ? pl.team : "";
             var g = team ? state.games.find(function(x) { return x.home === team || x.away === team; }) : null;
-            if (!g) return ' <span style="color:#9ab;font-size:11px">BYE</span>';
+            if (!g) return '<span class="rosterGameInfo rosterGameBye">BYE</span>';
             var opp = g.home === team ? g.away : g.home;
             var when = g.date.toLocaleDateString([], { weekday: "short" }) + ' ' + g.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
             var gs = playerGameState(team);
-            var status = gs === "done" ? ' <span style="color:#bcd">FINAL</span>' : gs === "in" ? ' <span style="color:#4f4">LIVE</span>' : '';
+            var status = gs === "done" ? '<span class="rosterGameStatus done">FINAL</span>' : gs === "in" ? '<span class="rosterGameStatus live">LIVE</span>' : '';
             var live = "";
             if (gs === "in" || gs === "done") {
                 if (g.homeScore !== undefined && g.homeScore !== "" && g.awayScore !== undefined && g.awayScore !== "") {
@@ -12358,7 +12502,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (clockStr) live += ' · ' + clockStr;
                 }
             }
-            return ' <span class="rosterGameInfo" style="color:#d2e6f5;font-size:11px;font-weight:600">' + (g.away === team ? '@' : 'vs') + ' ' + opp + ' · ' + when + live + '</span>' + status;
+            return '<span class="rosterGameInfo">' + (g.away === team ? '@' : 'vs') + ' ' + opp + ' · ' + when + live + (status ? ' ' + status : '') + '</span>';
         }
 
         function rosterRowScoreHtml(name) {
@@ -12376,11 +12520,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var adj = (pos === "DEF" || pos === "D/ST") ? proj * (1 + weatherBoostPct(wdata.sc, team)) : proj * (1 - weatherAdjustPct(pos, wdata.sc, opp));
                 projText = proj.toFixed(1) + ' → ' + adj.toFixed(1);
             }
-            var actual = (lw && lw.isCurrent) ? '<span style="font-size:17px;font-weight:700;color:#fc3">' + lw.curr.toFixed(1) + '</span>' : '<span style="font-size:17px;font-weight:700;color:#888">–</span>';
+            var hasScore = !!(lw && lw.isCurrent);
+            var actual = '<span class="rosterActual' + (hasScore ? ' hasScore' : '') + '">' + (hasScore ? lw.curr.toFixed(1) : '–') + '</span>';
             var fp2 = pl ? (pl.fantasy_positions || []) : [];
             var pos2 = fp2.length ? fp2[0] : (pl ? pl.position : "");
-            var statLine = (lw && lw.isCurrent) ? liveStatLine(pid, pos2) : "";
-            return '<span class="rosterScoreCol">' + actual + '<br><span class="rosterProjText">' + projText + '</span>' + (statLine ? '<br><span class="rosterLiveStats">' + statLine + '</span>' : '') + '</span>';
+            var statLine = hasScore ? liveStatLine(pid, pos2) : "";
+            return '<span class="rosterScoreCol"><span class="rosterScoreMain">' + actual + '<span class="rosterProjText">Proj ' + projText + '</span></span>' + (statLine ? '<span class="rosterLiveStats">' + statLine + '</span>' : '') + '</span>';
         }
 
         function renderRosterList() {
@@ -12451,13 +12596,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var slotId = sd.key + "_" + i;
                     var isSel = sel && sel.slot === sd.key && sel.idx === i;
                     var isDest = validDests[slotId];
-                    var rowStyle = "padding:8px 6px;margin:2px 0;border-radius:6px;border:1px solid rgba(0,229,255,0.12);";
+                    var rowStyle = "";
                     if (isSel) rowStyle += "border-color:#00e5ff;background:rgba(0,229,255,0.08);box-shadow:0 0 10px rgba(0,229,255,0.2);";
                     else if (isDest) rowStyle += "border-color:rgba(0,229,255,0.4);border-style:dashed;background:rgba(0,229,255,0.03);";
                     if (name) {
-                        h += '<div class="rosterItem rosterPlayerRow" id="slot_' + slotId + '" style="display:flex;align-items:center;justify-content:space-between;' + rowStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span style="color:#888;font-size:12px">' + displayPos(getPlayerPos(name)) + '</span>' + rosterRowGameInfo(name) + '</span>' + rosterRowScoreHtml(name) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" class="teamSlotBtn">' + posLabel + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(name) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + name.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>' + (canGoToIR(name) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + name.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>' : '') + '</span></div>';
+                        h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + slotId + '" style="' + rowStyle + '"><span class="rosterName"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span class="rosterPos">' + displayPos(getPlayerPos(name)) + '</span>' + rosterRowGameInfo(name) + '</span>' + rosterRowScoreHtml(name) + '<span class="rosterActions"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" class="teamSlotBtn">' + posLabel + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(name) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + name.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>' + (canGoToIR(name) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + name.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>' : '') + '</span></div>';
                     } else {
-                        h += '<div class="rosterItem" id="slot_' + slotId + '" style="display:flex;align-items:center;justify-content:space-between;' + rowStyle + '"><span style="flex:1;min-width:0"></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" class="teamSlotBtn">' + posLabel + '</span></span></div>';
+                        h += '<div class="rosterItem rosterSlotRow" id="slot_' + slotId + '" style="' + rowStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" class="teamSlotBtn">' + posLabel + '</span></span></div>';
                     }
                 }
             });
@@ -12468,13 +12613,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var bId = "bench_" + b;
                 var bSel = sel && sel.slot === "bench" && sel.idx === b;
                 var bDest = validDests[bId];
-                var bStyle = "padding:8px 6px;margin:2px 0;border-radius:6px;border:1px solid rgba(0,229,255,0.12);";
+                var bStyle = "";
                 if (bSel) bStyle += "border-color:#00e5ff;background:rgba(0,229,255,0.08);box-shadow:0 0 10px rgba(0,229,255,0.2);";
                 else if (bDest) bStyle += "border-color:rgba(0,229,255,0.4);border-style:dashed;background:rgba(0,229,255,0.03);";
                 if (bn) {
-                    h += '<div class="rosterItem rosterPlayerRow" id="slot_' + bId + '" style="display:flex;align-items:center;justify-content:space-between;' + bStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(bn) + '">' + shortName(bn) + '</b>' + injStatusHtml(bn) + ' <span style="color:#888;font-size:12px">' + displayPos(getPlayerPos(bn)) + '</span>' + rosterRowGameInfo(bn) + '</span>' + rosterRowScoreHtml(bn) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'bench\',' + b + ')" class="teamSlotBtn">Bench ' + (b + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(bn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + bn.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>' + (canGoToIR(bn) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + bn.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>' : '') + '</span></div>';
+                    h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + bId + '" style="' + bStyle + '"><span class="rosterName"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(bn) + '">' + shortName(bn) + '</b>' + injStatusHtml(bn) + ' <span class="rosterPos">' + displayPos(getPlayerPos(bn)) + '</span>' + rosterRowGameInfo(bn) + '</span>' + rosterRowScoreHtml(bn) + '<span class="rosterActions"><span onclick="rosterRowClick(\'bench\',' + b + ')" class="teamSlotBtn">Bench ' + (b + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(bn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + bn.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>' + (canGoToIR(bn) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + bn.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>' : '') + '</span></div>';
                 } else {
-                    h += '<div class="rosterItem" id="slot_' + bId + '" style="display:flex;align-items:center;justify-content:space-between;' + bStyle + '"><span style="flex:1;min-width:0"></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'bench\',' + b + ')" class="teamSlotBtn">Bench ' + (b + 1) + '</span></span></div>';
+                    h += '<div class="rosterItem rosterSlotRow" id="slot_' + bId + '" style="' + bStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span onclick="rosterRowClick(\'bench\',' + b + ')" class="teamSlotBtn">Bench ' + (b + 1) + '</span></span></div>';
                 }
             }
             h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Injured Reserve (' + rs.ir.length + '/' + state.irSize + ')</div>';
@@ -12483,13 +12628,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var irId = "ir_" + ir;
                 var irSel = sel && sel.slot === "ir" && sel.idx === ir;
                 var irDest = validDests[irId];
-                var irStyle = "padding:8px 6px;margin:2px 0;border-radius:6px;border:1px solid rgba(0,229,255,0.12);";
+                var irStyle = "";
                 if (irSel) irStyle += "border-color:#00e5ff;background:rgba(0,229,255,0.08);box-shadow:0 0 10px rgba(0,229,255,0.2);";
                 else if (irDest) irStyle += "border-color:rgba(0,229,255,0.4);border-style:dashed;background:rgba(0,229,255,0.03);";
                 if (irn) {
-                    h += '<div class="rosterItem rosterPlayerRow" id="slot_' + irId + '" style="display:flex;align-items:center;justify-content:space-between;' + irStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fa0"><b style="cursor:pointer;color:#fa0" onclick="' + rosterPlayerClick(irn) + '">' + shortName(irn) + '</b>' + injStatusHtml(irn) + ' <span style="font-size:12px">' + displayPos(getPlayerPos(irn)) + '</span>' + rosterRowGameInfo(irn) + '</span>' + rosterRowScoreHtml(irn) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'ir\',' + ir + ')" class="teamSlotBtn">IR ' + (ir + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(irn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + irn.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button></span></div>';
+                    h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + irId + '" style="' + irStyle + '"><span class="rosterName" style="color:#fa0"><b style="cursor:pointer;color:#fa0" onclick="' + rosterPlayerClick(irn) + '">' + shortName(irn) + '</b>' + injStatusHtml(irn) + ' <span class="rosterPos">' + displayPos(getPlayerPos(irn)) + '</span>' + rosterRowGameInfo(irn) + '</span>' + rosterRowScoreHtml(irn) + '<span class="rosterActions"><span onclick="rosterRowClick(\'ir\',' + ir + ')" class="teamSlotBtn">IR ' + (ir + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(irn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + irn.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button></span></div>';
                 } else {
-                    h += '<div class="rosterItem" id="slot_' + irId + '" style="display:flex;align-items:center;justify-content:space-between;' + irStyle + '"><span style="flex:1;min-width:0"></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="showIRAddList(' + ir + ')" class="teamSlotBtn amber">IR ' + (ir + 1) + ' +</span></span></div>';
+                    h += '<div class="rosterItem rosterSlotRow" id="slot_' + irId + '" style="' + irStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span onclick="showIRAddList(' + ir + ')" class="teamSlotBtn amber">IR ' + (ir + 1) + ' +</span></span></div>';
                 }
             }
             if (sel) {
