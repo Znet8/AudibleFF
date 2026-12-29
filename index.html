@@ -1208,6 +1208,129 @@
             color: #f66
         }
 
+        .chatMsg.chatTradeMsg {
+            max-width: 96%;
+            width: 100%;
+            white-space: normal
+        }
+
+        .chatTradeCard {
+            margin-top: 2px
+        }
+
+        .chatTradeHead {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px
+        }
+
+        .chatTradeTitle {
+            font-size: 12px;
+            font-weight: 700;
+            color: #00e5ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px
+        }
+
+        .chatTradeStatus {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #aaa;
+            white-space: nowrap
+        }
+
+        .chatTradeStatus.pending {
+            color: #fc3;
+            border-color: rgba(255, 204, 51, 0.4);
+            background: rgba(255, 204, 51, 0.08)
+        }
+
+        .chatTradeStatus.accepted {
+            color: #4f4;
+            border-color: rgba(68, 255, 68, 0.4);
+            background: rgba(68, 255, 68, 0.08)
+        }
+
+        .chatTradeStatus.declined,
+        .chatTradeStatus.cancelled,
+        .chatTradeStatus.invalid {
+            color: #f66;
+            border-color: rgba(255, 102, 102, 0.4);
+            background: rgba(255, 102, 102, 0.08)
+        }
+
+        .chatTradeStatus.countered {
+            color: #88f;
+            border-color: rgba(136, 136, 255, 0.4);
+            background: rgba(136, 136, 255, 0.08)
+        }
+
+        .chatTradeTeams {
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 5px
+        }
+
+        .chatTradeSide {
+            font-size: 12px;
+            color: #ccc;
+            line-height: 1.4;
+            margin-top: 2px
+        }
+
+        .chatTradeWho {
+            color: #888
+        }
+
+        .chatTradeNote {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+            line-height: 1.4;
+            overflow-wrap: anywhere
+        }
+
+        .chatTradeActions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px
+        }
+
+        .chatTradeActions button {
+            background: #1a2a2a;
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.45);
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .chatTradeActions button.acceptTradeBtn {
+            color: #4f4;
+            border-color: rgba(68, 255, 68, 0.45);
+            background: rgba(68, 255, 68, 0.08)
+        }
+
+        .chatTradeActions button.declineTradeBtn {
+            color: #f66;
+            border-color: rgba(255, 102, 102, 0.45);
+            background: rgba(255, 102, 102, 0.08)
+        }
+
+        .chatTradeActions button:disabled {
+            opacity: 0.5;
+            cursor: default
+        }
+
         .adminHead {
             font-size: 11px;
             color: #00e5ff;
@@ -1376,6 +1499,102 @@
             flex-wrap: wrap
         }
 
+        .rosterItem button.rosterTradeBtn {
+            background: rgba(0, 229, 255, 0.08);
+            border: 1px solid rgba(0, 229, 255, 0.45);
+            border-radius: 4px;
+            color: #00e5ff;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 8px;
+            line-height: 1.2;
+            white-space: nowrap
+        }
+
+        .rosterItem button.rosterTradeBtn:active {
+            background: rgba(0, 229, 255, 0.18)
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: default
+        }
+
+        .dtSection {
+            border: 1px solid rgba(0, 229, 255, 0.16);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            background: rgba(0, 229, 255, 0.02)
+        }
+
+        .dtSubHead {
+            font-size: 11px;
+            color: #00e5ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0 0 4px;
+            font-weight: 700
+        }
+
+        .dtList {
+            max-height: 190px;
+            overflow-y: auto;
+            padding-right: 2px
+        }
+
+        .modalBox label.dtCheckRow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #ddd;
+            padding: 4px 0;
+            margin: 0;
+            cursor: pointer;
+            line-height: 1.3
+        }
+
+        .modalBox label.dtCheckRow input[type="checkbox"] {
+            width: auto;
+            flex: 0 0 auto;
+            margin: 0;
+            padding: 0;
+            accent-color: #00e5ff;
+            cursor: pointer
+        }
+
+        .dtPickGrid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px 12px
+        }
+
+        .dtPickGrid label.dtCheckRow {
+            padding: 2px 0;
+            font-size: 12px
+        }
+
+        .modalBox label.dtFieldLabel {
+            display: block;
+            font-size: 11px;
+            color: #00e5ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 10px 0 4px;
+            font-weight: 700
+        }
+
+        .dtStatus {
+            min-height: 16px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #f66;
+            text-align: center;
+            line-height: 1.4
+        }
+
         .rosterPlayerRow .rosterName {
             font-size: 15px
         }
@@ -1403,6 +1622,10 @@
             .rosterPlayerRow {
                 padding: 16px 10px;
                 align-items: flex-start
+            }
+
+            .rosterPlayerRow > .rosterName {
+                flex-basis: 100% !important
             }
 
             .rosterPlayerRow .rosterName {
@@ -9473,6 +9696,675 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        /* ===== Direct Player Trades ===== */
+        var tradeOffersById = {};
+        var dtState = null;
+
+        function tradeRequireContext() {
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (!state.leagueCode) { alert("Join or create a league to trade players."); return null; }
+            if (!me) { alert("Set your team name first (Team → Edit Name)."); return null; }
+            return { code: state.leagueCode, me: me };
+        }
+
+        function showTradeModalLoading(title, msg) {
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:16px;margin-bottom:10px">' + addFlowEsc(title) + '</h2>';
+            h += '<div class="loading">' + addFlowEsc(msg || "Loading...") + '</div>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function openPlayerTradeChooser(name) {
+            var ctx = tradeRequireContext();
+            if (!ctx) return;
+            var nameAttr = addFlowEsc(name);
+            var pos = getPlayerPos(name);
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:16px;margin-bottom:10px">Trade ' + addFlowEsc(shortName(name)) + '</h2>';
+            if (pos) h += '<div style="font-size:12px;color:#888;margin-bottom:12px">' + addFlowEsc(displayPos(pos)) + '</div>';
+            h += '<div style="display:flex;flex-direction:column;gap:10px">';
+            h += '<button class="btn" style="width:100%;text-align:center;padding:12px" data-trade-player="' + nameAttr + '" onclick="addPlayerToTradeBlockFromChooser(this.getAttribute(\'data-trade-player\'))">Add to Trade Block</button>';
+            h += '<button class="btn" style="width:100%;text-align:center;padding:12px" data-trade-player="' + nameAttr + '" onclick="showTradeTeamChooser(this.getAttribute(\'data-trade-player\'))">Start a Trade</button>';
+            h += '<button class="btn" style="width:100%;text-align:center;padding:10px;opacity:0.75" onclick="hideModals()">Cancel</button>';
+            h += '</div>';
+            h += '<div style="font-size:11px;color:#888;margin-top:12px;line-height:1.45;text-align:center">Trade block lists the player for the league.<br>Starting a trade sends an offer in the messenger.</div>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function addPlayerToTradeBlockFromChooser(name) {
+            var ctx = tradeRequireContext();
+            if (!ctx) return;
+            ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                return fetch(WORKER_URL + "league/trade-block", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: ctx.code,
+                        token: getLeagueToken(ctx.code),
+                        team: ctx.me,
+                        name: name,
+                        action: "add",
+                        lookingFor: ""
+                    })
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    if (!r.ok || !d.ok) throw new Error((d && d.error) || "Failed to add player to trade block.");
+                    return d;
+                });
+            }).then(function() {
+                hideModals();
+                leagueTab = "trading";
+                showLeagueSettingsView();
+            }).catch(function(e) {
+                alert((e && e.message) || "Failed to add player to trade block.");
+            });
+        }
+
+        function loadTradeLeagueData() {
+            var me = localStorage.getItem("ffTeamName") || "";
+            function fetchLeague() {
+                return fetch(WORKER_URL + "league/" + encodeURIComponent(state.leagueCode)).then(function(r) {
+                    if (!r.ok) throw new Error("Failed to load league (HTTP " + r.status + ").");
+                    return r.json();
+                });
+            }
+            return ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                return fetchLeague();
+            }).then(function(d) {
+                if (!d || !d.ok) throw new Error((d && d.error) || "Failed to load league.");
+                var mine = me && d.rosters ? d.rosters[me] : null;
+                if (!me || (mine && mine.slots)) return d;
+                // Upload the local roster first so a new team can trade right away.
+                return syncRosterToLeague().then(function(uploaded) {
+                    if (!uploaded) return d;
+                    return fetchLeague().catch(function() { return d; });
+                });
+            }).then(function(d) {
+                if (!d || !d.ok) throw new Error((d && d.error) || "Failed to load league.");
+                var res = hydrateLeagueFromData(d, { hydrateRoster: true });
+                renderTableIfActive();
+                if (document.getElementById("rosterBtn").classList.contains("active")) {
+                    try { renderRosterList(); } catch (e) {}
+                }
+                if (res && res.settingsChanged) loadAll();
+                return d;
+            });
+        }
+
+        function showTradeTeamChooser(name) {
+            var ctx = tradeRequireContext();
+            if (!ctx) return;
+            showTradeModalLoading("Start a Trade", "Loading teams...");
+            loadTradeLeagueData().then(function(d) {
+                var members = ((d.league && d.league.members) || []).map(function(m) { return m.team; }).filter(function(t) { return t && t !== ctx.me; });
+                var rosters = d.rosters || {};
+                var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+                h += '<h2 style="font-size:16px;margin-bottom:8px">Start a Trade</h2>';
+                h += '<div style="font-size:12px;color:#888;margin-bottom:12px">Sending <b style="color:#00e5ff">' + addFlowEsc(shortName(name)) + '</b> · choose a team</div>';
+                if (!members.length) {
+                    h += '<div style="color:#888;font-size:13px;padding:10px 0">No other teams in this league yet. Invite a team to start trading.</div>';
+                } else {
+                    h += '<div style="display:flex;flex-direction:column;gap:8px">';
+                    members.forEach(function(t) {
+                        var r = rosters[t];
+                        var cnt = 0;
+                        if (r && r.slots) {
+                            var seen = {};
+                            Object.keys(r.slots).forEach(function(k) {
+                                if (!Array.isArray(r.slots[k])) return;
+                                r.slots[k].forEach(function(n) { if (n && !seen[n]) { seen[n] = true; cnt++; } });
+                            });
+                        }
+                        var status = r && r.slots ? (cnt + ' player' + (cnt === 1 ? '' : 's')) : 'No synced roster';
+                        h += '<button class="btn" style="width:100%;text-align:left;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px" data-trade-team="' + addFlowEsc(t) + '" data-trade-player="' + addFlowEsc(name) + '" onclick="startDirectTradeFromChooser(this)"><span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(t) + '</span><span style="font-size:11px;color:#888;flex-shrink:0">' + addFlowEsc(status) + '</span></button>';
+                    });
+                    h += '</div>';
+                }
+                h += '<button class="btn" style="width:100%;text-align:center;margin-top:12px;padding:8px;font-size:12px;opacity:0.75" data-trade-player="' + addFlowEsc(name) + '" onclick="openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Back</button>';
+                document.getElementById("playerModalContent").innerHTML = h;
+                document.getElementById("playerModal").classList.add("show");
+            }).catch(function(e) {
+                var msg = (e && e.message) || "Failed to load teams.";
+                document.getElementById("playerModalContent").innerHTML = '<button class="closeBtn" onclick="hideModals()">&times;</button><h2 style="font-size:16px;margin-bottom:10px">Start a Trade</h2><div style="color:#f66;font-size:13px;line-height:1.5">' + addFlowEsc(msg) + '</div><button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="hideModals()">Close</button>';
+                document.getElementById("playerModal").classList.add("show");
+            });
+        }
+
+        function startDirectTradeFromChooser(el) {
+            var to = el && el.getAttribute ? el.getAttribute("data-trade-team") : "";
+            var player = el && el.getAttribute ? el.getAttribute("data-trade-player") : "";
+            openDirectTradeBuilder({ mode: "new", to: to, prefillOwn: player ? [player] : [] });
+        }
+
+        function tradeRosterNames(data, team) {
+            var r = data && data.rosters ? data.rosters[team] : null;
+            if (!r || !r.slots) return [];
+            var out = [];
+            Object.keys(r.slots).forEach(function(k) {
+                if (!Array.isArray(r.slots[k])) return;
+                r.slots[k].forEach(function(n) { if (n && out.indexOf(n) < 0) out.push(n); });
+            });
+            return out;
+        }
+
+        function tradeOwnedPicks(dyn, team) {
+            var out = [];
+            if (!dyn || !dyn.picks || !dyn.picks[team]) return out;
+            var teamPicks = dyn.picks[team];
+            var years = Array.isArray(dyn.years) ? dyn.years.slice() : [];
+            var seen = {};
+            Object.keys(teamPicks).forEach(function(y) { if (years.indexOf(y) < 0) years.push(y); });
+            years.sort().forEach(function(y) {
+                var rounds = Array.isArray(teamPicks[y]) ? teamPicks[y].slice() : [];
+                rounds.sort(function(a, b) { return Number(a) - Number(b); });
+                rounds.forEach(function(rd) {
+                    var round = Number(rd);
+                    var key = String(y) + ":" + round;
+                    if (/^\d{4}$/.test(String(y)) && isFinite(round) && round >= 1 && !seen[key]) {
+                        seen[key] = true;
+                        out.push({ year: String(y), round: round });
+                    }
+                });
+            });
+            return out;
+        }
+
+        function tradeSideList(raw) {
+            raw = raw && typeof raw === "object" ? raw : {};
+            var players = Array.isArray(raw.players) ? raw.players.filter(function(n) { return typeof n === "string" && n; }) : [];
+            var picks = Array.isArray(raw.picks) ? raw.picks.filter(function(pk) {
+                return pk && typeof pk === "object" && pk.year !== undefined && pk.round !== undefined;
+            }).map(function(pk) {
+                return { year: String(pk.year), round: Number(pk.round) };
+            }) : [];
+            var salary = Number(raw.salary);
+            if (!isFinite(salary) || salary < 0) salary = 0;
+            return { players: players, picks: picks, salary: salary };
+        }
+
+        function renderTradePlayerList(names, cls, selected, emptyMsg) {
+            if (!names.length) return '<div style="color:#888;font-size:12px;padding:4px 0">' + addFlowEsc(emptyMsg) + '</div>';
+            var h = '<div class="dtList">';
+            names.forEach(function(n) {
+                var pos = getPlayerPos(n);
+                h += '<label class="dtCheckRow"><input type="checkbox" class="' + cls + '" value="' + addFlowEsc(n) + '"' + (selected[n] ? ' checked' : '') + '><span><b style="color:#fff">' + addFlowEsc(shortName(n)) + '</b>' + (pos ? ' <span style="color:#888;font-size:11px">' + addFlowEsc(displayPos(pos)) + '</span>' : '') + '</span></label>';
+            });
+            h += '</div>';
+            return h;
+        }
+
+        function renderTradePickList(picks, cls, selected) {
+            var h = '<div class="dtPickGrid">';
+            picks.forEach(function(pk) {
+                var key = pk.year + ":" + pk.round;
+                h += '<label class="dtCheckRow"><input type="checkbox" class="' + cls + '" value="' + addFlowEsc(key) + '"' + (selected[key] ? ' checked' : '') + '><span>' + addFlowEsc(pk.year + ' R' + pk.round) + '</span></label>';
+            });
+            h += '</div>';
+            return h;
+        }
+
+        function openDirectTradeBuilder(opts) {
+            opts = opts || {};
+            var ctx = tradeRequireContext();
+            if (!ctx) return;
+            var mode = opts.mode === "counter" ? "counter" : "new";
+            showTradeModalLoading(mode === "counter" ? "Counter Trade Offer" : "Propose Trade", "Loading trade builder...");
+            loadTradeLeagueData().then(function(d) {
+                var me = ctx.me;
+                var orig = null;
+                if (mode === "counter") {
+                    orig = opts.original || findTradeOfferById(opts.offerId);
+                    if (!orig) throw new Error("Trade offer not found.");
+                    if (orig.status && orig.status !== "pending") throw new Error("This trade offer is no longer pending.");
+                }
+                var from = me;
+                var to = mode === "counter" ? String(orig.from || "") : String(opts.to || "");
+                var members = ((d.league && d.league.members) || []).map(function(m) { return m.team; });
+                if (!from || !to || from === to || members.indexOf(from) < 0 || members.indexOf(to) < 0) {
+                    throw new Error("Invalid trade teams.");
+                }
+                var rosters = d.rosters || {};
+                var rostersReady = !!(rosters[from] && rosters[from].slots && rosters[to] && rosters[to].slots);
+                var prefillOffer = { players: [], picks: [], salary: 0 };
+                var prefillRequest = { players: [], picks: [], salary: 0 };
+                var counterOf = "";
+                var offerId = "";
+                if (mode === "counter") {
+                    prefillOffer = tradeSideList(orig.request);
+                    prefillRequest = tradeSideList(orig.offer);
+                    counterOf = String(orig.id || opts.offerId || "");
+                    offerId = counterOf;
+                } else {
+                    prefillOffer = { players: Array.isArray(opts.prefillOwn) ? opts.prefillOwn.slice() : [], picks: [], salary: 0 };
+                }
+                dtState = {
+                    mode: mode,
+                    offerId: offerId,
+                    counterOf: counterOf,
+                    from: from,
+                    to: to,
+                    rostersReady: rostersReady,
+                    sending: false
+                };
+                renderDirectTradeBuilder(d, prefillOffer, prefillRequest);
+            }).catch(function(e) {
+                var msg = (e && e.message) || "Failed to load trade builder.";
+                document.getElementById("playerModalContent").innerHTML = '<button class="closeBtn" onclick="hideModals()">&times;</button><h2 style="font-size:16px;margin-bottom:10px">' + addFlowEsc(mode === "counter" ? "Counter Trade Offer" : "Propose Trade") + '</h2><div style="color:#f66;font-size:13px;line-height:1.5">' + addFlowEsc(msg) + '</div><button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="hideModals()">Close</button>';
+                document.getElementById("playerModal").classList.add("show");
+            });
+        }
+
+        function renderDirectTradeBuilder(d, prefillOffer, prefillRequest) {
+            var st = dtState;
+            var me = st.from, other = st.to;
+            var meRoster = tradeRosterNames(d, me);
+            var oppRoster = tradeRosterNames(d, other);
+            var dyn = d.dynasty || null;
+            var pickTradingOn = !!(dyn && dyn.draftPickTrading && (!d.settings || d.settings.draftPickTrading !== false));
+            var myPicks = pickTradingOn ? tradeOwnedPicks(dyn, me) : [];
+            var oppPicks = pickTradingOn ? tradeOwnedPicks(dyn, other) : [];
+            var offerPlayerSel = {};
+            (prefillOffer.players || []).forEach(function(n) { offerPlayerSel[n] = true; });
+            var requestPlayerSel = {};
+            (prefillRequest.players || []).forEach(function(n) { requestPlayerSel[n] = true; });
+            function pickMap(picks) {
+                var map = {};
+                (picks || []).forEach(function(pk) {
+                    if (pk && pk.year !== undefined && pk.round !== undefined) map[String(pk.year) + ":" + Number(pk.round)] = true;
+                });
+                return map;
+            }
+            var offerPickSel = pickMap(prefillOffer.picks);
+            var requestPickSel = pickMap(prefillRequest.picks);
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<h2 style="font-size:16px;margin-bottom:8px">' + (st.mode === "counter" ? "Counter Trade Offer" : "Propose Trade") + '</h2>';
+            h += '<div style="font-size:12px;color:#888;margin-bottom:12px"><b style="color:#00e5ff">' + addFlowEsc(me) + '</b> <span style="color:#00e5ff">⇄</span> <b style="color:#00e5ff">' + addFlowEsc(other) + '</b></div>';
+            if (!st.rostersReady) {
+                h += '<div style="background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.35);border-radius:6px;padding:8px 10px;color:#fa0;font-size:12px;margin-bottom:10px;line-height:1.4">Both teams need a synced roster before a trade offer can be sent.</div>';
+            }
+            h += '<div class="dtSection"><div class="dtSubHead">You send (' + addFlowEsc(me) + ')</div>';
+            h += renderTradePlayerList(meRoster, "dtOfferPlayer", offerPlayerSel, "No players on your roster.");
+            if (myPicks.length) {
+                h += '<div class="dtSubHead" style="margin-top:10px">Your Draft Picks</div>';
+                h += renderTradePickList(myPicks, "dtOfferPick", offerPickSel);
+            }
+            if (dyn && Number(dyn.cap) > 0) {
+                h += '<label class="dtFieldLabel">You absorb from ' + addFlowEsc(other) + ' ($)</label>';
+                h += '<input id="dtOfferSalary" type="number" min="0" step="1" value="' + (Number(prefillOffer.salary) || 0) + '">';
+            }
+            h += '</div>';
+            h += '<div class="dtSection"><div class="dtSubHead">You receive (' + addFlowEsc(other) + ')</div>';
+            h += renderTradePlayerList(oppRoster, "dtRequestPlayer", requestPlayerSel, "No players available from this team.");
+            if (oppPicks.length) {
+                h += '<div class="dtSubHead" style="margin-top:10px">' + addFlowEsc(other) + '\'s Draft Picks</div>';
+                h += renderTradePickList(oppPicks, "dtRequestPick", requestPickSel);
+            }
+            if (dyn && Number(dyn.cap) > 0) {
+                h += '<label class="dtFieldLabel">' + addFlowEsc(other) + ' absorbs from you ($)</label>';
+                h += '<input id="dtRequestSalary" type="number" min="0" step="1" value="' + (Number(prefillRequest.salary) || 0) + '">';
+            }
+            h += '</div>';
+            h += '<label class="dtFieldLabel">Note</label>';
+            h += '<input id="dtNote" type="text" maxlength="500" placeholder="Optional message..." autocomplete="off">';
+            h += '<div id="dtStatus" class="dtStatus"></div>';
+            h += '<button id="dtSubmitBtn" class="btn" style="width:100%;text-align:center;margin-top:12px" onclick="submitDirectTradeOffer()"' + (st.rostersReady ? '' : ' disabled') + '>' + (st.mode === "counter" ? "Send Counter Offer" : "Send Offer") + '</button>';
+            document.getElementById("playerModalContent").innerHTML = h;
+            document.getElementById("playerModal").classList.add("show");
+        }
+
+        function readTradeCheckedValues(cls) {
+            return Array.prototype.slice.call(document.querySelectorAll("#playerModal ." + cls + ":checked")).map(function(x) { return x.value; });
+        }
+
+        function readTradeCheckedPicks(cls) {
+            var seen = {};
+            return Array.prototype.slice.call(document.querySelectorAll("#playerModal ." + cls + ":checked")).map(function(x) {
+                var parts = String(x.value || "").split(":");
+                return { year: parts[0], round: parseInt(parts[1], 10) };
+            }).filter(function(pk) {
+                if (!/^\d{4}$/.test(pk.year) || !isFinite(pk.round) || pk.round < 1) return false;
+                var key = pk.year + ":" + pk.round;
+                if (seen[key]) return false;
+                seen[key] = true;
+                return true;
+            });
+        }
+
+        function submitDirectTradeOffer() {
+            if (!dtState || dtState.sending) return;
+            var st = dtState;
+            var statusEl = document.getElementById("dtStatus");
+            function setErr(msg) {
+                if (statusEl) { statusEl.textContent = msg; statusEl.style.color = "#f66"; }
+                else alert(msg);
+            }
+            var offer = {
+                players: readTradeCheckedValues("dtOfferPlayer"),
+                picks: readTradeCheckedPicks("dtOfferPick"),
+                salary: 0
+            };
+            var request = {
+                players: readTradeCheckedValues("dtRequestPlayer"),
+                picks: readTradeCheckedPicks("dtRequestPick"),
+                salary: 0
+            };
+            var offerSalEl = document.getElementById("dtOfferSalary");
+            var requestSalEl = document.getElementById("dtRequestSalary");
+            offer.salary = offerSalEl && offerSalEl.value !== "" ? Number(offerSalEl.value) : 0;
+            request.salary = requestSalEl && requestSalEl.value !== "" ? Number(requestSalEl.value) : 0;
+            if (!isFinite(offer.salary) || offer.salary < 0 || !isFinite(request.salary) || request.salary < 0) {
+                setErr("Salary amounts must be zero or more.");
+                return;
+            }
+            if (!offer.players.length && !offer.picks.length && !request.players.length && !request.picks.length) {
+                setErr("Add at least one player or pick to the trade.");
+                return;
+            }
+            var noteEl = document.getElementById("dtNote");
+            st.sending = true;
+            var btn = document.getElementById("dtSubmitBtn");
+            if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+            if (statusEl) statusEl.textContent = "";
+            ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                var endpoint = st.mode === "counter" ? "league/trade-offer-counter" : "league/trade-offer-create";
+                var payload = {
+                    code: state.leagueCode,
+                    token: getLeagueToken(state.leagueCode),
+                    from: st.from,
+                    to: st.to,
+                    week: state.nflWeek || getWeek(),
+                    season: state.nflSeason || getSeason(),
+                    offer: offer,
+                    request: request,
+                    note: noteEl ? noteEl.value : ""
+                };
+                if (st.mode === "counter") payload.offerId = st.offerId;
+                return fetch(WORKER_URL + endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    if (!r.ok || !d.ok) throw new Error((d && d.error) || "Failed to send trade offer.");
+                    return d;
+                });
+            }).then(function(d) {
+                var offerObj = d.offer;
+                if (!offerObj || !offerObj.id) throw new Error("Invalid trade offer response.");
+                tradeOffersById[offerObj.id] = offerObj;
+                if (d.original && d.original.id) tradeOffersById[d.original.id] = d.original;
+                st.sending = false;
+                return sendTradeOfferMessage(offerObj).then(function() {
+                    return { offer: offerObj, msgErr: "" };
+                }, function(e) {
+                    return { offer: offerObj, msgErr: (e && e.message) || "Messenger notification failed." };
+                });
+            }).then(function(res) {
+                dtState = null;
+                hideModals();
+                loadTradeOffers();
+                openLeagueChat("dm:" + res.offer.to);
+                if (res.msgErr) {
+                    chatState.error = "Trade saved, but messenger notification failed: " + res.msgErr;
+                    chatState.notice = "";
+                } else {
+                    chatState.error = "";
+                    chatState.notice = st.mode === "counter" ? "Counter offer sent." : "Trade offer sent.";
+                }
+                chatRender();
+            }).catch(function(e) {
+                st.sending = false;
+                var b = document.getElementById("dtSubmitBtn");
+                if (b) {
+                    b.disabled = !st.rostersReady;
+                    b.textContent = st.mode === "counter" ? "Send Counter Offer" : "Send Offer";
+                }
+                setErr((e && e.message) || "Failed to send trade offer.");
+            });
+        }
+
+        function tradeSideSummary(side) {
+            side = side || {};
+            var players = Array.isArray(side.players) ? side.players : [];
+            var picks = Array.isArray(side.picks) ? side.picks : [];
+            var salary = Number(side.salary) || 0;
+            var parts = [];
+            if (players.length) parts.push(players.map(function(n) { return shortName(String(n)); }).join(", "));
+            if (picks.length) parts.push(formatPicks(picks));
+            if (salary > 0) parts.push("$" + salary);
+            return parts.length ? parts.join(" + ") : "nothing";
+        }
+
+        function buildTradeMessageText(offer) {
+            var text = (offer.counterOf ? "Counter offer: " : "Trade offer: ") + offer.from + " sends " + tradeSideSummary(offer.offer) + " to " + offer.to + " for " + tradeSideSummary(offer.request) + ".";
+            if (offer.note) text += " Note: " + offer.note;
+            return text;
+        }
+
+        function sendTradeOfferMessage(offer) {
+            var recipient = String((offer && offer.to) || "");
+            var me = chatMe() || String((offer && offer.from) || "");
+            if (!recipient || !me) return Promise.reject(new Error("Missing trade team."));
+            var channel = "dm:" + recipient;
+            var tradeCard = {
+                id: String(offer.id || ""),
+                from: String(offer.from || me),
+                to: recipient,
+                offer: tradeSideList(offer.offer),
+                request: tradeSideList(offer.request),
+                note: String(offer.note || ""),
+                status: String(offer.status || "pending"),
+                week: offer.week,
+                season: offer.season,
+                counterOf: offer.counterOf ? String(offer.counterOf) : "",
+                created: Number(offer.created) || Date.now()
+            };
+            var text = buildTradeMessageText(tradeCard);
+            var cid = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+            chatEnsureSession();
+            var payload = {
+                from: me,
+                text: text,
+                ts: Date.now(),
+                cid: cid,
+                channel: channel,
+                type: "trade",
+                tradeId: tradeCard.id,
+                trade: tradeCard
+            };
+            return ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                return chatEncrypt(chatScope(channel), payload);
+            }).then(function(env) {
+                return fetch(WORKER_URL + "league/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct })
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ("HTTP " + r.status));
+                    chatState.seenCids[cid] = true;
+                    if (d.message && d.message.id) chatState.seenEnvIds[d.message.id] = true;
+                    chatState.messages.push({ cid: cid, from: me, text: text, ts: payload.ts, channel: channel, trade: tradeCard, tradeId: tradeCard.id });
+                    chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
+                    return true;
+                });
+            });
+        }
+
+        function tradeStatusInfo(status) {
+            var s = String(status || "pending").toLowerCase();
+            if (s === "accepted") return { cls: "accepted", label: "Accepted" };
+            if (s === "declined") return { cls: "declined", label: "Declined" };
+            if (s === "countered") return { cls: "countered", label: "Countered" };
+            if (s === "cancelled") return { cls: "cancelled", label: "Cancelled" };
+            if (s === "invalid") return { cls: "invalid", label: "Invalid" };
+            return { cls: "pending", label: "Pending" };
+        }
+
+        function chatTradeSideHtml(side) {
+            side = side || {};
+            var parts = [];
+            var players = Array.isArray(side.players) ? side.players : [];
+            var picks = Array.isArray(side.picks) ? side.picks : [];
+            var salary = Number(side.salary) || 0;
+            if (players.length) parts.push('<b>' + chatEsc(players.map(function(n) { return shortName(String(n)); }).join(", ")) + '</b>');
+            if (picks.length) {
+                var pickTxt = picks.map(function(pk) {
+                    return pk && typeof pk === "object" ? String(pk.year || "") + " R" + String(pk.round || "") : "";
+                }).filter(Boolean).join(", ");
+                if (pickTxt) parts.push(chatEsc(pickTxt));
+            }
+            if (salary > 0) parts.push(chatEsc("$" + salary));
+            return parts.length ? parts.join(" + ") : '<span style="color:#888">nothing</span>';
+        }
+
+        function chatTradeCardHtml(m) {
+            var base = (m && m.trade) || {};
+            var id = String((m && m.tradeId) || base.id || "");
+            var live = tradeOffersById[id];
+            var offer = live || base;
+            var statusInfo = tradeStatusInfo(offer.status || base.status);
+            var from = String(offer.from || base.from || "");
+            var to = String(offer.to || base.to || "");
+            var isCounter = !!(offer.counterOf || base.counterOf);
+            var me = chatMe();
+            var h = '<div class="chatTradeCard">';
+            h += '<div class="chatTradeHead"><span class="chatTradeTitle">' + (isCounter ? "Counter Offer" : "Trade Offer") + '</span><span class="chatTradeStatus ' + statusInfo.cls + '">' + chatEsc(statusInfo.label) + '</span></div>';
+            h += '<div class="chatTradeTeams">' + chatEsc(from) + ' <span style="color:#888">⇄</span> ' + chatEsc(to) + '</div>';
+            h += '<div class="chatTradeSide"><span class="chatTradeWho">' + chatEsc(from) + ' sends</span> ' + chatTradeSideHtml(offer.offer || base.offer || {}) + '</div>';
+            h += '<div class="chatTradeSide"><span class="chatTradeWho">' + chatEsc(to) + ' sends</span> ' + chatTradeSideHtml(offer.request || base.request || {}) + '</div>';
+            var note = String(offer.note || base.note || "");
+            if (note) h += '<div class="chatTradeNote">Note: ' + chatEsc(note) + '</div>';
+            if (statusInfo.cls === "invalid" && offer.invalidReason) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.invalidReason)) + '</div>';
+            if (statusInfo.cls === "pending" && id) {
+                if (to === me && from !== me) {
+                    h += '<div class="chatTradeActions">';
+                    h += '<button type="button" class="acceptTradeBtn" data-trade-id="' + chatEsc(id) + '" onclick="acceptTradeOffer(this)">Accept</button>';
+                    h += '<button type="button" data-trade-id="' + chatEsc(id) + '" onclick="counterTradeOffer(this)">Counter</button>';
+                    h += '<button type="button" class="declineTradeBtn" data-trade-id="' + chatEsc(id) + '" onclick="declineTradeOffer(this)">Decline</button>';
+                    h += '</div>';
+                } else if (from === me) {
+                    h += '<div class="chatTradeActions"><button type="button" class="declineTradeBtn" data-trade-id="' + chatEsc(id) + '" onclick="cancelTradeOffer(this)">Cancel Offer</button></div>';
+                }
+            }
+            h += '</div>';
+            return h;
+        }
+
+        function findTradeOfferById(id) {
+            if (!id) return null;
+            if (tradeOffersById[id]) return tradeOffersById[id];
+            for (var i = chatState.messages.length - 1; i >= 0; i--) {
+                var m = chatState.messages[i];
+                if (!m || !m.trade) continue;
+                var tid = String(m.tradeId || (m.trade && m.trade.id) || "");
+                if (tid === String(id)) return m.trade;
+            }
+            return null;
+        }
+
+        function loadTradeOffers() {
+            if (!state.leagueCode) return Promise.resolve([]);
+            return ensureLeagueToken().then(function(ok) {
+                if (!ok) return null;
+                var tok = getLeagueToken(state.leagueCode);
+                if (!tok) return null;
+                return fetch(WORKER_URL + "league/trade-offers?code=" + encodeURIComponent(state.leagueCode) + "&token=" + encodeURIComponent(tok));
+            }).then(function(r) {
+                if (!r) return null;
+                return r.json();
+            }).then(function(d) {
+                if (!d || !d.ok || !Array.isArray(d.offers)) return [];
+                var map = {};
+                d.offers.forEach(function(o) { if (o && o.id) map[o.id] = o; });
+                tradeOffersById = map;
+                chatRender();
+                return d.offers;
+            }).catch(function() { return []; });
+        }
+
+        function tradeIdFromEl(el) {
+            return el && el.getAttribute ? String(el.getAttribute("data-trade-id") || "") : "";
+        }
+
+        function respondToTradeOffer(action, offerId, btn) {
+            if (!offerId) return;
+            if (btn) btn.disabled = true;
+            ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                return fetch(WORKER_URL + "league/trade-offer-respond", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), offerId: offerId, action: action })
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    if (d && d.offer && d.offer.id) tradeOffersById[d.offer.id] = d.offer;
+                    if (!r.ok || !d.ok) throw new Error((d && d.error) || "Trade action failed.");
+                    return d;
+                });
+            }).then(function() {
+                chatState.error = "";
+                chatState.notice = action === "accept" ? "Trade accepted." : action === "decline" ? "Trade declined." : action === "cancel" ? "Trade offer cancelled." : "Trade updated.";
+                chatRender();
+                loadTradeOffers();
+                if (action === "accept") reloadLeagueData();
+            }).catch(function(e) {
+                if (btn) btn.disabled = false;
+                chatState.notice = "";
+                chatState.error = (e && e.message) || "Trade action failed.";
+                chatRender();
+                alert(chatState.error);
+                loadTradeOffers();
+            });
+        }
+
+        function acceptTradeOffer(el) {
+            var id = tradeIdFromEl(el);
+            var offer = findTradeOfferById(id);
+            if (!offer) { alert("Trade offer not found."); return; }
+            if (offer.to !== chatMe()) { alert("Only the receiving team can accept this offer."); return; }
+            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            if (!confirm("Accept this trade with " + offer.from + "?")) return;
+            respondToTradeOffer("accept", id, el);
+        }
+
+        function declineTradeOffer(el) {
+            var id = tradeIdFromEl(el);
+            var offer = findTradeOfferById(id);
+            if (!offer) { alert("Trade offer not found."); return; }
+            if (offer.to !== chatMe()) { alert("Only the receiving team can decline this offer."); return; }
+            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            respondToTradeOffer("decline", id, el);
+        }
+
+        function cancelTradeOffer(el) {
+            var id = tradeIdFromEl(el);
+            var offer = findTradeOfferById(id);
+            if (!offer) { alert("Trade offer not found."); return; }
+            if (offer.from !== chatMe()) { alert("Only the team that sent this offer can cancel it."); return; }
+            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            respondToTradeOffer("cancel", id, el);
+        }
+
+        function counterTradeOffer(el) {
+            var id = tradeIdFromEl(el);
+            var offer = findTradeOfferById(id);
+            if (!offer) { alert("Trade offer not found."); return; }
+            if (offer.to !== chatMe()) { alert("Only the receiving team can counter this offer."); return; }
+            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            openDirectTradeBuilder({ mode: "counter", offerId: id, original: offer });
+        }
+
         function renderLeagueSchedule(el) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the schedule.</div></div>';
@@ -11029,7 +11921,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (isSel) rowStyle += "border-color:#00e5ff;background:rgba(0,229,255,0.08);box-shadow:0 0 10px rgba(0,229,255,0.2);";
                     else if (isDest) rowStyle += "border-color:rgba(0,229,255,0.4);border-style:dashed;background:rgba(0,229,255,0.03);";
                     if (name) {
-                        h += '<div class="rosterItem rosterPlayerRow" id="slot_' + slotId + '" style="display:flex;align-items:center;justify-content:space-between;' + rowStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span style="color:#888;font-size:12px">' + displayPos(getPlayerPos(name)) + '</span>' + rosterRowGameInfo(name) + '</span>' + rosterRowScoreHtml(name) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">' + posLabel + '</span><button onclick="event.stopPropagation();confirmRelease(\'' + name.replace(/'/g, "\\'") + '\')" style="background:rgba(255,68,68,0.08);border:1px solid #f44;border-radius:4px;color:#f44;font-size:14px;cursor:pointer;padding:4px 10px">\u2715</button>' + (canGoToIR(name) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + name.replace(/'/g, "\\'") + '\')" style="background:rgba(255,170,0,0.08);border:1px solid #fa0;border-radius:4px;color:#fa0;font-size:14px;cursor:pointer;padding:4px 10px">IR</button>' : '') + '</span></div>';
+                        h += '<div class="rosterItem rosterPlayerRow" id="slot_' + slotId + '" style="display:flex;align-items:center;justify-content:space-between;' + rowStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span style="color:#888;font-size:12px">' + displayPos(getPlayerPos(name)) + '</span>' + rosterRowGameInfo(name) + '</span>' + rosterRowScoreHtml(name) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">' + posLabel + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(name) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + name.replace(/'/g, "\\'") + '\')" style="background:rgba(255,68,68,0.08);border:1px solid #f44;border-radius:4px;color:#f44;font-size:14px;cursor:pointer;padding:4px 10px">\u2715</button>' + (canGoToIR(name) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + name.replace(/'/g, "\\'") + '\')" style="background:rgba(255,170,0,0.08);border:1px solid #fa0;border-radius:4px;color:#fa0;font-size:14px;cursor:pointer;padding:4px 10px">IR</button>' : '') + '</span></div>';
                     } else {
                         h += '<div class="rosterItem" id="slot_' + slotId + '" style="display:flex;align-items:center;justify-content:space-between;' + rowStyle + '"><span style="flex:1;min-width:0"></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">' + posLabel + '</span></span></div>';
                     }
@@ -11046,7 +11938,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (bSel) bStyle += "border-color:#00e5ff;background:rgba(0,229,255,0.08);box-shadow:0 0 10px rgba(0,229,255,0.2);";
                 else if (bDest) bStyle += "border-color:rgba(0,229,255,0.4);border-style:dashed;background:rgba(0,229,255,0.03);";
                 if (bn) {
-                    h += '<div class="rosterItem rosterPlayerRow" id="slot_' + bId + '" style="display:flex;align-items:center;justify-content:space-between;' + bStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(bn) + '">' + shortName(bn) + '</b>' + injStatusHtml(bn) + ' <span style="color:#888;font-size:12px">' + displayPos(getPlayerPos(bn)) + '</span>' + rosterRowGameInfo(bn) + '</span>' + rosterRowScoreHtml(bn) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'bench\',' + b + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">Bench ' + (b + 1) + '</span><button onclick="event.stopPropagation();confirmRelease(\'' + bn.replace(/'/g, "\\'") + '\')" style="background:rgba(255,68,68,0.08);border:1px solid #f44;border-radius:4px;color:#f44;font-size:14px;cursor:pointer;padding:4px 10px">\u2715</button>' + (canGoToIR(bn) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + bn.replace(/'/g, "\\'") + '\')" style="background:rgba(255,170,0,0.08);border:1px solid #fa0;border-radius:4px;color:#fa0;font-size:14px;cursor:pointer;padding:4px 10px">IR</button>' : '') + '</span></div>';
+                    h += '<div class="rosterItem rosterPlayerRow" id="slot_' + bId + '" style="display:flex;align-items:center;justify-content:space-between;' + bStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="cursor:pointer;color:#fff" onclick="' + rosterPlayerClick(bn) + '">' + shortName(bn) + '</b>' + injStatusHtml(bn) + ' <span style="color:#888;font-size:12px">' + displayPos(getPlayerPos(bn)) + '</span>' + rosterRowGameInfo(bn) + '</span>' + rosterRowScoreHtml(bn) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'bench\',' + b + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">Bench ' + (b + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(bn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + bn.replace(/'/g, "\\'") + '\')" style="background:rgba(255,68,68,0.08);border:1px solid #f44;border-radius:4px;color:#f44;font-size:14px;cursor:pointer;padding:4px 10px">\u2715</button>' + (canGoToIR(bn) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + bn.replace(/'/g, "\\'") + '\')" style="background:rgba(255,170,0,0.08);border:1px solid #fa0;border-radius:4px;color:#fa0;font-size:14px;cursor:pointer;padding:4px 10px">IR</button>' : '') + '</span></div>';
                 } else {
                     h += '<div class="rosterItem" id="slot_' + bId + '" style="display:flex;align-items:center;justify-content:space-between;' + bStyle + '"><span style="flex:1;min-width:0"></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'bench\',' + b + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">Bench ' + (b + 1) + '</span></span></div>';
                 }
@@ -11061,7 +11953,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (irSel) irStyle += "border-color:#00e5ff;background:rgba(0,229,255,0.08);box-shadow:0 0 10px rgba(0,229,255,0.2);";
                 else if (irDest) irStyle += "border-color:rgba(0,229,255,0.4);border-style:dashed;background:rgba(0,229,255,0.03);";
                 if (irn) {
-                    h += '<div class="rosterItem rosterPlayerRow" id="slot_' + irId + '" style="display:flex;align-items:center;justify-content:space-between;' + irStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fa0"><b style="cursor:pointer;color:#fa0" onclick="' + rosterPlayerClick(irn) + '">' + shortName(irn) + '</b>' + injStatusHtml(irn) + ' <span style="font-size:12px">' + displayPos(getPlayerPos(irn)) + '</span>' + rosterRowGameInfo(irn) + '</span>' + rosterRowScoreHtml(irn) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'ir\',' + ir + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">IR ' + (ir + 1) + '</span><button onclick="event.stopPropagation();confirmRelease(\'' + irn.replace(/'/g, "\\'") + '\')" style="background:rgba(255,68,68,0.08);border:1px solid #f44;border-radius:4px;color:#f44;font-size:14px;cursor:pointer;padding:4px 10px">\u2715</button></span></div>';
+                    h += '<div class="rosterItem rosterPlayerRow" id="slot_' + irId + '" style="display:flex;align-items:center;justify-content:space-between;' + irStyle + '"><span class="rosterName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fa0"><b style="cursor:pointer;color:#fa0" onclick="' + rosterPlayerClick(irn) + '">' + shortName(irn) + '</b>' + injStatusHtml(irn) + ' <span style="font-size:12px">' + displayPos(getPlayerPos(irn)) + '</span>' + rosterRowGameInfo(irn) + '</span>' + rosterRowScoreHtml(irn) + '<span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="rosterRowClick(\'ir\',' + ir + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">IR ' + (ir + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(irn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + irn.replace(/'/g, "\\'") + '\')" style="background:rgba(255,68,68,0.08);border:1px solid #f44;border-radius:4px;color:#f44;font-size:14px;cursor:pointer;padding:4px 10px">\u2715</button></span></div>';
                 } else {
                     h += '<div class="rosterItem" id="slot_' + irId + '" style="display:flex;align-items:center;justify-content:space-between;' + irStyle + '"><span style="flex:1;min-width:0"></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0"><span onclick="showIRAddList(' + ir + ')" style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:3px 8px;font-size:11px;font-weight:700;color:#00e5ff;cursor:pointer;white-space:nowrap">IR ' + (ir + 1) + ' +</span></span></div>';
                 }
@@ -12123,6 +13015,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             polling: false,
             loaded: false,
             error: "",
+            notice: "",
             sending: false
         };
         var chatKeyCache = {};
@@ -12297,14 +13190,28 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     list.forEach(function(m) {
                         var mine = m.from === me;
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : m.from) + ' · ' + t + '</div>' + chatEsc(m.text);
+                        var isTrade = !!(m.trade || m.tradeId);
+                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : m.from) + ' · ' + t + '</div>';
+                        if (isTrade) h += chatTradeCardHtml(m);
+                        else h += chatEsc(m.text);
                         if (!mine) h += '<button class="chatReportBtn" type="button" data-cid="' + chatEsc(m.cid || "") + '" onclick="reportChatMessage(this)">Report</button>';
                         h += '</div>';
                     });
                     el.innerHTML = h;
                 }
             }
-            if (st) st.textContent = chatState.error || "";
+            if (st) {
+                if (chatState.error) {
+                    st.textContent = chatState.error;
+                    st.style.color = "#f66";
+                } else if (chatState.notice) {
+                    st.textContent = chatState.notice;
+                    st.style.color = "#4f4";
+                } else {
+                    st.textContent = "";
+                    st.style.color = "";
+                }
+            }
             el.scrollTop = el.scrollHeight;
             var cm = document.getElementById("chatModal");
             var chatShown = !!(cm && cm.classList.contains("show"));
@@ -12315,12 +13222,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function setChatChannel(ch) {
             chatState.channel = ch;
+            chatState.notice = "";
             chatRenderTabs();
             chatRender();
         }
 
         async function chatDecode(list) {
             var me = chatMe();
+            var sawTrade = false;
             var scopes = ["league"];
             chatState.teams.forEach(function(t) {
                 if (t && t !== me) scopes.push("dm|" + JSON.stringify([me, t].sort()));
@@ -12335,7 +13244,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 for (var j = 0; j < scopes.length && !payload; j++) {
                     payload = await chatDecrypt(scopes[j], env);
                 }
-                if (!payload || payload.text === undefined) continue;
+                if (!payload) continue;
+                var isTrade = payload.type === "trade" && payload.trade && typeof payload.trade === "object";
+                if (payload.text === undefined && !isTrade) continue;
                 var cid = payload.cid || envId;
                 if (chatState.seenCids[cid]) continue;
                 chatState.seenCids[cid] = true;
@@ -12344,15 +13255,22 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var to = payload.channel.slice(3);
                     channel = "dm:" + (to === me ? payload.from : to);
                 }
-                chatState.messages.push({
+                var msg = {
                     cid: cid,
                     from: payload.from || env.team || "Unknown",
-                    text: String(payload.text),
+                    text: payload.text === undefined ? (isTrade ? "Trade offer" : "") : String(payload.text),
                     ts: payload.ts || env.ts || Date.now(),
                     channel: channel
-                });
+                };
+                if (isTrade) {
+                    msg.trade = payload.trade;
+                    msg.tradeId = String(payload.tradeId || payload.trade.id || "");
+                    sawTrade = true;
+                }
+                chatState.messages.push(msg);
             }
             chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
+            return sawTrade;
         }
 
         function chatFetch() {
@@ -12376,10 +13294,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (d && d.ok === false) throw new Error(d.error || "Chat error");
                     var list = Array.isArray(d) ? d : (d && Array.isArray(d.messages) ? d.messages : []);
                     chatState.error = "";
-                    await chatDecode(list);
+                    var sawTrade = await chatDecode(list);
                     chatState.loaded = true;
                     chatRenderTabs();
                     chatRender();
+                    if (sawTrade) loadTradeOffers();
                 })
                 .catch(function(e) {
                     chatState.error = "Chat unavailable: " + (e.message || "network") + ". Add the league/chat route to your worker.";
@@ -12396,6 +13315,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!text || chatState.sending) return;
             var me = chatMe();
             if (!me) { if (st) st.textContent = "Set your team name first (Team → Edit Name)."; return; }
+            chatState.notice = "";
             chatState.sending = true;
             var btn = document.getElementById("chatSendBtn");
             if (btn) btn.disabled = true;
@@ -12455,14 +13375,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }).catch(function() { alert("Network error sending report."); });
         }
 
-        function openLeagueChat() {
+        function openLeagueChat(initialChannel) {
             var m = document.getElementById("chatModal");
             if (!m) return;
             document.getElementById("burgerPanel").classList.remove("show");
             m.classList.add("show");
             chatState.open = true;
-            chatState.channel = "league";
+            chatState.channel = (typeof initialChannel === "string" && initialChannel) ? initialChannel : "league";
             chatState.error = "";
+            chatState.notice = "";
             chatState.loaded = false;
             var me = chatMe();
             chatEnsureSession();
@@ -12493,6 +13414,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (!chatState.open) return;
                 chatRenderTabs();
                 chatFetch();
+                loadTradeOffers();
             });
             if (chatState.pollTimer) clearInterval(chatState.pollTimer);
             chatState.pollTimer = setInterval(function() {
