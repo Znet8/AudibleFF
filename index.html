@@ -493,7 +493,7 @@
         .modalBox input {
             width: 100%;
             background: #0a1a1a;
-            border: 1px solid #334;
+            border: 1px solid rgba(0, 229, 255, 0.3);
             border-radius: 6px;
             padding: 8px 10px;
             color: #fff;
@@ -1202,21 +1202,21 @@
         }
 
         .chatTab {
-            background: transparent;
-            border: 1px solid rgba(0, 229, 255, 0.2);
+            background: #3a5252;
+            border: none;
             border-radius: 4px;
-            color: #99a;
+            color: #e6f5f5;
             font-size: 11px;
-            padding: 4px 9px;
+            font-weight: 700;
+            padding: 5px 10px;
             cursor: pointer;
             white-space: nowrap
         }
 
         .chatTab.active {
-            color: #00e5ff;
-            border-color: #00e5ff;
-            background: rgba(0, 229, 255, 0.08);
-            font-weight: 700
+            color: #04141a;
+            background: #00e5ff;
+            font-weight: 800
         }
 
         .chatMessages {
@@ -1316,13 +1316,13 @@
         }
 
         .chatInputRow button {
-            background: #1a2a2a;
-            color: #00e5ff;
-            border: 1px solid rgba(0, 229, 255, 0.4);
-            border-radius: 2px 8px 2px 8px;
+            background: #00e5ff;
+            color: #04141a;
+            border: none;
+            border-radius: 4px;
             padding: 0 14px;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 800;
             cursor: pointer
         }
 
@@ -1457,26 +1457,24 @@
         }
 
         .chatTradeActions button {
-            background: #1a2a2a;
-            color: #00e5ff;
-            border: 1px solid rgba(0, 229, 255, 0.45);
+            background: #00e5ff;
+            color: #04141a;
+            border: none;
             border-radius: 4px;
             padding: 5px 10px;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 800;
             cursor: pointer
         }
 
         .chatTradeActions button.acceptTradeBtn {
-            color: #4f4;
-            border-color: rgba(68, 255, 68, 0.45);
-            background: rgba(68, 255, 68, 0.08)
+            background: #44ff44;
+            color: #04140a
         }
 
         .chatTradeActions button.declineTradeBtn {
-            color: #f66;
-            border-color: rgba(255, 102, 102, 0.45);
-            background: rgba(255, 102, 102, 0.08)
+            background: #ff4444;
+            color: #240404
         }
 
         .chatTradeActions button:disabled {
@@ -1498,7 +1496,7 @@
             align-items: center;
             gap: 8px;
             background: #0a1a1a;
-            border: 1px solid #234;
+            border: 1px solid rgba(0, 229, 255, 0.15);
             border-radius: 4px;
             padding: 7px 8px;
             margin-bottom: 6px;
@@ -1519,19 +1517,20 @@
         }
 
         .adminBtn {
-            background: #1a2a2a;
-            color: #00e5ff;
-            border: 1px solid rgba(0, 229, 255, 0.4);
+            background: #00e5ff;
+            color: #04141a;
+            border: none;
             border-radius: 4px;
-            padding: 4px 8px;
+            padding: 5px 9px;
             font-size: 11px;
+            font-weight: 800;
             cursor: pointer;
             white-space: nowrap
         }
 
         .adminBtn.danger {
-            color: #ff6b6b;
-            border-color: rgba(255, 80, 80, 0.5)
+            background: #ff4444;
+            color: #240404
         }
 
         .adminForm {
@@ -1544,7 +1543,7 @@
         .adminForm input,
         .adminForm select {
             background: #0a1a1a;
-            border: 1px solid #334;
+            border: 1px solid rgba(0, 229, 255, 0.3);
             border-radius: 4px;
             padding: 6px 8px;
             color: #dde;
@@ -1740,6 +1739,7 @@
         .teamSolidBlue,
         .teamSolidNeutral {
             border: none !important;
+            border-radius: 4px;
             box-shadow: none !important;
             cursor: pointer;
             font-weight: 800 !important
@@ -1775,6 +1775,18 @@
             background: #3a5252 !important;
             color: #e6f5f5 !important;
             font-weight: 700 !important
+        }
+
+        .modalBox .btn {
+            border: none !important;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.25) !important;
+            border-radius: 4px;
+            font-weight: 800
+        }
+
+        .modalBox .btn:not(.teamSolidCyan):not(.teamSolidRed):not(.teamSolidAmber):not(.teamSolidGreen):not(.teamSolidBlue):not(.teamSolidNeutral):not(.filterResetBtn) {
+            background: #00e5ff;
+            color: #04141a
         }
 
         .addSolidBtn {
@@ -2392,20 +2404,20 @@
 
         .filterSeg button {
             flex: 1;
-            background: #0a1a1a;
-            border: 1px solid #334;
-            border-radius: 5px;
-            color: #99a;
+            background: #3a5252;
+            border: none;
+            border-radius: 4px;
+            color: #e6f5f5;
             padding: 6px 4px;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer
         }
 
         .filterSeg button.active {
-            background: rgba(0, 229, 255, 0.14);
-            border-color: rgba(0, 229, 255, 0.55);
-            color: #00e5ff
+            background: #00e5ff;
+            color: #04141a;
+            font-weight: 800
         }
 
         .fTeamGrid {
@@ -2419,21 +2431,21 @@
         }
 
         .fTeamChip {
-            background: #0a1a1a;
-            border: 1px solid #334;
+            background: #3a5252;
+            border: none;
             border-radius: 4px;
-            color: #99a;
+            color: #e6f5f5;
             padding: 4px 8px;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             line-height: 1.2
         }
 
         .fTeamChip.active {
-            background: rgba(0, 229, 255, 0.14);
-            border-color: rgba(0, 229, 255, 0.55);
-            color: #00e5ff
+            background: #00e5ff;
+            color: #04141a;
+            font-weight: 800
         }
 
         .fColGrid {
@@ -2443,13 +2455,13 @@
         }
 
         .fMiniBtn {
-            background: rgba(0, 229, 255, 0.08);
-            border: 1px solid rgba(0, 229, 255, 0.3);
+            background: #00e5ff;
+            border: none;
             border-radius: 4px;
-            color: #00e5ff;
+            color: #04141a;
             font-size: 10px;
-            font-weight: 600;
-            padding: 2px 7px;
+            font-weight: 800;
+            padding: 4px 8px;
             cursor: pointer;
             text-transform: none;
             letter-spacing: 0
@@ -2477,9 +2489,12 @@
         }
 
         .filterResetBtn {
-            background: rgba(255, 68, 68, 0.08);
-            border-color: rgba(255, 68, 68, 0.4);
-            color: #f88
+            background: #ff4444 !important;
+            border: none !important;
+            color: #240404 !important;
+            box-shadow: none !important;
+            font-weight: 800 !important;
+            border-radius: 4px
         }
 
         @media(max-width:768px) {
@@ -2922,6 +2937,111 @@
             font-size: 13px
         }
 
+        .authCard .btn {
+            width: 100%;
+            text-align: center;
+            background: #00e5ff !important;
+            color: #04141a !important;
+            border: none !important;
+            border-radius: 4px !important;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.25) !important;
+            padding: 10px 14px !important;
+            font-size: 14px !important;
+            font-weight: 800 !important
+        }
+
+        .authCard #authSwitchBtn,
+        .authCard #authSkipBtn {
+            background: #3a5252 !important;
+            color: #e6f5f5 !important;
+            box-shadow: none !important;
+            font-size: 13px !important;
+            opacity: 1 !important
+        }
+
+        /* ===== Themed alert / confirm / prompt dialogs ===== */
+        .appDialogOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 300;
+            background: rgba(0, 0, 0, 0.82);
+            align-items: center;
+            justify-content: center;
+            padding: 20px
+        }
+
+        .appDialogOverlay.show {
+            display: flex
+        }
+
+        .appDialogBox {
+            width: 100%;
+            max-width: 400px;
+            background: #1a2a2a;
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            border-radius: 10px;
+            padding: 20px;
+            box-sizing: border-box;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 229, 255, 0.10)
+        }
+
+        .appDialogTitle {
+            margin: 0 0 10px;
+            font-size: 17px;
+            color: #00e5ff;
+            line-height: 1.25
+        }
+
+        .appDialogMsg {
+            margin: 0 0 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #d7e6e6;
+            white-space: pre-line;
+            overflow-wrap: anywhere
+        }
+
+        .appDialogInput {
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0 0 16px;
+            padding: 10px 12px;
+            background: #0a1a1a;
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            outline: none
+        }
+
+        .appDialogInput:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.15)
+        }
+
+        .appDialogActions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end
+        }
+
+        .appDialogActions button {
+            flex: 1 1 0;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none
+        }
+
+        .appDialogActions button:active {
+            filter: brightness(0.92)
+        }
+
     </style>
 </head>
 
@@ -3011,9 +3131,9 @@
         <div class="modalBox" style="max-width:500px">
             <button class="closeBtn" onclick="hideModals()">×</button>
             <h2><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="9" cy="7" r="4"></circle><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"></path><circle cx="17" cy="7" r="3"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg> My Roster</h2>
-            <div id="teamNameDisplay" style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span id="teamNameText" style="font-size:14px;font-weight:600;color:#00e5ff;flex:1"></span><button class="btn" style="padding:4px 10px;font-size:11px" id="teamNameEditBtn" onclick="editTeamName()">Edit</button></div>
+            <div id="teamNameDisplay" style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span id="teamNameText" style="font-size:14px;font-weight:600;color:#00e5ff;flex:1"></span><button class="btn teamSolidCyan" style="padding:5px 11px;font-size:11px;border-radius:4px" id="teamNameEditBtn" onclick="editTeamName()">Edit</button></div>
             <div style="display:none" id="teamNameInputWrap">
-                <div style="display:flex;gap:8px"><input id="rosterTeamName" type="text" placeholder="Team name..." style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box" onkeydown="if(event.key==='Enter')saveTeamNameFromRoster()"><button class="btn" style="padding:8px 14px;font-size:12px" onclick="saveTeamNameFromRoster()">Save</button></div>
+                <div style="display:flex;gap:8px"><input id="rosterTeamName" type="text" placeholder="Team name..." style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box" onkeydown="if(event.key==='Enter')saveTeamNameFromRoster()"><button class="btn teamSolidCyan" style="padding:9px 14px;font-size:12px;border-radius:4px" onclick="saveTeamNameFromRoster()">Save</button></div>
             </div>
             <div id="capBarContainer"></div>
             <div id="rosterSlots"></div>
@@ -3026,8 +3146,8 @@
             <div class="pmRow"><span class="pmLabel">Email</span><span class="pmVal" id="acctEmail">–</span></div>
             <div class="pmRow"><span class="pmLabel">Team</span><span class="pmVal" id="acctTeam" style="color:#00e5ff">–</span></div>
             <div id="acctStatus" style="display:none;font-size:11px;line-height:1.4;margin-top:10px;text-align:center"></div>
-            <div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center" id="acctAuthBtn" onclick="burgerAuthClick()">Log In</button></div>
-            <button class="btn" id="acctDeleteBtn" style="width:100%;text-align:center;margin-top:8px;color:#ff6b6b;border-color:rgba(255,80,80,0.45);display:none" onclick="deleteMyAccount()">Delete Account</button>
+            <div style="margin-top:16px"><button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:10px 14px;border-radius:4px" id="acctAuthBtn" onclick="burgerAuthClick()">Log In</button></div>
+            <button class="btn teamSolidRed" id="acctDeleteBtn" style="width:100%;text-align:center;margin-top:8px;padding:10px 14px;border-radius:4px;display:none" onclick="deleteMyAccount()">Delete Account</button>
         </div>
     </div>
     <div class="modal" id="supportModal">
@@ -3035,18 +3155,18 @@
             <button class="closeBtn" onclick="hideModals()">×</button>
             <h2><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Support</h2>
             <div style="margin-bottom:8px">
-                <select id="supportType" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 8px;color:#dde;font-size:13px;box-sizing:border-box">
+                <select id="supportType" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:8px 10px;color:#dde;font-size:13px;box-sizing:border-box">
                     <option value="bug">Bug Report</option>
                     <option value="feature">Feature Request</option>
                 </select>
             </div>
             <div style="margin-bottom:8px">
-                <input id="supportTitle" type="text" placeholder="Title..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 8px;color:#dde;font-size:13px;box-sizing:border-box">
+                <input id="supportTitle" type="text" placeholder="Title..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:8px 10px;color:#dde;font-size:13px;box-sizing:border-box">
             </div>
             <div style="margin-bottom:8px">
-                <textarea id="supportDesc" placeholder="Describe the issue or request..." rows="4" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 8px;color:#dde;font-size:13px;box-sizing:border-box;resize:vertical"></textarea>
+                <textarea id="supportDesc" placeholder="Describe the issue or request..." rows="4" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:8px 10px;color:#dde;font-size:13px;box-sizing:border-box;resize:vertical"></textarea>
             </div>
-            <button style="width:100%;background:#1a2a2a;color:#00e5ff;border:1px solid rgba(0,229,255,0.4);border-radius:2px 8px 2px 8px;padding:8px 14px;font-size:14px;cursor:pointer;box-shadow:0 0 6px rgba(0,229,255,0.1)" onclick="submitSupport()">Submit</button>
+            <button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:10px 14px;font-size:14px;border-radius:4px" onclick="submitSupport()">Submit</button>
             <div id="supportStatus" style="font-size:11px;margin-top:8px;text-align:center"></div>
         </div>
     </div>
@@ -3055,8 +3175,8 @@
             <button class="closeBtn" onclick="hideModals()">×</button>
             <h2 style="font-size:16px;margin-bottom:10px">App Admin</h2>
             <div style="display:flex;gap:6px;margin-bottom:6px">
-                <input id="adminKeyInput" type="password" placeholder="Admin key..." autocomplete="off" onkeydown="if(event.key==='Enter')adminSaveKey()" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:8px;color:#fff;font-size:13px;box-sizing:border-box">
-                <button class="btn" style="padding:6px 12px;font-size:12px;white-space:nowrap" onclick="adminSaveKey()">Load</button>
+                <input id="adminKeyInput" type="password" placeholder="Admin key..." autocomplete="off" onkeydown="if(event.key==='Enter')adminSaveKey()" style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:8px 10px;color:#fff;font-size:13px;box-sizing:border-box">
+                <button class="btn teamSolidCyan" style="padding:8px 13px;font-size:12px;border-radius:4px;white-space:nowrap" onclick="adminSaveKey()">Load</button>
             </div>
             <div id="adminStatus" class="chatStatus" style="margin-top:0;margin-bottom:6px"></div>
             <div id="adminAccounts"></div>
@@ -3092,6 +3212,17 @@
     </div>
     <div class="modal" id="filterModal">
         <div class="modalBox filterModalBox" id="filterModalBox"></div>
+    </div>
+    <div class="appDialogOverlay" id="appDialogOverlay" role="presentation">
+        <div class="appDialogBox" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+            <h2 class="appDialogTitle" id="appDialogTitle"></h2>
+            <div class="appDialogMsg" id="appDialogMsg"></div>
+            <input class="appDialogInput" id="appDialogInput" type="text" autocomplete="off" style="display:none">
+            <div class="appDialogActions">
+                <button type="button" id="appDialogCancel" class="teamSolidNeutral">Cancel</button>
+                <button type="button" id="appDialogOk" class="teamSolidCyan">OK</button>
+            </div>
+        </div>
     </div>
     <script>
         var POSITIONS = ["All", "QB", "RB", "WR", "TE", "D/ST", "K"];
@@ -5404,7 +5535,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             h += '</div>';
 
-            h += '<div class="filterFooter"><button type="button" class="btn filterResetBtn" onclick="resetPlayerFilters()">Reset Filters</button><button type="button" class="btn" onclick="hideModals()">Done</button></div>';
+            h += '<div class="filterFooter"><button type="button" class="btn filterResetBtn" onclick="resetPlayerFilters()">Reset Filters</button><button type="button" class="btn teamSolidCyan" onclick="hideModals()">Done</button></div>';
             box.innerHTML = h;
         }
 
@@ -6421,7 +6552,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!isCurrent()) return;
                 console.error("loadAll failed:", err);
                 if (document.getElementById("playersBtn").classList.contains("active")) {
-                    document.getElementById("tableWrap").innerHTML = '<div class="loading" style="color:#f66"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f66" stroke-width="2" style="vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Load failed: ' + err.message + '<br><br><button class="btn" onclick="loadAll()">↻ Retry</button></div>';
+                    document.getElementById("tableWrap").innerHTML = '<div class="loading" style="color:#f66"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f66" stroke-width="2" style="vertical-align:middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Load failed: ' + err.message + '<br><br><button class="btn teamSolidCyan" style="padding:8px 14px;font-size:13px;border-radius:4px" onclick="loadAll()">↻ Retry</button></div>';
                 }
             }
         }
@@ -8507,7 +8638,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             function failed(msg) {
                 if (typeof opts.onError === "function") opts.onError(msg);
-                else alert(msg);
+                else uiAlert(msg, { title: "Waiver Claim" });
             }
             if (!state.leagueCode) {
                 var local = getClaims();
@@ -8575,7 +8706,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     renderMyGames();
                     reloadLeagueData();
                 } else if (d.error) {
-                    alert(d.error);
+                    uiAlert(d.error, { title: "Waiver Order" });
                 }
             }).catch(function() {});
         }
@@ -8673,7 +8804,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!d || !d.ok) {
                     state.claims = prevLeagueClaims;
                     refreshClaimsViews();
-                    alert((d && d.error) || "Failed to reorder claims.");
+                    uiAlert((d && d.error) || "Failed to reorder claims.", { title: "Waiver Claims" });
                     return;
                 }
                 state.claims = d.claims || [];
@@ -8681,7 +8812,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() {
                 state.claims = prevLeagueClaims;
                 refreshClaimsViews();
-                alert("Network error.");
+                uiAlert("Network error.", { title: "Waiver Claims" });
             });
         }
 
@@ -8715,7 +8846,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!d || !d.ok) {
                     state.claims = prevLeagueClaims;
                     refreshClaimsViews();
-                    alert((d && d.error) || "Failed to remove claim.");
+                    uiAlert((d && d.error) || "Failed to remove claim.", { title: "Waiver Claims" });
                     return;
                 }
                 state.claims = d.claims || [];
@@ -8723,7 +8854,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() {
                 state.claims = prevLeagueClaims;
                 refreshClaimsViews();
-                alert("Network error.");
+                uiAlert("Network error.", { title: "Waiver Claims" });
             });
         }
 
@@ -10088,7 +10219,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 h += '<div style="display:flex;gap:6px;margin-top:8px"><select id="blockPlayerSel" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px;color:#fff;font-size:13px">';
                 getLeagueRosterNames(me).forEach(function(n) { h += '<option value="' + n + '">' + shortName(n) + '</option>'; });
-                h += '</select><button class="btn" style="padding:6px 12px;font-size:12px" onclick="toggleTradeBlock(document.getElementById(\'blockPlayerSel\').value,\'add\')">List</button></div>';
+                h += '</select><button class="btn teamSolidCyan" style="padding:8px 12px;font-size:12px;border-radius:4px" onclick="toggleTradeBlock(document.getElementById(\'blockPlayerSel\').value,\'add\')">List</button></div>';
                 h += '<input id="blockLookingFor" type="text" placeholder="Looking for in return (optional)..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;box-sizing:border-box;margin-top:6px">';
                 h += '</div>';
 
@@ -10096,7 +10227,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var others = tb.filter(function(e) { return e.team !== me; });
                 if (!others.length) h += '<div style="color:#888;font-size:12px">No players listed by other teams.</div>';
                 others.forEach(function(e) {
-                    h += '<div class="rosterItem"><span><b>' + shortName(e.name) + '</b> <span style="color:#888;font-size:11px">' + e.team + (e.lookingFor ? ' · Wants: ' + e.lookingFor : '') + '</span></span><button class="btn" style="padding:4px 10px;font-size:11px" onclick="openTradeProposal(\'' + e.name.replace(/'/g, "\\'") + '\',\'' + e.team.replace(/'/g, "\\'") + '\')">Trade</button></div>';
+                    h += '<div class="rosterItem"><span><b>' + shortName(e.name) + '</b> <span style="color:#888;font-size:11px">' + e.team + (e.lookingFor ? ' · Wants: ' + e.lookingFor : '') + '</span></span><button class="btn teamSolidBlue" style="padding:5px 11px;font-size:11px;border-radius:4px" onclick="openTradeProposal(\'' + e.name.replace(/'/g, "\\'") + '\',\'' + e.team.replace(/'/g, "\\'") + '\')">Trade</button></div>';
                 });
                 h += '</div>';
 
@@ -10120,17 +10251,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (isCommissioner) {
                         h += '<div style="font-size:11px;color:#fa0;margin-top:6px">Awaiting commissioner decision.' + (p.ends ? ' Auto-approves in ' + hrsLeft + 'h if no decision.' : '') + '</div>';
                         if (isLeagueAdmin()) {
-                            h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;font-size:12px;border-color:#f44;color:#f44" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn" style="flex:1;font-size:12px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
+                            h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn teamSolidRed" style="flex:1;font-size:12px;border-radius:4px" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn teamSolidGreen" style="flex:1;font-size:12px;border-radius:4px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
                         }
                     } else {
                         h += '<div style="font-size:11px;color:#fa0;margin-top:6px">Vetoes: ' + vetoes + ' / ' + threshold + ' needed (' + voters.length + ' voters)</div>';
                         if (canVote) {
-                            h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;font-size:12px;border-color:#f44;color:#f44" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn" style="flex:1;font-size:12px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
+                            h += '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn teamSolidRed" style="flex:1;font-size:12px;border-radius:4px" onclick="castTradeVote(\'' + p.id + '\',\'veto\')">Veto</button><button class="btn teamSolidGreen" style="flex:1;font-size:12px;border-radius:4px" onclick="castTradeVote(\'' + p.id + '\',\'approve\')">Approve</button></div>';
                         } else if (votes[me]) {
                             h += '<div style="font-size:11px;color:#888;margin-top:6px">You voted: ' + votes[me] + '</div>';
                         }
                     }
-                    if (isLeagueAdmin()) h += '<div style="margin-top:6px"><button class="btn" style="padding:4px 10px;font-size:11px;opacity:0.8" onclick="cancelTradeProposal(\'' + p.id + '\')">Cancel (proposal mistake)</button></div>';
+                    if (isLeagueAdmin()) h += '<div style="margin-top:6px"><button class="btn teamSolidNeutral" style="padding:5px 11px;font-size:11px;border-radius:4px" onclick="cancelTradeProposal(\'' + p.id + '\')">Cancel (proposal mistake)</button></div>';
                     h += '</div>';
                 });
                 h += '</div>';
@@ -10151,7 +10282,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     Object.keys(dyn.salaries || {}).forEach(function(t) {
                         h += '<div class="scoreRow"><label>' + t + ' salary ($)</label><input id="dynSal_' + t.replace(/\W/g, '_') + '" data-dynteam="' + t + '" class="dynSalInput" type="number" value="' + dyn.salaries[t] + '" style="width:80px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"></div>';
                     });
-                    h += '<button class="btn" style="padding:6px 14px;font-size:12px;margin-top:8px" onclick="saveDynastyLedger()">Save Ledger</button></div>';
+                    h += '<button class="btn teamSolidCyan" style="padding:8px 14px;font-size:12px;margin-top:8px;border-radius:4px" onclick="saveDynastyLedger()">Save Ledger</button></div>';
                 }
                 el.innerHTML = h;
             });
@@ -10175,7 +10306,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 })
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (d.ok) renderLeagueTrading(document.getElementById("leagueContent"));
-                else alert(d.error || "Failed");
+                else uiAlert(d.error || "Failed", { title: "Dynasty Ledger" });
             });
         }
 
@@ -10195,7 +10326,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     lookingFor: lookingFor
                 })
             }).then(function(r) { return r.json(); }).then(function(d) {
-                if (!d.ok) alert(d.error || "Failed");
+                if (!d.ok) uiAlert(d.error || "Failed", { title: "Trade Block" });
                 else renderLeagueTrading(document.getElementById("leagueContent"));
             });
         }
@@ -10206,7 +10337,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), proposalId: proposalId, vote: vote })
             }).then(function(r) { return r.json(); }).then(function(d) {
-                if (!d.ok) alert(d.error || "Failed");
+                if (!d.ok) uiAlert(d.error || "Failed", { title: "Trade Vote" });
                 renderLeagueTrading(document.getElementById("leagueContent"));
                 if (typeof loadTradeOffers === "function") loadTradeOffers();
                 chatFetch();
@@ -10214,18 +10345,19 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function cancelTradeProposal(proposalId) {
-            var reason = prompt("Reason for cancelling (proposal mistake):");
-            if (!reason || !reason.trim()) return;
-            fetch(WORKER_URL + "league/trade-cancel", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), proposalId: proposalId, reason: reason })
-            }).then(function(r) { return r.json(); }).then(function(d) {
-                if (!d.ok) alert(d.error || "Failed");
-                else {
-                    renderLeagueTrading(document.getElementById("leagueContent"));
-                    if (typeof loadTradeOffers === "function") loadTradeOffers();
-                }
+            uiPrompt("Reason for cancelling (proposal mistake):", "", { title: "Cancel Proposal", okText: "Cancel Proposal", cancelText: "Keep", placeholder: "Reason..." }).then(function(reason) {
+                if (reason === null || !reason.trim()) return;
+                return fetch(WORKER_URL + "league/trade-cancel", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), proposalId: proposalId, reason: reason })
+                }).then(function(r) { return r.json(); }).then(function(d) {
+                    if (!d.ok) uiAlert(d.error || "Failed", { title: "Cancel Proposal" });
+                    else {
+                        renderLeagueTrading(document.getElementById("leagueContent"));
+                        if (typeof loadTradeOffers === "function") loadTradeOffers();
+                    }
+                });
             });
         }
 
@@ -10257,18 +10389,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 if (dyn && dyn.draftPickTrading) {
                     h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Draft Picks</div>';
-                    h += '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><select id="tpPickYear" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.years || []).map(function(y) { return '<option value="' + y + '">' + y + '</option>'; }).join('') + '</select><select id="tpPickRound" style="width:60px;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.rounds || [1, 2, 3, 4]).map(function(r) { return '<option value="' + r + '">R' + r + '</option>'; }).join('') + '</select><button class="btn" style="padding:4px 8px;font-size:11px" onclick="tpAddPick(\'offer\')">Send</button><button class="btn" style="padding:4px 8px;font-size:11px" onclick="tpAddPick(\'request\')">Ask</button></div>';
+                    h += '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><select id="tpPickYear" style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.years || []).map(function(y) { return '<option value="' + y + '">' + y + '</option>'; }).join('') + '</select><select id="tpPickRound" style="width:60px;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.rounds || [1, 2, 3, 4]).map(function(r) { return '<option value="' + r + '">R' + r + '</option>'; }).join('') + '</select><button class="btn teamSolidCyan" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="tpAddPick(\'offer\')">Send</button><button class="btn teamSolidBlue" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="tpAddPick(\'request\')">Ask</button></div>';
                     h += '<div id="tpOfferPicks" style="font-size:12px;color:#fa0"></div><div id="tpRequestPicks" style="font-size:12px;color:#88f"></div>';
                 }
                 if (dyn && dyn.cap > 0) {
                     h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Salary ($)</div>';
-                    h += '<div style="display:flex;gap:8px"><div style="flex:1"><label style="font-size:11px;color:#888">You absorb from ' + owner + '</label><input id="tpOfferSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div><div style="flex:1"><label style="font-size:11px;color:#888">' + owner + ' absorbs from you</label><input id="tpRequestSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div></div>';
+                    h += '<div style="display:flex;gap:8px"><div style="flex:1"><label style="font-size:11px;color:#888">You absorb from ' + owner + '</label><input id="tpOfferSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div><div style="flex:1"><label style="font-size:11px;color:#888">' + owner + ' absorbs from you</label><input id="tpRequestSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div></div>';
                 }
                 h += '<label style="display:block;font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Note</label>';
-                h += '<input id="tpNote" type="text" placeholder="Optional message..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:8px;color:#fff;font-size:13px;box-sizing:border-box">';
+                h += '<input id="tpNote" type="text" placeholder="Optional message..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:8px;color:#fff;font-size:13px;box-sizing:border-box">';
                 var submitRuling = currentTradeRuling();
                 var submitLbl = submitRuling === "commissioner" ? "Commissioner Review" : submitRuling === "none" ? "Instant" : (currentVetoPeriod() + "h Vote");
-                h += '<button class="btn" style="width:100%;text-align:center;margin-top:14px" onclick="submitTradeProposal(\'' + me.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Submit Proposal (' + submitLbl + ')</button>';
+                h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;margin-top:14px;padding:10px 14px;border-radius:6px;font-size:13px" onclick="submitTradeProposal(\'' + me.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Submit Proposal (' + submitLbl + ')</button>';
                 clearPlayerCardBox();
                 document.getElementById("playerModalContent").innerHTML = h;
                 document.getElementById("playerModal").classList.add("show");
@@ -10291,17 +10423,19 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), from: from, to: to, week: state.nflWeek || getWeek(), season: state.nflSeason || getSeason(), offer: offer, request: request, note: (document.getElementById("tpNote") || {}).value || "" })
             }).then(function(r) { return r.json(); }).then(function(d) {
-                if (!d.ok) alert(d.error || "Failed");
+                if (!d.ok) uiAlert(d.error || "Failed", { title: "Trade Proposal" });
                 else {
                     hideModals();
+                    var msg;
                     if (d.resolved && d.proposal) {
                         var st = d.proposal.status;
-                        alert(st === "accepted" ? "Proposal accepted immediately." : ("Proposal " + st + (d.proposal.invalidReason ? ": " + d.proposal.invalidReason : "")));
+                        msg = st === "accepted" ? "Proposal accepted immediately." : ("Proposal " + st + (d.proposal.invalidReason ? ": " + d.proposal.invalidReason : ""));
                     } else if (d.proposal && tradeRulingValue(d.proposal.ruling) === "commissioner") {
-                        alert("Proposal submitted – awaiting commissioner review.");
+                        msg = "Proposal submitted – awaiting commissioner review.";
                     } else {
-                        alert("Proposal submitted – " + currentVetoPeriod() + " hour league vote.");
+                        msg = "Proposal submitted – " + currentVetoPeriod() + " hour league vote.";
                     }
+                    uiAlert(msg, { title: "Trade Proposal" });
                     renderLeagueTrading(document.getElementById("leagueContent"));
                 }
             });
@@ -10313,8 +10447,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function tradeRequireContext() {
             var me = localStorage.getItem("ffTeamName") || "";
-            if (!state.leagueCode) { alert("Join or create a league to trade players."); return null; }
-            if (!me) { alert("Set your team name first (Team → Edit Name)."); return null; }
+            if (!state.leagueCode) {
+                uiAlert("Join or create a league to trade players.", { title: "Trade Unavailable" });
+                return null;
+            }
+            if (!me) {
+                uiAlert("Set your team name first (Team → Edit Name).", { title: "Team Name Required" });
+                return null;
+            }
             return { code: state.leagueCode, me: me };
         }
 
@@ -10371,7 +10511,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 leagueTab = "trading";
                 showLeagueSettingsView();
             }).catch(function(e) {
-                alert((e && e.message) || "Failed to add player to trade block.");
+                uiAlert((e && e.message) || "Failed to add player to trade block.", { title: "Trade Block" });
             });
         }
 
@@ -10652,7 +10792,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var statusEl = document.getElementById("dtStatus");
             function setErr(msg) {
                 if (statusEl) { statusEl.textContent = msg; statusEl.style.color = "#f66"; }
-                else alert(msg);
+                else uiAlert(msg, { title: "Trade Offer" });
             }
             var offer = {
                 players: readTradeCheckedValues("dtOfferPlayer"),
@@ -10979,7 +11119,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 chatState.notice = "";
                 chatState.error = (e && e.message) || "Trade action failed.";
                 chatRender();
-                alert(chatState.error);
+                uiAlert(chatState.error, { title: "Trade Offer" });
                 loadTradeOffers();
             });
         }
@@ -10987,9 +11127,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function acceptTradeOffer(el) {
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
-            if (!offer) { alert("Trade offer not found."); return; }
-            if (offer.to !== chatMe()) { alert("Only the receiving team can accept this offer."); return; }
-            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
+            if (offer.to !== chatMe()) { uiAlert("Only the receiving team can accept this offer.", { title: "Trade Offer" }); return; }
+            if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             var ruling = currentTradeRuling();
             var confirmMsg = "Accept this trade with " + offer.from + "?";
             if (ruling === "commissioner") {
@@ -11000,34 +11140,35 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             } else {
                 confirmMsg += " It will process immediately.";
             }
-            if (!confirm(confirmMsg)) return;
-            respondToTradeOffer("accept", id, el);
+            uiConfirm(confirmMsg, { title: "Accept Trade", okText: "Accept", cancelText: "Cancel" }).then(function(ok) {
+                if (ok) respondToTradeOffer("accept", id, el);
+            });
         }
 
         function declineTradeOffer(el) {
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
-            if (!offer) { alert("Trade offer not found."); return; }
-            if (offer.to !== chatMe()) { alert("Only the receiving team can decline this offer."); return; }
-            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
+            if (offer.to !== chatMe()) { uiAlert("Only the receiving team can decline this offer.", { title: "Trade Offer" }); return; }
+            if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             respondToTradeOffer("decline", id, el);
         }
 
         function cancelTradeOffer(el) {
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
-            if (!offer) { alert("Trade offer not found."); return; }
-            if (offer.from !== chatMe()) { alert("Only the team that sent this offer can cancel it."); return; }
-            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
+            if (offer.from !== chatMe()) { uiAlert("Only the team that sent this offer can cancel it.", { title: "Trade Offer" }); return; }
+            if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             respondToTradeOffer("cancel", id, el);
         }
 
         function counterTradeOffer(el) {
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
-            if (!offer) { alert("Trade offer not found."); return; }
-            if (offer.to !== chatMe()) { alert("Only the receiving team can counter this offer."); return; }
-            if (offer.status && offer.status !== "pending") { alert("This trade offer is no longer pending."); loadTradeOffers(); return; }
+            if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
+            if (offer.to !== chatMe()) { uiAlert("Only the receiving team can counter this offer.", { title: "Trade Offer" }); return; }
+            if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             openDirectTradeBuilder({ mode: "counter", offerId: id, original: offer });
         }
 
@@ -11513,8 +11654,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
             // Buttons
             h += '<div style="display:flex;gap:8px;margin-top:16px">';
-            h += '<button class="btn" style="flex:1;text-align:center" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset Scoring</button>';
-            h += '<button class="btn" style="flex:1;text-align:center" onclick="showPlayersView()">\u2713 Done</button>';
+            h += '<button class="btn teamSolidNeutral" style="flex:1;text-align:center;border-radius:4px" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset Scoring</button>';
+            h += '<button class="btn teamSolidCyan" style="flex:1;text-align:center;border-radius:4px" onclick="showPlayersView()">\u2713 Done</button>';
             h += '</div>';
             // Extra bottom space so the fixed Refresh / Scroll-to-top buttons sit below these controls at full scroll (esp. mobile)
             h += '<div aria-hidden="true" style="height:88px;height:calc(88px + env(safe-area-inset-bottom, 0px));pointer-events:none"></div>';
@@ -11553,7 +11694,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:16px">Week ' + cur + ' Matchup</div>';
 
             if (!state.leagueCode) {
-                h += '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see your weekly matchup.</div><div style="margin-top:10px"><button class="btn" style="padding:6px 14px;font-size:13px" onclick="openLeagueModal()">Join League</button></div></div>';
+                h += '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see your weekly matchup.</div><div style="margin-top:10px"><button class="btn teamSolidCyan" style="padding:8px 14px;font-size:13px;border-radius:4px" onclick="openLeagueModal()">Join League</button></div></div>';
                 document.getElementById("tableWrap").innerHTML = h;
                 return;
             }
@@ -11651,28 +11792,28 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div class="pmRow"><span class="pmLabel">League</span><span class="pmVal" style="color:#00e5ff">' + (state.leagueName || state.leagueCode) + '</span></div>';
                 h += '<div class="pmRow"><span class="pmLabel">Code</span><span class="pmVal" style="color:#00e5ff;font-size:18px;letter-spacing:2px">' + state.leagueCode + '</span></div>';
                 h += '<div class="pmRow"><span class="pmLabel">Link</span><span class="pmVal" style="font-size:11px;word-break:break-all;max-width:200px">' + WORKER_URL + 'join/' + state.leagueCode + '</span></div>';
-                h += '<div style="margin-top:12px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="copyLeagueLink()">Copy Invite Link</button></div>';
+                h += '<div style="margin-top:12px"><button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:9px 14px;font-size:12px;border-radius:4px" onclick="copyLeagueLink()">Copy Invite Link</button></div>';
                 if (state.isCommissioner) {
-                    h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="hideModals();leagueTab=\'rules\';showLeagueSettingsView()">Set Matchups</button></div>';
-                    h += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #334">';
+                    h += '<div style="margin-top:8px"><button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:9px 14px;font-size:12px;border-radius:4px" onclick="hideModals();leagueTab=\'rules\';showLeagueSettingsView()">Set Matchups</button></div>';
+                    h += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,229,255,0.15)">';
                     h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Co-Commissioner</div>';
                     h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Second person who can also edit league settings.</div>';
                     h += '<div id="coCommWrap"></div>';
                     h += '</div>';
                 }
-                h += '<div style="margin-top:16px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;opacity:0.6" onclick="leaveLeague()">Leave League</button></div>';
+                h += '<div style="margin-top:16px"><button class="btn teamSolidNeutral" style="width:100%;text-align:center;padding:9px 14px;font-size:12px;border-radius:4px" onclick="leaveLeague()">Leave League</button></div>';
                 if (isLeagueAdmin()) {
-                    h += '<div style="margin-top:8px"><button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px;color:#ff6b6b;border-color:rgba(255,80,80,0.4)" onclick="deleteLeague()">Delete League</button></div>';
+                    h += '<div style="margin-top:8px"><button class="btn teamSolidRed" style="width:100%;text-align:center;padding:9px 14px;font-size:12px;border-radius:4px" onclick="deleteLeague()">Delete League</button></div>';
                 }
             } else {
                 h += '<div style="font-size:13px;color:#888;margin-bottom:12px">Create a new league or join with a code.</div>';
                 h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Create League</div>';
-                h += '<input id="lgName" type="text" placeholder="League name..." style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px">';
-                h += '<button class="btn" style="width:100%;text-align:center;padding:8px;font-size:13px" onclick="createLeague()">Create</button>';
-                h += '<div style="text-align:center;font-size:12px;color:#555;margin:16px 0">OR</div>';
+                h += '<input id="lgName" type="text" placeholder="League name..." style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:9px 11px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px">';
+                h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:10px 14px;font-size:13px;border-radius:6px" onclick="createLeague()">Create</button>';
+                h += '<div style="text-align:center;font-size:12px;color:#667;margin:16px 0">OR</div>';
                 h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Join League</div>';
-                h += '<input id="lgCode" type="text" placeholder="Enter 10-character code..." maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:18px;text-align:center;letter-spacing:2px;box-sizing:border-box;margin-bottom:8px;text-transform:uppercase">';
-                h += '<button class="btn" style="width:100%;text-align:center;padding:8px;font-size:13px" onclick="joinLeague()">Join</button>';
+                h += '<input id="lgCode" type="text" placeholder="Enter 10-character code..." maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:9px 11px;color:#fff;font-size:18px;text-align:center;letter-spacing:2px;box-sizing:border-box;margin-bottom:8px;text-transform:uppercase">';
+                h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:10px 14px;font-size:13px;border-radius:6px" onclick="joinLeague()">Join</button>';
             }
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
@@ -11685,14 +11826,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var members = data.league.members.map(function(m) { return m.team; });
                 var wrap = document.getElementById("coCommWrap");
                 if (!wrap) return;
-                var h = '<select id="coCommSelect" style="width:100%;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px">';
+                var h = '<select id="coCommSelect" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:9px 11px;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px">';
                 h += '<option value="">None (I am the only commissioner)</option>';
                 members.forEach(function(m) {
                     if (m === localStorage.getItem("ffTeamName")) return;
                     h += '<option value="' + m + '"' + (state.coCommissioner === m ? ' selected' : '') + '>' + m + '</option>';
                 });
                 h += '</select>';
-                h += '<button class="btn" style="width:100%;text-align:center;padding:6px;font-size:12px" onclick="saveCoCommissioner()">Save</button>';
+                h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:8px 14px;font-size:12px;border-radius:4px" onclick="saveCoCommissioner()">Save</button>';
                 wrap.innerHTML = h;
             });
         }
@@ -11709,9 +11850,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (data.ok) {
                     state.coCommissioner = val;
                     localStorage.setItem("ffCoCommissioner", val);
-                    alert(val ? "Co-commissioner set to " + val : "Co-commissioner removed.");
+                    uiAlert(val ? "Co-commissioner set to " + val : "Co-commissioner removed.", { title: "Co-Commissioner" });
                 } else {
-                    alert(data.error || "Failed.");
+                    uiAlert(data.error || "Failed.", { title: "Co-Commissioner" });
                 }
             });
         }
@@ -11724,13 +11865,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (team !== prevTeam) syncAccountTeamName(team);
             var ht = document.getElementById("headerTeam");
             if (ht) ht.textContent = team;
-            if (!name) { alert("Enter a league name."); return; }
+            if (!name) { uiAlert("Enter a league name.", { title: "Create League" }); return; }
             fetch(WORKER_URL + "league/create", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name: name, commissioner: team, settings: collectLeagueSettings() })
             }).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) { alert("Error: " + (data.error || "Failed")); return; }
+                if (!data.ok) { uiAlert("Error: " + (data.error || "Failed"), { title: "Create League" }); return; }
                 state.leagueCode = data.code;
                 state.leagueName = name;
                 state.isCommissioner = true;
@@ -11746,20 +11887,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 openLeagueModal();
                 if (createdSettingsChanged) loadAll();
                 reloadLeagueData();
-            }).catch(function() { alert("Network error."); });
+            }).catch(function() { uiAlert("Network error.", { title: "Create League" }); });
         }
 
         function joinLeague() {
             var code = document.getElementById("lgCode").value.trim().toUpperCase();
             var team = localStorage.getItem("ffTeamName") || "";
-            if (code.length !== 10) { alert("Enter a 10-character code."); return; }
-            if (!team) { alert("Set your team name first (My Roster → Edit)."); return; }
+            if (code.length !== 10) { uiAlert("Enter a 10-character code.", { title: "Join League" }); return; }
+            if (!team) { uiAlert("Set your team name first (My Roster → Edit).", { title: "Join League" }); return; }
             fetch(WORKER_URL + "league/join", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code: code, team: team })
             }).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) { alert(data.error || "Failed to join."); return; }
+                if (!data.ok) { uiAlert(data.error || "Failed to join.", { title: "Join League" }); return; }
                 state.leagueCode = code;
                 state.leagueName = data.league.name;
                 state.isCommissioner = data.league.commissioner === team;
@@ -11787,7 +11928,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 openLeagueModal();
                 if (settingsChanged) loadAll();
                 reloadLeagueData();
-            }).catch(function() { alert("Network error."); });
+            }).catch(function() { uiAlert("Network error.", { title: "Join League" }); });
         }
 
         function clearLeagueLocal() {
@@ -11815,36 +11956,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function leaveLeague() {
-            if (!confirm("Leave this league? Your team stays in the league unless the commissioner deletes it.")) return;
-            clearLeagueLocal();
+            uiConfirm("Leave this league? Your team stays in the league unless the commissioner deletes it.", { title: "Leave League", okText: "Leave", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (ok) clearLeagueLocal();
+            });
         }
 
         function deleteLeague() {
             if (!state.leagueCode) return;
-            if (!isLeagueAdmin()) { alert("Only the commissioner or co-commissioner can delete this league."); return; }
-            var nm = state.leagueName || state.leagueCode;
-            if (!confirm('Delete league "' + nm + '" (' + state.leagueCode + ')?\n\nThis permanently deletes all members, rosters, trades, and encrypted chat messages. This cannot be undone.')) return;
-            var typed = prompt('Type the league code (' + state.leagueCode + ') to confirm permanent deletion:');
-            if (typed === null) return;
-            if (typed.trim().toUpperCase() !== state.leagueCode.toUpperCase()) { alert("League code did not match. Nothing was deleted."); return; }
-            fetch(WORKER_URL + "league/delete", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode) })
-            }).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok && data.error !== "League not found") { alert(data.error || "Failed to delete league."); return; }
-                var wasGone = data.error === "League not found";
-                clearLeagueLocal();
-                alert(wasGone ? "That league was already deleted. Removed it from this device." : "League deleted permanently.");
-            }).catch(function() { alert("Network error. League was not deleted."); });
+            if (!isLeagueAdmin()) { uiAlert("Only the commissioner or co-commissioner can delete this league.", { title: "Delete League" }); return; }
+            var code = state.leagueCode;
+            var nm = state.leagueName || code;
+            uiConfirm('Delete league "' + nm + '" (' + code + ')?\n\nThis permanently deletes all members, rosters, trades, and encrypted chat messages. This cannot be undone.', { title: "Delete League", okText: "Continue", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (!ok) return;
+                return uiPrompt('Type the league code (' + code + ') to confirm permanent deletion:', "", { title: "Confirm League Deletion", okText: "Delete League", cancelText: "Cancel", placeholder: code, danger: true }).then(function(typed) {
+                    if (typed === null) return;
+                    if (typed.trim().toUpperCase() !== code.toUpperCase()) { uiAlert("League code did not match. Nothing was deleted.", { title: "Delete League" }); return; }
+                    return fetch(WORKER_URL + "league/delete", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ code: code, token: getLeagueToken(code) })
+                    }).then(function(r) { return r.json(); }).then(function(data) {
+                        if (!data.ok && data.error !== "League not found") { uiAlert(data.error || "Failed to delete league.", { title: "Delete League" }); return; }
+                        var wasGone = data.error === "League not found";
+                        clearLeagueLocal();
+                        uiAlert(wasGone ? "That league was already deleted. Removed it from this device." : "League deleted permanently.", { title: "Delete League" });
+                    }).catch(function() { uiAlert("Network error. League was not deleted.", { title: "Delete League" }); });
+                });
+            });
         }
 
         function copyLeagueLink() {
             var link = WORKER_URL + "join/" + state.leagueCode;
             if (navigator.clipboard) {
-                navigator.clipboard.writeText(link).then(function() { alert("Link copied!"); });
+                navigator.clipboard.writeText(link).then(function() {
+                    uiAlert("Link copied!", { title: "Invite Link" });
+                }, function() {
+                    uiPrompt("Copy this link:", link, { title: "Invite Link" });
+                });
             } else {
-                prompt("Copy this link:", link);
+                uiPrompt("Copy this link:", link, { title: "Invite Link" });
             }
         }
 
@@ -11858,7 +12008,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var members = league.members.map(function(m) { return m.team; });
                 var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 8px;font-weight:700">Season Schedule</div>';
                 h += '<div style="font-size:11px;color:#888;margin-bottom:8px">Auto-generated round-robin. Click a week to override.</div>';
-                h += '<button class="btn" style="padding:4px 10px;font-size:11px;margin-bottom:10px" onclick="resetSchedule()">↻ Reset to Auto</button>';
+                h += '<button class="btn teamSolidNeutral" style="padding:5px 11px;font-size:11px;margin-bottom:10px;border-radius:4px" onclick="resetSchedule()">↻ Reset to Auto</button>';
                 for (var w = 1; w <= 18; w++) {
                     var weekMatchups = schedule[String(w)] || [];
                     var weekOvr = overrides[String(w)] || {};
@@ -11913,13 +12063,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function resetSchedule() {
-            if (!confirm("Reset all matchups to auto-generated schedule?")) return;
-            fetch(WORKER_URL + "league/schedule", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode) })
-            }).then(function(r) { return r.json(); }).then(function() {
-                renderMatchupSettings();
+            uiConfirm("Reset all matchups to auto-generated schedule?", { title: "Reset Schedule", okText: "Reset", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (!ok) return;
+                return fetch(WORKER_URL + "league/schedule", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode) })
+                }).then(function(r) { return r.json(); }).then(function() {
+                    renderMatchupSettings();
+                });
             });
         }
 
@@ -12921,11 +13073,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function slotAddPlayer(slot, idx, name) {
             if (!playerCanGoInSlot(name, slot)) {
-                alert(name + " is not eligible for this slot.");
+                uiAlert(name + " is not eligible for this slot.", { title: "Invalid Slot" });
                 return;
             }
             if (state.roster.indexOf(name) >= 0 || findPlayerSlotInSlots(state.rosterSlots || {}, name)) {
-                alert(name + " is already on your roster.");
+                uiAlert(name + " is already on your roster.", { title: "Already on Roster" });
                 return;
             }
             openAddPlayerFlow(name, canAddImmediately(name) ? "add" : "claim", { slot: slot, idx: idx });
@@ -13194,11 +13346,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function movePlayerToIR(name) {
             if (!canGoToIR(name)) {
-                alert("Player is not eligible for IR (must be listed Out, and not D/ST).");
+                uiAlert("Player is not eligible for IR (must be listed Out, and not D/ST).", { title: "Injured Reserve" });
                 return;
             }
             if (state.rosterSlots.ir.length >= state.irSize) {
-                alert("IR is full.");
+                uiAlert("IR is full.", { title: "Injured Reserve" });
                 return;
             }
             movePlayerToSlot(name, "ir");
@@ -13210,10 +13362,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (state.rosterSlots.bench.length < benchSize) {
                     movePlayerToSlot(name, "bench");
                 } else {
-                    alert("Bench is full.");
+                    uiAlert("Bench is full.", { title: "Roster" });
                 }
             } else {
-                alert("Already on roster.");
+                uiAlert("Already on roster.", { title: "Roster" });
             }
         }
 
@@ -13255,6 +13407,120 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 w.style.display = "none";
             }
         }
+
+        /* ===== Themed dialogs (alert / confirm / prompt) ===== */
+        var appDialogResolve = null;
+
+        function appDialogFinish(value) {
+            var ov = document.getElementById("appDialogOverlay");
+            if (ov) ov.classList.remove("show");
+            document.removeEventListener("keydown", appDialogKeydown, true);
+            var resolve = appDialogResolve;
+            appDialogResolve = null;
+            if (resolve) resolve(value);
+        }
+
+        function appDialogKeydown(e) {
+            if (!appDialogResolve) return;
+            var ov = document.getElementById("appDialogOverlay");
+            if (!ov || !ov.classList.contains("show")) return;
+            if (e.key === "Escape") {
+                e.preventDefault();
+                appDialogFinish(null);
+            } else if (e.key === "Enter") {
+                if (document.activeElement && document.activeElement.id === "appDialogCancel") return;
+                e.preventDefault();
+                var ok = document.getElementById("appDialogOk");
+                if (ok) ok.click();
+            }
+        }
+
+        function openAppDialog(opts) {
+            opts = opts || {};
+            return new Promise(function(resolve) {
+                if (appDialogResolve) appDialogFinish(null);
+                appDialogResolve = resolve;
+                var overlay = document.getElementById("appDialogOverlay");
+                var title = document.getElementById("appDialogTitle");
+                var msg = document.getElementById("appDialogMsg");
+                var inp = document.getElementById("appDialogInput");
+                var ok = document.getElementById("appDialogOk");
+                var cancel = document.getElementById("appDialogCancel");
+                title.textContent = opts.title || (opts.kind === "confirm" ? "Confirm" : opts.kind === "prompt" ? "Enter Value" : "Notice");
+                msg.textContent = opts.message || "";
+                inp.style.display = opts.kind === "prompt" ? "block" : "none";
+                inp.value = opts.defaultValue || "";
+                inp.placeholder = opts.placeholder || "";
+                ok.textContent = opts.okText || "OK";
+                ok.className = opts.danger ? "teamSolidRed" : "teamSolidCyan";
+                cancel.textContent = opts.cancelText || "Cancel";
+                cancel.className = "teamSolidNeutral";
+                cancel.style.display = opts.kind === "alert" ? "none" : "";
+                ok.onclick = function() {
+                    appDialogFinish(opts.kind === "prompt" ? inp.value : true);
+                };
+                cancel.onclick = function() {
+                    appDialogFinish(opts.kind === "prompt" ? null : false);
+                };
+                overlay.classList.add("show");
+                document.addEventListener("keydown", appDialogKeydown, true);
+                setTimeout(function() {
+                    if (!overlay.classList.contains("show")) return;
+                    if (opts.kind === "prompt") {
+                        inp.focus();
+                        inp.select();
+                    } else {
+                        ok.focus();
+                    }
+                }, 30);
+            });
+        }
+
+        function uiAlert(message, opts) {
+            opts = opts || {};
+            return openAppDialog({
+                kind: "alert",
+                title: opts.title || "Notice",
+                message: message,
+                okText: opts.okText || "OK",
+                danger: !!opts.danger
+            });
+        }
+
+        function uiConfirm(message, opts) {
+            opts = opts || {};
+            return openAppDialog({
+                kind: "confirm",
+                title: opts.title || "Confirm",
+                message: message,
+                okText: opts.okText || "Confirm",
+                cancelText: opts.cancelText || "Cancel",
+                danger: !!opts.danger
+            });
+        }
+
+        function uiPrompt(message, defaultValue, opts) {
+            opts = opts || {};
+            return openAppDialog({
+                kind: "prompt",
+                title: opts.title || "Enter Value",
+                message: message,
+                defaultValue: defaultValue == null ? "" : String(defaultValue),
+                placeholder: opts.placeholder || "",
+                okText: opts.okText || "OK",
+                cancelText: opts.cancelText || "Cancel",
+                danger: !!opts.danger
+            });
+        }
+
+        (function() {
+            var ov = document.getElementById("appDialogOverlay");
+            if (ov) {
+                ov.addEventListener("click", function(e) {
+                    if (e.target === ov) appDialogFinish(null);
+                });
+            }
+        })();
 
         function hideModals() {
             state.modalPid = null;
@@ -14156,24 +14422,25 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (String(chatState.messages[i].cid) === String(cid)) { m = chatState.messages[i]; break; }
             }
             if (!m) return;
-            var reason = prompt("Report " + m.from + " to the app owner. What did they do? (required)", "");
-            if (reason === null) return;
-            reason = reason.trim();
-            if (!reason) { alert("Please enter a short reason."); return; }
-            fetch(WORKER_URL + "report", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    code: state.leagueCode,
-                    reporterTeam: chatMe(),
-                    reportedTeam: m.from,
-                    reason: reason,
-                    snippet: String(m.text || "").slice(0, 400)
-                })
-            }).then(function(r) { return r.json(); }).then(function(d) {
-                if (d && d.ok) alert("Report sent to the app owner.");
-                else alert((d && d.error) || "Report failed.");
-            }).catch(function() { alert("Network error sending report."); });
+            uiPrompt("Report " + m.from + " to the app owner. What did they do? (required)", "", { title: "Report Message", okText: "Report", cancelText: "Cancel", placeholder: "Describe the issue..." }).then(function(reason) {
+                if (reason === null) return;
+                reason = reason.trim();
+                if (!reason) { uiAlert("Please enter a short reason.", { title: "Report Message" }); return; }
+                return fetch(WORKER_URL + "report", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: state.leagueCode,
+                        reporterTeam: chatMe(),
+                        reportedTeam: m.from,
+                        reason: reason,
+                        snippet: String(m.text || "").slice(0, 400)
+                    })
+                }).then(function(r) { return r.json(); }).then(function(d) {
+                    if (d && d.ok) uiAlert("Report sent to the app owner.", { title: "Report Sent" });
+                    else uiAlert((d && d.error) || "Report failed.", { title: "Report Message" });
+                }).catch(function() { uiAlert("Network error sending report.", { title: "Report Message" }); });
+            });
         }
 
         function openLeagueChat(initialChannel) {
@@ -14313,26 +14580,28 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!isLoggedIn()) return;
             var token = localStorage.getItem("ffAuthToken") || "";
             if (!token) return;
-            if (!confirm("Delete your account? This cannot be undone and will log you out.")) return;
-            var del = document.getElementById("acctDeleteBtn");
-            if (del) del.disabled = true;
-            setAcctStatus("Deleting account…", false);
-            authPost("auth/delete", { token: token }).then(function(d) {
-                if (del) del.disabled = false;
-                if (!d.ok) {
-                    setAcctStatus(d.error || "Could not delete account.", true);
-                    return;
-                }
-                clearLocalAuth();
-                var ht = document.getElementById("headerTeam");
-                if (ht) ht.textContent = "";
-                hideModals();
-                updateBurgerAccount();
-                openAuthOverlay("login");
-                setAuthStatus("Your account was deleted.", true);
-            }).catch(function() {
-                if (del) del.disabled = false;
-                setAcctStatus("Network error. Please try again.", true);
+            uiConfirm("Delete your account? This cannot be undone and will log you out.", { title: "Delete Account", okText: "Delete Account", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (!ok) return;
+                var del = document.getElementById("acctDeleteBtn");
+                if (del) del.disabled = true;
+                setAcctStatus("Deleting account…", false);
+                return authPost("auth/delete", { token: token }).then(function(d) {
+                    if (del) del.disabled = false;
+                    if (!d.ok) {
+                        setAcctStatus(d.error || "Could not delete account.", true);
+                        return;
+                    }
+                    clearLocalAuth();
+                    var ht = document.getElementById("headerTeam");
+                    if (ht) ht.textContent = "";
+                    hideModals();
+                    updateBurgerAccount();
+                    openAuthOverlay("login");
+                    setAuthStatus("Your account was deleted.", true);
+                }).catch(function() {
+                    if (del) del.disabled = false;
+                    setAcctStatus("Network error. Please try again.", true);
+                });
             });
         }
 
@@ -14583,8 +14852,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function adminDeleteLeague(code) {
             if (!code) return;
-            if (!confirm("Delete league " + code + " and ALL its data (members, rosters, trades, chat)? This cannot be undone.")) return;
-            adminDo("admin/delete-league", { code: code }, "Deleted league " + code + ".");
+            uiConfirm("Delete league " + code + " and ALL its data (members, rosters, trades, chat)? This cannot be undone.", { title: "Delete League", okText: "Delete League", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (ok) adminDo("admin/delete-league", { code: code }, "Deleted league " + code + ".");
+            });
         }
         function adminDeleteLeagueFromBtn(el) {
             adminDeleteLeague(el.getAttribute("data-code") || "");
@@ -14593,8 +14863,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function adminDeleteAccountFromBtn(el) {
             var email = (el.getAttribute("data-email") || "").trim();
             if (!email) return;
-            if (!confirm("Delete account " + email + "? This cannot be undone.")) return;
-            adminDo("admin/delete-account", { email: email }, "Deleted account " + email + ".");
+            uiConfirm("Delete account " + email + "? This cannot be undone.", { title: "Delete Account", okText: "Delete Account", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (ok) adminDo("admin/delete-account", { email: email }, "Deleted account " + email + ".");
+            });
         }
 
         function adminBanFromBtn(el) {
@@ -14602,20 +14873,23 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var isBanned = el.getAttribute("data-banned") === "1";
             if (!email) return;
             if (isBanned) {
-                if (!confirm("Unban account " + email + "?")) return;
-                adminDo("admin/ban-account", { email: email, banned: false }, "Unbanned " + email + ".");
+                uiConfirm("Unban account " + email + "?", { title: "Unban Account", okText: "Unban", cancelText: "Cancel" }).then(function(ok) {
+                    if (ok) adminDo("admin/ban-account", { email: email, banned: false }, "Unbanned " + email + ".");
+                });
                 return;
             }
-            var reason = prompt("Ban account " + email + "? Optional reason:", "");
-            if (reason === null) return;
-            adminDo("admin/ban-account", { email: email, banned: true, reason: reason }, "Banned " + email + ".");
+            uiPrompt("Ban account " + email + "? Optional reason:", "", { title: "Ban Account", okText: "Ban", cancelText: "Cancel", placeholder: "Reason (optional)", danger: true }).then(function(reason) {
+                if (reason === null) return;
+                adminDo("admin/ban-account", { email: email, banned: true, reason: reason }, "Banned " + email + ".");
+            });
         }
 
         function adminBlockTeamFromBtn(el) {
             var team = (el.getAttribute("data-team") || "").trim();
             if (!team) return;
-            if (!confirm('Block team name "' + team + '" from creating/joining leagues and using chat?')) return;
-            adminDo("admin/block", { type: "team", value: team, reason: "Reported abuse" }, "Blocked team " + team + ".");
+            uiConfirm('Block team name "' + team + '" from creating/joining leagues and using chat?', { title: "Block Team", okText: "Block", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (ok) adminDo("admin/block", { type: "team", value: team, reason: "Reported abuse" }, "Blocked team " + team + ".");
+            });
         }
 
         function adminBlockSubmit() {
