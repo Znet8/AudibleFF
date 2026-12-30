@@ -1941,6 +1941,65 @@
             padding: 4px 10px
         }
 
+        .rosterTeamSwitchRow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 4px;
+            flex-wrap: wrap
+        }
+
+        .rosterTeamSwitchLabel {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #889
+        }
+
+        .rosterTeamSelect {
+            flex: 1 1 160px;
+            min-width: 0;
+            max-width: 320px;
+            padding: 7px 10px;
+            font-size: 13px
+        }
+
+        .rosterReadOnlyBadge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #ffc933;
+            background: rgba(255, 201, 51, 0.12);
+            border: 1px solid rgba(255, 201, 51, 0.35);
+            border-radius: 10px;
+            padding: 2px 8px;
+            white-space: nowrap;
+            flex-shrink: 0
+        }
+
+        .rosterEmptySlot {
+            flex: 1;
+            min-width: 0;
+            font-size: 12px;
+            color: #667;
+            font-style: italic
+        }
+
+        .rosterReadOnly .teamSlotBtn {
+            cursor: default
+        }
+
+        .rosterReadOnlyHint {
+            font-size: 11px;
+            color: #889;
+            line-height: 1.45;
+            text-align: center;
+            margin: 14px 0 4px
+        }
+
         .teamSolidCyan,
         .teamSolidRed,
         .teamSolidAmber,
@@ -3851,6 +3910,7 @@
             teamPassDefRank: {},
             modalPid: null,
             selectedRoster: null,
+            rosterViewTeam: "",
             dynasty: localStorage.getItem("ffDynasty") === "1",
 salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueStartYear: parseInt(localStorage.getItem("ffLeagueStartYear") || "2024"),
@@ -9051,7 +9111,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             var rosterChanged = false;
             if (opts.hydrateRoster !== false) rosterChanged = hydrateLeagueRoster(d);
-            if ((rosterChanged || waiverOrderChanged || logosChanged) && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
+            if (document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
                 try { renderRosterList(); } catch (e) {}
             }
             if (logosChanged && document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) {
@@ -11078,6 +11138,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             openDirectTradeBuilder({ mode: "new", to: to, prefillOwn: player ? [player] : [] });
         }
 
+        function openTradeForTeamPlayer(team, name) {
+            var ctx = tradeRequireContext();
+            if (!ctx || !name) return;
+            if (!team || team === ctx.me) {
+                openPlayerTradeChooser(name);
+                return;
+            }
+            openDirectTradeBuilder({ mode: "new", to: team, prefillRequest: [name] });
+        }
+
         function tradeRosterNames(data, team) {
             var r = data && data.rosters ? data.rosters[team] : null;
             if (!r || !r.slots) return [];
@@ -11178,6 +11248,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     offerId = counterOf;
                 } else {
                     prefillOffer = { players: Array.isArray(opts.prefillOwn) ? opts.prefillOwn.slice() : [], picks: [], salary: 0 };
+                    prefillRequest = { players: Array.isArray(opts.prefillRequest) ? opts.prefillRequest.slice() : [], picks: [], salary: 0 };
                 }
                 dtState = {
                     mode: mode,
@@ -12430,6 +12501,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.isCommissioner = false;
             state.coCommissioner = "";
             state.leagueData = null;
+            state.rosterViewTeam = "";
             state.leagueLineups = {};
             state.teamLogos = {};
             state._localLogoSyncKey = "";
@@ -13145,6 +13217,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("legendWrap").style.display = "none";
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
+            state.rosterViewTeam = "";
             syncRosterFlat();
             renderRosterList();
         }
@@ -13432,6 +13505,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function renderRosterList() {
+            var viewTeam = getRosterViewTeam();
+            var myGamesEl = document.getElementById("myGames");
+            if (viewTeam) {
+                if (myGamesEl) myGamesEl.style.display = "none";
+                document.getElementById("tableWrap").innerHTML = renderOtherTeamRoster(viewTeam);
+                return;
+            }
+            if (myGamesEl) myGamesEl.style.display = "";
             var h = "";
             var sel = state.selectedRoster;
             var validDests = {};
@@ -13560,8 +13641,179 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var teamHeaderLeft = tn
                 ? '<span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><button type="button" class="teamLogoBtn" onclick="openTeamLogoModal()" title="Change team logo" aria-label="Change team logo"><img class="teamLogo" src="' + teamLogoUrl(tn) + '" alt=""><span class="teamLogoEdit"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#04141a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span></button><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
                 : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
-            h = '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap">' + teamHeaderLeft + '<span class="teamRosterHeaderActions" style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;margin-left:auto"><button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
+            h = renderRosterTeamSwitcherHtml("") + '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap">' + teamHeaderLeft + '<span class="teamRosterHeaderActions" style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;margin-left:auto"><button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
+        }
+
+        function getLeagueTeamNames() {
+            var out = [];
+            var d = state.leagueData;
+            var members = (d && d.league && Array.isArray(d.league.members)) ? d.league.members : [];
+            members.forEach(function(m) {
+                var t = m && m.team ? String(m.team) : "";
+                if (t && out.indexOf(t) < 0) out.push(t);
+            });
+            return out;
+        }
+
+        function getRosterViewTeam() {
+            var me = localStorage.getItem("ffTeamName") || "";
+            var vt = state.rosterViewTeam || "";
+            if (!vt || vt === me || !state.leagueCode) return "";
+            if (getLeagueTeamNames().indexOf(vt) < 0) return "";
+            return vt;
+        }
+
+        function changeRosterViewTeam(value) {
+            var me = localStorage.getItem("ffTeamName") || "";
+            var team = String(value || "");
+            if (team === me) team = "";
+            if (team && getLeagueTeamNames().indexOf(team) < 0) team = "";
+            state.rosterViewTeam = team;
+            state.selectedRoster = null;
+            renderRosterList();
+            if (state.leagueCode) {
+                reloadLeagueData(function() {
+                    var rb = document.getElementById("rosterBtn");
+                    if (rb && rb.classList.contains("active")) renderRosterList();
+                });
+            }
+        }
+
+        function renderRosterTeamSwitcherHtml(viewTeam) {
+            if (!state.leagueCode) return "";
+            var me = localStorage.getItem("ffTeamName") || "";
+            var others = getLeagueTeamNames().filter(function(t) { return t !== me; });
+            if (!others.length) return "";
+            var h = '<div class="rosterTeamSwitchRow">';
+            h += '<span class="rosterTeamSwitchLabel">View team</span>';
+            h += '<select id="rosterTeamSelect" class="seasonSel rosterTeamSelect" onchange="changeRosterViewTeam(this.value)" aria-label="View team roster">';
+            h += '<option value=""' + (!viewTeam ? ' selected' : '') + '>' + addFlowEsc((me || "My Team") + " (You)") + '</option>';
+            others.forEach(function(t) {
+                h += '<option value="' + addFlowEsc(t) + '"' + (viewTeam === t ? ' selected' : '') + '>' + addFlowEsc(t) + '</option>';
+            });
+            h += '</select>';
+            if (viewTeam) h += '<span class="rosterReadOnlyBadge">Read-only</span>';
+            h += '</div>';
+            return h;
+        }
+
+        function rosterPosForName(name, rec) {
+            var pos = getPlayerPos(name);
+            if (!pos && rec && rec.positions && rec.positions[name]) pos = rec.positions[name];
+            return pos || "";
+        }
+
+        function otherTeamPlayerRowHtml(team, name, slotLabel, slotClass, slotStyle, rec, isIR) {
+            var pos = rosterPosForName(name, rec);
+            var tradeTeam = addFlowEsc(team);
+            var tradePlayer = addFlowEsc(name);
+            var bColor = isIR ? "#fa0" : "#fff";
+            var nameAttr = isIR ? ' style="color:#fa0"' : '';
+            var h = '<div class="rosterItem rosterSlotRow rosterPlayerRow">';
+            h += '<span class="rosterName"' + nameAttr + '><b style="cursor:pointer;color:' + bColor + '" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span class="rosterPos">' + addFlowEsc(displayPos(pos)) + '</span>' + rosterRowGameInfo(name) + '</span>';
+            h += rosterRowScoreHtml(name);
+            h += '<span class="rosterActions"><span class="teamSlotBtn' + (slotClass ? ' ' + slotClass : '') + '"' + slotStyle + '>' + slotLabel + '</span>';
+            h += '<button class="rosterTradeBtn" data-trade-team="' + tradeTeam + '" data-trade-player="' + tradePlayer + '" onclick="event.stopPropagation();openTradeForTeamPlayer(this.getAttribute(\'data-trade-team\'),this.getAttribute(\'data-trade-player\'))">Trade</button></span>';
+            h += '</div>';
+            return h;
+        }
+
+        function renderOtherTeamRoster(team) {
+            var rec = state.leagueData && state.leagueData.rosters ? state.leagueData.rosters[team] : null;
+            var h = renderRosterTeamSwitcherHtml(team);
+            h += '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><img class="teamLogo" src="' + teamLogoUrl(team) + '" alt=""><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(team) + '</span><span class="rosterReadOnlyBadge">Read-only</span></span></div>';
+            if (!rec || !rec.slots) {
+                h += '<div class="gameCard"><div style="color:#888;font-size:13px;line-height:1.5">This team has not synced a roster yet. Once they open the app with their team loaded, their roster will show up here.</div></div>';
+                return h;
+            }
+            var rs = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                rs[k] = Array.isArray(rec.slots[k]) ? rec.slots[k].filter(function(n) { return !!n; }) : [];
+            });
+            var totalPlayers = 0;
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) { totalPlayers += rs[k].length; });
+            if (!totalPlayers) {
+                h += '<div class="gameCard"><div style="color:#888;font-size:13px">This team\'s roster is empty.</div></div>';
+                return h;
+            }
+            h += '<div class="rosterReadOnly">';
+            var slotDefs = [{
+                key: "qb",
+                label: "QB",
+                count: state.lineupQB
+            }, {
+                key: "rb",
+                label: "RB",
+                count: state.lineupRB
+            }, {
+                key: "wr",
+                label: "WR",
+                count: state.lineupWR
+            }, {
+                key: "te",
+                label: "TE",
+                count: state.lineupTE
+            }, {
+                key: "flex",
+                label: "Flex",
+                count: state.lineupFlex
+            }];
+            if (state.superflex === "yes") slotDefs.push({
+                key: "flex2",
+                label: "Wild Card",
+                count: state.superflexCount
+            });
+            slotDefs.push({
+                key: "dst",
+                label: "D/ST",
+                count: state.lineupDst
+            }, {
+                key: "k",
+                label: "K",
+                count: state.lineupK
+            });
+            var slotPosColorKeys = { qb: "QB", rb: "RB", wr: "WR", te: "TE", dst: "D/ST", k: "K" };
+            h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Starting Lineup</div>';
+            slotDefs.forEach(function(sd) {
+                var slotPosColorKey = slotPosColorKeys[sd.key];
+                var slotStyle = slotPosColorKey ? ' style="background:' + posColor(slotPosColorKey) + '"' : "";
+                var rowCount = Math.max(sd.count, rs[sd.key].length);
+                for (var i = 0; i < rowCount; i++) {
+                    var nm = rs[sd.key][i] || "";
+                    var posLabel = sd.label + " " + (i + 1);
+                    if (nm) {
+                        h += otherTeamPlayerRowHtml(team, nm, posLabel, "", slotStyle, rec, false);
+                    } else {
+                        h += '<div class="rosterItem rosterSlotRow"><span class="rosterEmptySlot">Empty</span><span class="rosterActions"><span class="teamSlotBtn"' + slotStyle + '>' + posLabel + '</span></span></div>';
+                    }
+                }
+            });
+            var benchSize = getBenchSize();
+            h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Bench (' + rs.bench.length + '/' + benchSize + ')</div>';
+            var benchRows = Math.max(benchSize, rs.bench.length);
+            for (var b = 0; b < benchRows; b++) {
+                var bn = rs.bench[b] || "";
+                if (bn) {
+                    h += otherTeamPlayerRowHtml(team, bn, "Bench " + (b + 1), "bench", "", rec, false);
+                } else {
+                    h += '<div class="rosterItem rosterSlotRow"><span class="rosterEmptySlot">Empty</span><span class="rosterActions"><span class="teamSlotBtn bench">Bench ' + (b + 1) + '</span></span></div>';
+                }
+            }
+            var irSize = Math.max(0, state.irSize || 0);
+            h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Injured Reserve (' + rs.ir.length + '/' + irSize + ')</div>';
+            var irRows = Math.max(irSize, rs.ir.length);
+            for (var ir = 0; ir < irRows; ir++) {
+                var irn = rs.ir[ir] || "";
+                if (irn) {
+                    h += otherTeamPlayerRowHtml(team, irn, "IR " + (ir + 1), "amber", "", rec, true);
+                } else {
+                    h += '<div class="rosterItem rosterSlotRow"><span class="rosterEmptySlot">Empty</span><span class="rosterActions"><span class="teamSlotBtn amber">IR ' + (ir + 1) + '</span></span></div>';
+                }
+            }
+            h += '<div class="rosterReadOnlyHint">This roster is read-only. Tap a player to view their card, or hit Trade to send ' + addFlowEsc(team) + ' an offer.</div>';
+            h += '</div>';
+            return h;
         }
 
                 function getRosterDestinations(name) {
