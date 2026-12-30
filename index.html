@@ -5,6 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>AudibleFF - Advanced Fantasy Football</title>
+    <meta name="theme-color" content="#0a1515">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AudibleFF">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icon-192.png">
@@ -9455,6 +9460,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 lastLeaguePoll = Date.now();
                 if (typeof syncMemberUsername === "function") syncMemberUsername();
                 var res = hydrateLeagueFromData(d, { hydrateRoster: true });
+                if (typeof pushOnLeagueReady === "function") pushOnLeagueReady();
                 renderTableIfActive();
                 if (cb) cb(d);
                 if (res.settingsChanged) loadAll();
@@ -11850,7 +11856,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return fetch(WORKER_URL + "league/chat", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct })
+                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct, channel: channel, kind: "trade" })
                 });
             }).then(function(r) {
                 return r.json().catch(function() { return {}; }).then(function(d) {
@@ -14087,6 +14093,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 body: JSON.stringify({ name: name, commissioner: team, settings: collectLeagueSettings(), username: ensureLocalUsername() })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { uiAlert("Error: " + (data.error || "Failed"), { title: "Create League" }); return; }
+                if (state.leagueCode && state.leagueCode !== data.code && typeof pushRemoveFromLeague === "function") {
+                    pushRemoveFromLeague(state.leagueCode, getLeagueToken(state.leagueCode));
+                }
                 state.leagueCode = data.code;
                 state.leagueName = name;
                 state.isCommissioner = true;
@@ -14116,6 +14125,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 body: JSON.stringify({ code: code, team: team, username: ensureLocalUsername() })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { uiAlert(data.error || "Failed to join.", { title: "Join League" }); return; }
+                if (state.leagueCode && state.leagueCode !== code && typeof pushRemoveFromLeague === "function") {
+                    pushRemoveFromLeague(state.leagueCode, getLeagueToken(state.leagueCode));
+                }
                 state.leagueCode = code;
                 state.leagueName = data.league.name;
                 state.isCommissioner = data.league.commissioner === team;
@@ -14147,6 +14159,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function clearLeagueLocal() {
+            var leavingCode = state.leagueCode;
+            var leavingToken = leavingCode ? getLeagueToken(leavingCode) : "";
+            if (typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(leavingCode, leavingToken);
             if (state.leagueCode) clearLeagueToken(state.leagueCode);
             cancelRosterSyncPending();
             lastLeaguePoll = 0;
@@ -14389,6 +14404,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             applyNotifSettingUI();
             if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+            if (typeof pushPrefsChanged === "function") pushPrefsChanged();
         }
 
         window.addEventListener("storage", function(e) {
@@ -14396,8 +14412,620 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 notifPrefsCache = null;
                 applyNotifSettingUI();
                 if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+                if (typeof pushPrefsChanged === "function") pushPrefsChanged();
             }
         });
+
+        /* ===== Web Push (phone/background notifications) ===== */
+        var pushState = {
+            supported: null,
+            registered: false,
+            reg: null,
+            permission: "default",
+            sub: null,
+            publicKey: "",
+            syncing: false,
+            busy: false,
+            error: "",
+            userAsked: false,
+            lastSyncedSig: "",
+            initPromise: null,
+            regPromise: null,
+            syncPromise: null,
+            syncQueued: false,
+            syncForce: false
+        };
+
+        function pushSupported() {
+            return !!(typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext !== false);
+        }
+
+        function pushPermission() {
+            if (typeof Notification === "undefined") return "unsupported";
+            return Notification.permission || "default";
+        }
+
+        function pushDisabledByChoice() {
+            try { return localStorage.getItem("ffPushDisabled") === "1"; } catch (e) { return false; }
+        }
+
+        function pushSwUrl() {
+            try {
+                var base = String(location.href).split("#")[0].split("?")[0];
+                base = base.replace(/\/join\/[A-Za-z0-9_-]+\/?$/i, "/");
+                return new URL("sw.js", base).href;
+            } catch (e) { return "./sw.js"; }
+        }
+
+        function pushAppUrl() {
+            try {
+                var base = String(location.href).split("#")[0].split("?")[0];
+                base = base.replace(/\/join\/[A-Za-z0-9_-]+\/?$/i, "/");
+                return base;
+            } catch (e) { return ""; }
+        }
+
+        function pushUrlB64ToUint8Array(base64String) {
+            var padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+            var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+            var raw = atob(base64);
+            var out = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+            return out;
+        }
+
+        function pushArrayBufferToB64u(buf) {
+            if (!buf) return "";
+            var bytes = new Uint8Array(buf);
+            var s = "";
+            for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+            return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+        }
+
+        function pushEsc(v) {
+            return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function pushWaitForReady(ms) {
+            return new Promise(function(resolve, reject) {
+                var done = false;
+                var timer = setTimeout(function() {
+                    if (done) return;
+                    done = true;
+                    reject(new Error("Service worker not ready"));
+                }, ms || 9000);
+                navigator.serviceWorker.ready.then(function(reg) {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    resolve(reg);
+                }, function(err) {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    reject(err);
+                });
+            });
+        }
+
+        function pushRegisterServiceWorker() {
+            if (pushState.reg) return Promise.resolve(pushState.reg);
+            if (pushState.regPromise) return pushState.regPromise;
+            pushState.regPromise = (async function() {
+                try {
+                    var reg = await navigator.serviceWorker.register(pushSwUrl());
+                    pushState.reg = reg;
+                    pushState.registered = true;
+                    // Wait briefly for the worker to activate; never fail the whole
+                    // flow just because activation is slow on a first visit.
+                    try { pushState.reg = await pushWaitForReady(9000); } catch (e) {}
+                    return pushState.reg;
+                } finally {
+                    pushState.regPromise = null;
+                }
+            })();
+            return pushState.regPromise;
+        }
+
+        function requestPushPermission() {
+            return new Promise(function(resolve) {
+                var done = false;
+                function finish(p) {
+                    if (done) return;
+                    done = true;
+                    resolve(p || "default");
+                }
+                try {
+                    var ret = Notification.requestPermission(finish);
+                    if (ret && typeof ret.then === "function") {
+                        ret.then(finish, function() { finish("denied"); });
+                    } else if (typeof ret === "string") {
+                        finish(ret);
+                    }
+                } catch (e) {
+                    finish(pushPermission());
+                }
+            });
+        }
+
+        function pushFetchPublicKey(force) {
+            if (!force && pushState.publicKey) return Promise.resolve(pushState.publicKey);
+            return fetch(WORKER_URL + "push/public-key", { cache: "no-store" }).then(function(r) {
+                return r.json().then(function(d) {
+                    if (!r.ok || !d || !d.ok || !d.publicKey) throw new Error((d && d.error) || ("Push key unavailable (HTTP " + r.status + ")"));
+                    pushState.publicKey = String(d.publicKey);
+                    return pushState.publicKey;
+                });
+            });
+        }
+
+        async function initPushNotifications() {
+            if (pushState.initPromise) return pushState.initPromise;
+            pushState.initPromise = (async function() {
+                pushState.permission = pushPermission();
+                if (!pushSupported()) {
+                    pushState.supported = false;
+                    refreshPushSettingsUI();
+                    return false;
+                }
+                pushState.supported = true;
+                try {
+                    var reg = await pushRegisterServiceWorker();
+                    pushState.error = "";
+                    var sub = null;
+                    try { sub = await pushState.reg.pushManager.getSubscription(); } catch (e) { sub = null; }
+                    pushState.sub = sub || null;
+                    if (pushState.sub && pushDisabledByChoice()) {
+                        // The user turned phone notifications off: make sure any
+                        // leftover browser subscription is dropped and never synced.
+                        var staleCode = String(state.leagueCode || "").toUpperCase();
+                        var staleToken = staleCode ? getLeagueToken(staleCode) : "";
+                        if (staleCode && staleToken) await pushUnsubscribeRequest(staleCode, staleToken, pushState.sub.endpoint);
+                        try { await pushState.sub.unsubscribe(); } catch (e) {}
+                        pushState.sub = null;
+                        pushState.lastSyncedSig = "";
+                    }
+                    if (pushState.sub) {
+                        var serverKey = "";
+                        try { serverKey = await pushFetchPublicKey(); } catch (e) {}
+                        var subKey = pushArrayBufferToB64u(pushState.sub.options && pushState.sub.options.applicationServerKey);
+                        if (serverKey && subKey && subKey !== serverKey) {
+                            // VAPID keys changed on the server: drop the stale
+                            // subscription and create a fresh one for the new key.
+                            var oldEndpoint = pushState.sub.endpoint;
+                            var oldCode = String(state.leagueCode || "").toUpperCase();
+                            var oldToken = oldCode ? getLeagueToken(oldCode) : "";
+                            if (oldCode && oldToken) await pushUnsubscribeRequest(oldCode, oldToken, oldEndpoint);
+                            try { await pushState.sub.unsubscribe(); } catch (e) {}
+                            pushState.sub = null;
+                            pushState.lastSyncedSig = "";
+                            if (pushPermission() === "granted" && !pushDisabledByChoice() && getNotifPrefs().all !== false && state.leagueCode) {
+                                try { await ensurePushSubscription(false); } catch (e) {}
+                            }
+                        } else {
+                            try { await syncPushSubscription(); } catch (e) {}
+                        }
+                    } else if (pushPermission() === "granted" && !pushDisabledByChoice() && getNotifPrefs().all !== false && state.leagueCode) {
+                        try { await ensurePushSubscription(false); } catch (e) {}
+                    }
+                } catch (e) {
+                    pushState.registered = false;
+                    if (pushState.userAsked) pushState.error = (e && e.message) ? String(e.message) : "Push service unavailable";
+                }
+                refreshPushSettingsUI();
+                return true;
+            })();
+            return pushState.initPromise;
+        }
+
+        async function ensurePushSubscription(interactive) {
+            if (pushState.busy) return false;
+            pushState.busy = true;
+            pushState.error = "";
+            try {
+                if (!pushSupported()) throw new Error("Push notifications are not supported in this browser.");
+                var perm = pushPermission();
+                if (perm === "default" && interactive) {
+                    perm = await requestPushPermission();
+                }
+                pushState.permission = perm;
+                if (perm !== "granted") {
+                    if (perm === "denied") pushState.error = "Notifications are blocked for this site. Allow them in browser/device settings, then reload.";
+                    else pushState.error = "Notification permission was not granted.";
+                    return false;
+                }
+                var reg = await pushRegisterServiceWorker();
+                var publicKey = await pushFetchPublicKey();
+                var sub = await reg.pushManager.getSubscription();
+                if (sub) {
+                    var currentKey = pushArrayBufferToB64u(sub.options && sub.options.applicationServerKey);
+                    if (currentKey && currentKey !== publicKey) {
+                        try { await sub.unsubscribe(); } catch (e) {}
+                        sub = null;
+                    }
+                }
+                if (!sub) {
+                    sub = await reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: pushUrlB64ToUint8Array(publicKey)
+                    });
+                }
+                pushState.sub = sub;
+                try { localStorage.removeItem("ffPushDisabled"); } catch (e) {}
+                pushState.lastSyncedSig = "";
+                await syncPushSubscription(true);
+                return !!pushState.sub;
+            } catch (e) {
+                pushState.error = (e && e.message) ? String(e.message) : "Could not enable phone notifications.";
+                return false;
+            } finally {
+                pushState.busy = false;
+                refreshPushSettingsUI();
+            }
+        }
+
+        async function disablePushNotifications() {
+            if (pushState.busy) return false;
+            pushState.busy = true;
+            pushState.error = "";
+            try {
+                try { localStorage.setItem("ffPushDisabled", "1"); } catch (e) {}
+                var sub = pushState.sub;
+                var reg = pushState.reg;
+                if (!sub && reg) {
+                    try { sub = await reg.pushManager.getSubscription(); } catch (e) {}
+                }
+                if (sub) {
+                    var code = String(state.leagueCode || "").toUpperCase();
+                    var token = code ? getLeagueToken(code) : "";
+                    if (code && token) await pushUnsubscribeRequest(code, token, sub.endpoint);
+                    try { await sub.unsubscribe(); } catch (e) {}
+                }
+                pushState.sub = null;
+                pushState.lastSyncedSig = "";
+                return true;
+            } catch (e) {
+                pushState.error = (e && e.message) ? String(e.message) : "Could not disable phone notifications.";
+                return false;
+            } finally {
+                pushState.busy = false;
+                refreshPushSettingsUI();
+            }
+        }
+
+        function enablePushNotifications() {
+            pushState.userAsked = true;
+            return ensurePushSubscription(true);
+        }
+
+        function pushSignature() {
+            var code = String(state.leagueCode || "").toUpperCase();
+            if (!code) return "";
+            return [code, localStorage.getItem("ffTeamName") || "", getLocalUsername(), pushAppUrl(), JSON.stringify(getNotifPrefs())].join("|");
+        }
+
+        async function doSyncPushSubscription(force) {
+            if (!pushState.sub && pushState.reg) {
+                try { pushState.sub = await pushState.reg.pushManager.getSubscription(); } catch (e) {}
+            }
+            if (!pushState.sub || !pushState.reg) return false;
+            var code = String(state.leagueCode || "").toUpperCase();
+            if (!code) return false;
+            var token = getLeagueToken(code);
+            if (!token && typeof ensureLeagueToken === "function") {
+                try { await ensureLeagueToken(); } catch (e) {}
+                token = getLeagueToken(code);
+            }
+            if (!token) return false;
+            var sig = pushSignature();
+            if (!force && sig && sig === pushState.lastSyncedSig) return true;
+            var json = (typeof pushState.sub.toJSON === "function") ? pushState.sub.toJSON() : {
+                endpoint: pushState.sub.endpoint,
+                keys: {
+                    p256dh: pushArrayBufferToB64u(pushState.sub.getKey && pushState.sub.getKey("p256dh")),
+                    auth: pushArrayBufferToB64u(pushState.sub.getKey && pushState.sub.getKey("auth"))
+                }
+            };
+            var r = await fetch(WORKER_URL + "league/push-subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: code,
+                    token: token,
+                    team: localStorage.getItem("ffTeamName") || "",
+                    username: getLocalUsername(),
+                    subscription: json,
+                    prefs: getNotifPrefs(),
+                    appUrl: pushAppUrl()
+                })
+            });
+            var d = await r.json().catch(function() { return {}; });
+            if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+            pushState.lastSyncedSig = sig;
+            pushState.error = "";
+            return true;
+        }
+
+        function syncPushSubscription(force) {
+            if (pushState.syncPromise) {
+                pushState.syncQueued = true;
+                if (force) pushState.syncForce = true;
+                return pushState.syncPromise;
+            }
+            pushState.syncing = true;
+            pushState.syncPromise = (async function() {
+                try {
+                    return await doSyncPushSubscription(!!force);
+                } catch (e) {
+                    pushState.error = (e && e.message) ? String(e.message) : "Could not sync phone notifications.";
+                    return false;
+                }
+            })().then(function(ok) {
+                pushState.syncPromise = null;
+                pushState.syncing = false;
+                var again = pushState.syncQueued;
+                var forceAgain = pushState.syncForce;
+                pushState.syncQueued = false;
+                pushState.syncForce = false;
+                refreshPushSettingsUI();
+                if (again) return syncPushSubscription(forceAgain);
+                return ok;
+            });
+            return pushState.syncPromise;
+        }
+
+        function maybeAutoSubscribePush() {
+            if (!pushSupported() || pushDisabledByChoice() || !state.leagueCode) return Promise.resolve(false);
+            if (getNotifPrefs().all === false) return Promise.resolve(false);
+            if (pushState.sub) return syncPushSubscription();
+            if (pushPermission() !== "granted") return Promise.resolve(false);
+            return ensurePushSubscription(false).then(function() { return syncPushSubscription(); });
+        }
+
+        function pushPrefsChanged() {
+            if (!pushSupported()) { refreshPushSettingsUI(); return; }
+            if (getNotifPrefs().all === false) {
+                if (pushState.sub) syncPushSubscription();
+                refreshPushSettingsUI();
+                return;
+            }
+            if (pushState.sub || (pushPermission() === "granted" && !pushDisabledByChoice())) {
+                maybeAutoSubscribePush().then(function() { return syncPushSubscription(); }).then(refreshPushSettingsUI, refreshPushSettingsUI);
+            } else {
+                refreshPushSettingsUI();
+            }
+        }
+
+        function pushOnLeagueReady() {
+            if (!pushSupported()) { refreshPushSettingsUI(); return; }
+            refreshPushSettingsUI();
+            if (pushState.sub) { syncPushSubscription(); return; }
+            if (pushDisabledByChoice() || pushPermission() !== "granted" || getNotifPrefs().all === false) return;
+            maybeAutoSubscribePush().then(function() { return syncPushSubscription(); }).then(refreshPushSettingsUI, refreshPushSettingsUI);
+        }
+
+        function pushUnsubscribeRequest(code, token, endpoint, keepalive) {
+            if (!code || !token) return Promise.resolve();
+            try {
+                return fetch(WORKER_URL + "league/push-unsubscribe", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: String(code).toUpperCase(), token: token, endpoint: endpoint || "" }),
+                    keepalive: !!keepalive
+                }).catch(function() {});
+            } catch (e) {
+                return Promise.resolve();
+            }
+        }
+
+        function pushRemoveFromLeague(code, token) {
+            if (!code || !token) return;
+            var remove = function(sub) {
+                if (!sub || !sub.endpoint) return;
+                pushUnsubscribeRequest(code, token, sub.endpoint, true);
+            };
+            if (pushState.sub) {
+                remove(pushState.sub);
+            } else if (pushState.reg) {
+                try { pushState.reg.pushManager.getSubscription().then(remove).catch(function() {}); } catch (e) {}
+            }
+            pushState.lastSyncedSig = "";
+        }
+
+        function pushSettingsInnerHtml() {
+            var supported = pushSupported();
+            var perm = pushPermission();
+            pushState.permission = perm;
+            var prefs = getNotifPrefs();
+            var hasSub = !!pushState.sub;
+            var html = '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Phone Notifications</div>';
+            var status = "";
+            if (!supported) {
+                status = "Phone notifications are not supported in this browser. On iPhone or iPad, add AudibleFF to your Home Screen in Safari first (iOS 16.4+).";
+            } else if (perm === "denied") {
+                status = "Phone notifications are blocked. Allow notifications for AudibleFF in your browser or device settings, then reload.";
+            } else if (!state.leagueCode) {
+                status = "Join or create a league to enable phone notifications on this device.";
+            } else if (hasSub) {
+                if (prefs.all === false) status = "Muted — All Notifications is off. Turn it back on above to receive phone alerts.";
+                else if (!prefs.trades && !prefs.league && !prefs.waivers && !prefs.chat) status = "On — but every category above is off, so no phone alerts will be sent.";
+                else status = "On for this device — alerts arrive even when AudibleFF is closed or in the background.";
+            } else if (pushDisabledByChoice()) {
+                status = "Phone notifications are off on this device.";
+            } else {
+                status = "Get alerts on this phone or computer even when AudibleFF is closed or in the background.";
+            }
+            html += '<div id="pushStatusText" style="font-size:12px;color:#ddd;line-height:1.4">' + pushEsc(status) + '</div>';
+            if (supported && pushState.userAsked && pushState.error) {
+                html += '<div id="pushErrorText" style="font-size:11px;color:#f66;line-height:1.35;margin-top:6px">' + pushEsc(pushState.error) + '</div>';
+            }
+            if (supported && perm !== "denied" && state.leagueCode) {
+                if (hasSub) {
+                    html += '<button id="pushDisableBtn" class="btn teamSolidCyan" style="width:100%;text-align:center;padding:8px 12px;font-size:12px;border-radius:5px;margin-top:8px"' + (pushState.busy ? ' disabled' : '') + ' onclick="disablePushNotifications()">' + (pushState.busy ? 'Working…' : 'Disable Phone Notifications') + '</button>';
+                } else {
+                    html += '<button id="pushEnableBtn" class="btn teamSolidCyan" style="width:100%;text-align:center;padding:8px 12px;font-size:12px;border-radius:5px;margin-top:8px"' + (pushState.busy ? ' disabled' : '') + ' onclick="enablePushNotifications()">' + (pushState.busy ? 'Checking…' : 'Enable Phone Notifications') + '</button>';
+                }
+            }
+            if (supported) {
+                html += '<div style="font-size:10px;color:#888;line-height:1.35;margin-top:7px">The notification switches above control which phone alerts are sent. On iPhone or iPad, install AudibleFF to your Home Screen first (iOS 16.4+).</div>';
+            }
+            return html;
+        }
+
+        function refreshPushSettingsUI() {
+            var box = document.getElementById("pushSettingsBox");
+            if (box) box.innerHTML = pushSettingsInnerHtml();
+        }
+
+        function pushEnsureLeagueForNotification(codeParam) {
+            codeParam = String(codeParam || "").toUpperCase();
+            if (!codeParam) return Promise.resolve(true);
+            var cur = String(state.leagueCode || "").toUpperCase();
+            if (cur === codeParam) return Promise.resolve(true);
+            if (pushState.switchPromise && pushState.switchCode === codeParam) return pushState.switchPromise;
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (!team) return Promise.resolve(false);
+            function finishSwitch() {
+                var oldCode = String(state.leagueCode || "").toUpperCase();
+                var oldToken = oldCode ? getLeagueToken(oldCode) : "";
+                if (oldCode && oldCode !== codeParam && typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(oldCode, oldToken);
+                state.leagueCode = codeParam;
+                state.leagueData = null;
+                try {
+                    localStorage.setItem("ffLeagueCode", codeParam);
+                    localStorage.setItem("ffIsCommissioner", state.isCommissioner ? "1" : "0");
+                    localStorage.setItem("ffCoCommissioner", state.coCommissioner || "");
+                    localStorage.removeItem("ffLeagueToken");
+                } catch (e) {}
+                var tok = getLeagueToken(codeParam);
+                if (tok) { try { localStorage.setItem("ffLeagueToken", tok); } catch (e) {} }
+                if (typeof chatEnsureSession === "function") {
+                    chatState.keyLeague = "__reset__";
+                    chatEnsureSession();
+                }
+                if (typeof reloadLeagueData === "function") reloadLeagueData();
+                return true;
+            }
+            var p = (async function() {
+                if (!getLeagueToken(codeParam)) {
+                    var d = await fetch(WORKER_URL + "league/join", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ code: codeParam, team: team, recover: true, username: typeof ensureLocalUsername === "function" ? ensureLocalUsername() : "" })
+                    }).then(function(r) { return r.json().catch(function() { return {}; }); });
+                    if (!d || !d.ok || !d.token) return false;
+                    setLeagueToken(codeParam, d.token);
+                    if (d.league) {
+                        if (d.league.name) {
+                            state.leagueName = d.league.name;
+                            try { localStorage.setItem("ffLeagueName", state.leagueName); } catch (e) {}
+                        }
+                        state.isCommissioner = d.league.commissioner === team;
+                        state.coCommissioner = d.league.coCommissioner || "";
+                    }
+                } else {
+                    try { localStorage.removeItem("ffLeagueName"); } catch (e) {}
+                    state.leagueName = "";
+                    state.isCommissioner = false;
+                    state.coCommissioner = "";
+                }
+                return finishSwitch();
+            })().catch(function() { return false; });
+            pushState.switchCode = codeParam;
+            pushState.switchPromise = p;
+            p.then(function() {
+                if (pushState.switchPromise === p) { pushState.switchPromise = null; pushState.switchCode = ""; }
+            });
+            return p;
+        }
+
+        function pushHandleClick(data) {
+            data = data || {};
+            var code = String(data.code || "").toUpperCase();
+            var cur = String(state.leagueCode || "").toUpperCase();
+            if (code && code !== cur) {
+                pushEnsureLeagueForNotification(code).then(function(ok) {
+                    if (ok) setTimeout(function() { pushHandleClick(data); }, 600);
+                });
+                return;
+            }
+            var mode = String(data.mode || "");
+            if (mode === "alerts") {
+                openLeagueChat("alerts");
+            } else if (mode === "chat") {
+                var ch = String(data.channel || "league");
+                if (ch === "alerts") ch = "league";
+                if (ch.indexOf("dm:") === 0 && typeof chatResolveDmChannelTarget === "function") {
+                    ch = "dm:" + chatResolveDmChannelTarget(ch.slice(3));
+                }
+                openLeagueChat(ch);
+            }
+        }
+
+        function pushHandleLaunchParams() {
+            var params;
+            try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+            var mode = params.get("push");
+            if (!mode) return;
+            var codeParam = String(params.get("league") || "").toUpperCase();
+            var channelParam = params.get("channel") || "league";
+            try {
+                var u = new URL(window.location.href);
+                u.searchParams.delete("push");
+                u.searchParams.delete("league");
+                u.searchParams.delete("channel");
+                history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
+            } catch (e) {}
+            var tries = 0;
+            var switching = false;
+            var openNow = function() {
+                var cur = String(state.leagueCode || "").toUpperCase();
+                if (codeParam && cur !== codeParam) {
+                    if (switching || tries >= 24) return;
+                    switching = true;
+                    tries++;
+                    pushEnsureLeagueForNotification(codeParam).then(function(ok) {
+                        switching = false;
+                        setTimeout(openNow, ok ? 600 : 250);
+                    }, function() {
+                        switching = false;
+                        setTimeout(openNow, 250);
+                    });
+                    return;
+                }
+                if (!state.loaded && tries < 32) {
+                    tries++;
+                    setTimeout(openNow, 250);
+                    return;
+                }
+                pushHandleClick({ mode: mode, channel: channelParam, code: codeParam });
+            };
+            setTimeout(openNow, 350);
+        }
+
+        function pushResyncFromServiceWorker() {
+            refreshPushSettingsUI();
+            if (!pushSupported() || !pushState.reg) return;
+            pushState.reg.pushManager.getSubscription().then(function(sub) {
+                pushState.sub = sub || null;
+                if (sub) {
+                    pushState.lastSyncedSig = "";
+                    return syncPushSubscription(true);
+                }
+                refreshPushSettingsUI();
+            }).catch(function() {});
+        }
+
+        if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+            try {
+                navigator.serviceWorker.addEventListener("message", function(ev) {
+                    var msg = ev && ev.data;
+                    if (!msg || typeof msg !== "object") return;
+                    if (msg.type === "audibleff-push-click") pushHandleClick(msg.data || {});
+                    else if (msg.type === "audibleff-push-subscription-change") pushResyncFromServiceWorker();
+                });
+            } catch (e) {}
+        }
 
         function showOtherSettings() {
             document.getElementById("burgerPanel").classList.remove("show");
@@ -14407,7 +15035,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setLegendVisible" style="width:auto" onchange="saveDisplaySetting(\'legendVisible\',this.checked)"> Show Column Legend</label>';
             h += '<div style="border-top:1px solid rgba(0,229,255,0.15);margin:16px 0 12px"></div>';
             h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Notifications</div>';
-            h += '<div style="font-size:11px;color:#888;line-height:1.4;margin-bottom:8px">Choose which alerts pop up and show unread badges on this device.</div>';
+            h += '<div style="font-size:11px;color:#888;line-height:1.4;margin-bottom:8px">Choose which alerts pop up, show unread badges, and send phone notifications on this device.</div>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#fff;margin-top:8px"><input type="checkbox" id="notifAll" style="width:auto" onchange="saveNotifSetting(\'all\',this.checked)"> <b>All Notifications</b></label>';
             h += '<div style="margin:2px 0 0 22px;padding-left:10px;border-left:2px solid rgba(0,229,255,0.2)">';
             h += notifToggleRowHtml("trades", "Trade Alerts", "Trade offers, league trade votes, and accepted or vetoed trades.");
@@ -14416,10 +15044,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += notifToggleRowHtml("chat", "League Chat &amp; DMs", "Unread badges for new league chat and direct messages.");
             h += '</div>';
             h += '<div id="notifMutedNote" style="font-size:11px;color:#fc3;margin-top:8px;display:none">All notifications are currently muted.</div>';
+            h += '<div id="pushSettingsBox" style="margin-top:14px;padding:10px;border:1px solid rgba(0,229,255,0.18);border-radius:8px;background:rgba(0,229,255,0.04)">' + pushSettingsInnerHtml() + '</div>';
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
             document.getElementById("setLegendVisible").checked = state.legendVisible;
             applyNotifSettingUI();
+            refreshPushSettingsUI();
         }
 
         function saveDisplaySetting(key, val) {
@@ -14674,6 +15304,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             function applyLocal() {
                 localStorage.setItem("ffTeamName", newTeam);
                 if (newTeam !== oldTeam) syncAccountTeamName(newTeam);
+                if (typeof syncPushSubscription === "function") syncPushSubscription(true);
                 var ht = document.getElementById("headerTeam");
                 if (ht) ht.textContent = newTeam;
                 var tt = document.getElementById("teamNameText");
@@ -16916,6 +17547,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
             renderMyGames();
             if (state.leagueCode) syncMemberUsername();
+            if (typeof pushPrefsChanged === "function") pushPrefsChanged();
         }
 
         function authSubmit() {
@@ -17082,6 +17714,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (overlay) overlay.style.display = "none";
                     updateBurgerAccount();
                     if (state.leagueCode) syncMemberUsername();
+                    if (typeof pushPrefsChanged === "function") pushPrefsChanged();
                 } else if (d && (d._status === 401 || d._status === 403)) {
                     var banned = !!(d.banned) || /banned/i.test(d.error || "");
                     localStorage.removeItem("ffAuthToken");
@@ -17860,7 +18493,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var r = await fetch(WORKER_URL + "league/chat", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct })
+                    body: JSON.stringify({ code: state.leagueCode, team: me, token: getLeagueToken(state.leagueCode), iv: env.iv, ct: env.ct, channel: channel, kind: "chat" })
                 });
                 var d = await r.json().catch(function() { return {}; });
                 if (!r.ok || (d && d.ok === false)) throw new Error((d && d.error) || ("HTTP " + r.status));
@@ -18506,6 +19139,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         updateFilterButton();
         ensureLeagueToken();
         loadAll();
+        if (typeof initPushNotifications === "function") initPushNotifications();
+        if (typeof pushHandleLaunchParams === "function") pushHandleLaunchParams();
 
     </script>
 </body>
