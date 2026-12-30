@@ -2872,6 +2872,46 @@
             padding: 4px 0
         }
 
+        #leagueSubTabsWrap {
+            border-top: 1px solid rgba(0, 229, 255, 0.12);
+            background: rgba(15, 38, 38, 0.96)
+        }
+
+        #leagueSubTabs {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 6px 2px 7px;
+            scrollbar-width: none
+        }
+
+        #leagueSubTabs::-webkit-scrollbar {
+            display: none
+        }
+
+        .leagueSubTab {
+            flex: 0 0 auto;
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            color: #9ab;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            line-height: 1.5
+        }
+
+        .leagueSubTab.active {
+            background: rgba(0, 229, 255, 0.18);
+            border-color: #00e5ff;
+            color: #00e5ff
+        }
+
         @media(max-width:768px) {
             #topBar {
                 background: rgba(26, 53, 53, 0.96)
@@ -10321,7 +10361,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var style = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid ' + (active ? '#00e5ff' : 'transparent') + ';color:' + color + ';font-size:11px;font-weight:' + (active ? '700' : '400') + ';min-width:70px';
                 h += '<div style="' + style + '" onclick="setLeagueTab(\'' + t.id + '\')">' + icon + '<span>' + t.label + '</span></div>';
             });
-            h += '</div></div>';
+            h += '</div>';
+            h += '<div id="leagueSubTabsWrap" style="display:none"><div id="leagueSubTabs"></div></div>';
+            h += '</div>';
             h += '<div id="leagueContent"></div>';
             document.getElementById("tableWrap").innerHTML = h;
             var newTabs = document.getElementById("leagueTabs");
@@ -13584,6 +13626,40 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("draftPickTrading").checked = state.draftPickTrading;
         }
 
+        var leagueSettingsSection = "scoring";
+
+        function getLeagueSettingsSections() {
+            var list = [
+                { id: "scoring", label: "Scoring" },
+                { id: "league", label: "League" },
+                { id: "roster", label: "Roster" },
+                { id: "trades", label: "Trades" },
+                { id: "dynasty", label: "Dynasty" }
+            ];
+            if (isLeagueAdmin() && state.leagueCode) list.push({ id: "schedule", label: "Schedule" });
+            return list;
+        }
+
+        function scrollLeagueSettingsTop() {
+            var sc = document.getElementById("mainScroll");
+            if (sc) sc.scrollTop = 0;
+            try { window.scrollTo(0, 0); } catch (e) {}
+        }
+
+        function setLeagueSettingsSection(id) {
+            if (!id || id === leagueSettingsSection) return;
+            leagueSettingsSection = id;
+            var secs = document.querySelectorAll("#leagueContent .leagueSettingsSection");
+            secs.forEach(function(sec) {
+                sec.style.display = sec.getAttribute("data-settings-section") === id ? "block" : "none";
+            });
+            var btns = document.querySelectorAll("#leagueSubTabs .leagueSubTab");
+            btns.forEach(function(btn) {
+                btn.classList.toggle("active", btn.getAttribute("data-settings-tab") === id);
+            });
+            scrollLeagueSettingsTop();
+        }
+
         function renderLeagueSettings() {
             var el = document.getElementById("leagueContent");
             var target = el || document.getElementById("tableWrap");
@@ -13591,160 +13667,193 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var inpSm = 'style="width:70px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:6px;padding:8px 10px;color:#fff;font-size:14px;box-sizing:border-box"';
             var lbl = 'style="display:block;font-size:13px;color:#888;margin:8px 0 4px"';
             var sec = 'style="font-size:14px;color:#00e5ff;margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px"';
-            var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">League Rules</div>';
 
-            // Scoring Mode
-            h += '<div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:12px 16px;margin-bottom:16px">';
-            h += '<label style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Scoring Mode</label>';
-            h += '<div style="display:flex;gap:12px">';
-            h += '<div style="flex:1"><label>PPR</label><select id="pprSelect" onchange="saveSettings()" ' + inp + '><option value="0">Standard (0)</option><option value="0.5">Half (0.5)</option><option value="1">PPR (1.0)</option><option value="2">Super (2.0)</option></select></div>';
-            h += '<div style="flex:1"><label>Superflex (Wild Card)</label><select id="flexSelect" onchange="saveSettings()" ' + inp + '><option value="no">No</option><option value="yes">Yes</option></select></div>';
-            h += '</div></div>';
-
-            // League
-            h += '<h3 ' + sec + '>League</h3>';
-            h += '<label ' + lbl + '>League Size (teams)</label>';
-            h += '<select id="leagueSize" onchange="saveSettings()" ' + inp + '>';
-            for (var i = 6; i <= 20; i++) h += '<option value="' + i + '">' + i + '</option>';
-            h += '</select>';
-
-            // Draft & Format
-            h += '<h3 ' + sec + '>Draft & Format</h3>';
-            h += '<label ' + lbl + '>Draft Type</label>';
-            h += '<select id="draftType" onchange="document.getElementById(\'auctionBudgetWrap\').style.display=this.value===\'auction\'?\'block\':\'none\';saveSettings()" ' + inp + '><option value="snake">Snake (ABCD...DCBA)</option><option value="straight">Straight (ABCD...ABCD)</option><option value="auction">Auction</option></select>';
-            h += '<div id="auctionBudgetWrap" style="display:none"><label ' + lbl + '>Auction Budget ($)</label><input type="number" id="auctionBudget" min="50" max="500" step="5" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<label ' + lbl + '>Draft Order</label>';
-            h += '<select id="draftOrder" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Final Standings</option><option value="random">Random</option><option value="commissioner">Commissioner-Set</option></select>';
-
-            // Playoffs & Tiebreakers
-            h += '<h3 ' + sec + '>Playoffs & Tiebreakers</h3>';
-            h += '<label ' + lbl + '>Playoff Teams</label>';
-            h += '<select id="playoffFormat" onchange="saveSettings()" ' + inp + '><option value="2">Top 2</option><option value="4">Top 4</option><option value="6">Top 6</option><option value="8">Top 8</option></select>';
-            h += '<label ' + lbl + '>Playoff Style</label>';
-            h += '<select id="playoffStyle" onchange="saveSettings()" ' + inp + '><option value="single">Single Elimination</option><option value="points">Points-Based (cumulative)</option></select>';
-            h += '<label ' + lbl + '>Tiebreaker</label>';
-            h += '<select id="tiebreaker" onchange="saveSettings()" ' + inp + '><option value="head2head">Head-to-Head</option><option value="totalPts">Total Points</option><option value="fei">FEI (Fantasy Efficiency Index)</option></select>';
-
-            // Waivers & Roster Management
-            h += '<h3 ' + sec + '>Waivers & Roster Management</h3>';
-            h += '<label ' + lbl + '>Waiver Priority</label>';
-            h += '<select id="waiverPriority" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Standings</option><option value="standings">Standings Order</option><option value="random">Random</option></select>';
-            h += '<label ' + lbl + '>Waiver Wire Day</label>';
-            h += '<select id="waiverDay" onchange="saveSettings()" ' + inp + '><option value="wed">Wednesday (default)</option><option value="tue">Tuesday</option></select>';
-            h += '<label ' + lbl + '>Waiver Clear Time (ET)</label>';
-            h += '<select id="waiverClearTime" onchange="saveSettings()" ' + inp + '>';
-            for (var wh = 0; wh < 24; wh++) {
-                var wv = (wh < 10 ? "0" : "") + wh + ":00";
-                h += '<option value="' + wv + '">' + formatWaiverClearLabel(wv) + '</option>';
+            var sections = getLeagueSettingsSections();
+            var activeSection = leagueSettingsSection;
+            var activeValid = false;
+            for (var si = 0; si < sections.length; si++) {
+                if (sections[si].id === activeSection) { activeValid = true; break; }
             }
-            h += '</select>';
-            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Waiver claims process automatically on the selected day at the clear time.</div>';
-            h += '<label ' + lbl + '>Lineup Deadline</label>';
-            h += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="beforeKickoff">Before Kickoff (standard)</option><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
-            h += '<label ' + lbl + '>Max Lineup Changes / Week (99 = unlimited)</label>';
-            h += '<input type="number" id="maxLineupChanges" min="0" max="99" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Min Starters Required</label>';
-            h += '<input type="number" id="minStarters" min="0" max="16" step="1" onchange="saveSettings()" ' + inp + '>';
+            if (!activeValid) {
+                activeSection = sections[0].id;
+                leagueSettingsSection = activeSection;
+            }
 
-            // Trades
-            h += '<h3 ' + sec + '>Trades</h3>';
-            h += '<label ' + lbl + '>Trade Deadline (Week)</label>';
-            h += '<input type="number" id="tradeDeadlineWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Trade Ruling</label>';
-            h += '<select id="tradeRuling" onchange="saveSettings()" ' + inp + '><option value="league_vote">League Vote (Veto)</option><option value="commissioner">Commissioner Review</option><option value="none">Automatic (No Review)</option></select>';
-            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">League Vote: accepted trades are announced league-wide and owners can veto during the Veto Period. Commissioner Review: commissioner/co-commissioner approves or vetoes; if a Veto Period is set, the trade auto-approves when it expires without a decision. Automatic: trades process immediately.</div>';
-            h += '<label ' + lbl + '>Review / Veto Period (hours)</label>';
-            h += '<input type="number" id="vetoPeriod" min="0" max="168" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">League Vote: 0 hours = process immediately. Commissioner Review: 0 hours = wait for commissioner (no auto-approval).</div>';
-            h += '<label ' + lbl + '>Max Trades / Week</label>';
-            h += '<input type="number" id="maxTradesPerWeek" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Max Trades / Season</label>';
-            h += '<input type="number" id="maxTradesPerSeason" min="0" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
-
-            // Dynasty
-            h += '<h3 ' + sec + '>Dynasty</h3>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="dynastyMode" style="width:auto" onchange="saveSettings()"> Dynasty Mode</label>';
-            h += '<div id="dynastyOpts" style="display:none">';
-            h += '<label ' + lbl + '>League Start Year</label>';
-            h += '<select id="leagueStartYear" onchange="saveSettings()" ' + inp + '>';
-            for (var y = 2024; y <= 2030; y++) h += '<option value="' + y + '">' + y + '</option>';
-            h += '</select>';
-            h += '<label ' + lbl + '>Draft Year</label>';
-            h += '<select id="draftYear" onchange="saveSettings()" ' + inp + '>';
-            for (var y2 = 2024; y2 <= 2030; y2++) h += '<option value="' + y2 + '">' + y2 + '</option>';
-            h += '</select>';
-            h += '<label ' + lbl + '>Pre-Draft Trading</label>';
-            h += '<select id="dynastyTradeTiming" onchange="var w=document.getElementById(\'dynastyTradeStartDateWrap\');if(w)w.style.display=this.value===\'date\'?\'block\':\'none\';saveSettings()" ' + inp + '>';
-            h += '<option value="after_draft">After the Draft (default)</option>';
-            h += '<option value="season_end">As Soon As The NFL Season Ends</option>';
-            h += '<option value="date">Beginning On A Specific Date</option>';
-            h += '</select>';
-            h += '<div id="dynastyTradeStartDateWrap" style="display:none"><label ' + lbl + '>Trading Start Date (ET)</label><input type="date" id="dynastyTradeStartDate" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Dynasty leagues only. Trades stay locked during the draft unless the selected pre-draft window is open. Player additions and waiver claims remain locked until the draft is completed.</div>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById(\'salaryCapWrap\').style.display=this.checked?\'block\':\'none\';if(this.checked&&document.getElementById(\'salaryCap\').value===\'\')document.getElementById(\'salaryCap\').value=\'200\';saveSettings()"> Use Salary Cap</label>';
-            h += '<div id="salaryCapWrap" style="display:none"><label ' + lbl + '>Salary Cap ($)</label><input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<label ' + lbl + '>Keeper Count</label>';
-            h += '<input type="number" id="keeperCount" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Rookie Draft Year</label>';
-            h += '<select id="rookieDraftYear" onchange="saveSettings()" ' + inp + '>';
-            for (var y3 = 2024; y3 <= 2030; y3++) h += '<option value="' + y3 + '">' + y3 + '</option>';
-            h += '</select>';
-            h += '<label ' + lbl + '>Free Agency Opens (Week)</label>';
-            h += '<input type="number" id="freeAgencyOpenWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Free Agency Closes (Week)</label>';
-            h += '<input type="number" id="freeAgencyCloseWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label ' + lbl + '>Max Dynasty Roster</label>';
-            h += '<input type="number" id="maxDynastyRoster" min="10" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="draftPickTrading" style="width:auto" onchange="saveSettings()"> Allow Future Draft Pick Trading</label>';
-            h += '</div>';
-
-            // Lineup
-            h += '<h3 ' + sec + '>Lineup</h3>';
-            h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">';
-            h += '<div><label ' + lbl + '>QB</label><input type="number" id="lineupQB" min="1" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>RB</label><input type="number" id="lineupRB" min="0" max="4" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>WR</label><input type="number" id="lineupWR" min="0" max="4" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>TE</label><input type="number" id="lineupTE" min="0" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>Flex</label><input type="number" id="lineupFlex" min="0" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div id="wildcardWrap" style="display:none"><label ' + lbl + '>Wild Card</label><input type="number" id="lineupWildcard" min="1" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>D/ST</label><input type="number" id="lineupDst" min="0" max="2" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>K</label><input type="number" id="lineupK" min="0" max="2" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '<div><label ' + lbl + '>IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" ' + inp + '></div>';
-            h += '</div>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:10px"><input type="checkbox" id="flexDstToggle" style="width:auto" onchange="saveSettings()"> Allow D/ST in Flex spots</label>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:6px"><input type="checkbox" id="flexKToggle" style="width:auto" onchange="saveSettings()"> Allow K in Flex spots</label>';
-
+            // Sub-menu lives inside the sticky league tabs header so it stays pinned while scrolling.
+            var subWrap = document.getElementById("leagueSubTabsWrap");
+            var subBar = document.getElementById("leagueSubTabs");
+            if (subWrap && subBar) {
+                var prevScroll = subBar.scrollLeft;
+                var sh = "";
+                sections.forEach(function(s) {
+                    var isOn = s.id === activeSection;
+                    sh += '<button type="button" class="leagueSubTab' + (isOn ? ' active' : '') + '" data-settings-tab="' + s.id + '" onclick="setLeagueSettingsSection(\'' + s.id + '\')">' + s.label + '</button>';
+                });
+                subBar.innerHTML = sh;
+                subWrap.style.display = "block";
+                subBar.scrollLeft = prevScroll;
+            }
 
             // Scoring
-            h += '<h3 ' + sec + '>Scoring</h3>';
+            var scoringHtml = '';
+            scoringHtml += '<div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:12px 16px;margin-bottom:16px">';
+            scoringHtml += '<label style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Scoring Mode</label>';
+            scoringHtml += '<div style="display:flex;gap:12px">';
+            scoringHtml += '<div style="flex:1"><label>PPR</label><select id="pprSelect" onchange="saveSettings()" ' + inp + '><option value="0">Standard (0)</option><option value="0.5">Half (0.5)</option><option value="1">PPR (1.0)</option><option value="2">Super (2.0)</option></select></div>';
+            scoringHtml += '<div style="flex:1"><label>Superflex (Wild Card)</label><select id="flexSelect" onchange="saveSettings()" ' + inp + '><option value="no">No</option><option value="yes">Yes</option></select></div>';
+            scoringHtml += '</div></div>';
+            scoringHtml += '<h3 ' + sec + '>Scoring</h3>';
             var scoreFields = [
                 ["Passing", ["scPassYd", "Pass Yd (pts/100)", "0.01"], ["scPassTd", "Pass TD", "0.5"], ["scInt", "INT (penalty)", "0.5"]],
                 ["Rushing", ["scRushYd", "Rush Yd (pts/100)", "0.01"], ["scRushTd", "Rush TD", "0.5"]],
                 ["Receiving", ["scRecvYd", "Recv Yd (pts/100)", "0.01"], ["scRecvTd", "Recv TD", "0.5"]],
                 ["All Skill Positions", ["scTwoPt", "2PT Conversion", "0.5"], ["scFumble", "Fumble Lost (applies to all)", "0.5"]],
                 ["Defensive Returns", ["scPick6", "Pick-6 (TD on INT)", "0.5"], ["scFumRecTD", "Fumble Recovery TD", "0.5"], ["scKickRetTD", "Kick Return TD", "0.5"], ["scPuntRetTD", "Punt Return TD", "0.5"], ["scBlockedKick", "Blocked Kick (def)", "0.5"], ["scBlockedPunt", "Blocked Punt (def)", "0.5"]],
-                ["Kicking", ["scXp", "XP Made", "0.5"], ["scXpMissed", "XP Missed (penalty)", "0.5"], ["scFg", "FG (1\u201339)", "0.5"], ["scFg40", "FG (40\u201349)", "0.5"], ["scFg50", "FG (50+)", "0.5"], ["scFgMissed", "FG Missed (1\u201339)", "0.5"], ["scFgMissed40", "FG Missed (40\u201349)", "0.5"], ["scFgMissed50", "FG Missed (50+)", "0.5"]],
-                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO (INT/Fum Rec)", "0.5"], ["scSafety", "Safety", "0.5"], ["scDefYds", "Yds Allowed Penalty (pts/100)", "0.5"], ["scDef0", "D/ST 0 pts", "0.5"], ["scDef7", "D/ST 1\u20136 pts", "0.5"], ["scDef14", "D/ST 7\u201313 pts", "0.5"], ["scDef21", "D/ST 14\u201320 pts", "0.5"], ["scDef27", "D/ST 21\u201327 pts", "0.5"], ["scDef28", "D/ST 28\u201334 pts", "0.5"], ["scDef35", "D/ST 35+ pts", "0.5"]],
+                ["Kicking", ["scXp", "XP Made", "0.5"], ["scXpMissed", "XP Missed (penalty)", "0.5"], ["scFg", "FG (1–39)", "0.5"], ["scFg40", "FG (40–49)", "0.5"], ["scFg50", "FG (50+)", "0.5"], ["scFgMissed", "FG Missed (1–39)", "0.5"], ["scFgMissed40", "FG Missed (40–49)", "0.5"], ["scFgMissed50", "FG Missed (50+)", "0.5"]],
+                ["D/ST", ["scDefTd", "D/ST TD", "0.5"], ["scDefTo", "D/ST TO (INT/Fum Rec)", "0.5"], ["scSafety", "Safety", "0.5"], ["scDefYds", "Yds Allowed Penalty (pts/100)", "0.5"], ["scDef0", "D/ST 0 pts", "0.5"], ["scDef7", "D/ST 1–6 pts", "0.5"], ["scDef14", "D/ST 7–13 pts", "0.5"], ["scDef21", "D/ST 14–20 pts", "0.5"], ["scDef27", "D/ST 21–27 pts", "0.5"], ["scDef28", "D/ST 28–34 pts", "0.5"], ["scDef35", "D/ST 35+ pts", "0.5"]],
                 ["Caps", ["scMaxPts", "Max Pts/Player/Wk (0=none)", "1"]]
             ];
             scoreFields.forEach(function(group) {
-                h += '<div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">' + group[0] + '</div>';
+                scoringHtml += '<div style="font-size:10px;color:#99a;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px">' + group[0] + '</div>';
                 for (var i = 1; i < group.length; i++) {
-                    h += '<div class="scoreRow"><label>' + group[i][1] + '</label><input type="number" step="' + group[i][2] + '" id="' + group[i][0] + '" onchange="saveSettings()" ' + inpSm + '></div>';
+                    scoringHtml += '<div class="scoreRow"><label>' + group[i][1] + '</label><input type="number" step="' + group[i][2] + '" id="' + group[i][0] + '" onchange="saveSettings()" ' + inpSm + '></div>';
                 }
             });
 
-            // Misc / Forfeit
-            h += '<h3 ' + sec + '>Forfeit & Misc</h3>';
-            h += '<label ' + lbl + '>Forfeit Rule (no lineup set)</label>';
-            h += '<select id="forfeitRule" onchange="saveSettings()" ' + inp + '><option value="zero">0 Points (no lineup)</option><option value="autoStart">Auto-Start Best Lineup</option><option value="loss">Count as Loss</option></select>';
-            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="commissionerOverride" style="width:auto" onchange="saveSettings()"> Commissioner Override Enabled</label>';
+            // League
+            var leagueHtml = '';
+            leagueHtml += '<h3 ' + sec + '>League</h3>';
+            leagueHtml += '<label ' + lbl + '>League Size (teams)</label>';
+            leagueHtml += '<select id="leagueSize" onchange="saveSettings()" ' + inp + '>';
+            for (var li = 6; li <= 20; li++) leagueHtml += '<option value="' + li + '">' + li + '</option>';
+            leagueHtml += '</select>';
+            leagueHtml += '<h3 ' + sec + '>Draft & Format</h3>';
+            leagueHtml += '<label ' + lbl + '>Draft Type</label>';
+            leagueHtml += '<select id="draftType" onchange="document.getElementById(\'auctionBudgetWrap\').style.display=this.value===\'auction\'?\'block\':\'none\';saveSettings()" ' + inp + '><option value="snake">Snake (ABCD...DCBA)</option><option value="straight">Straight (ABCD...ABCD)</option><option value="auction">Auction</option></select>';
+            leagueHtml += '<div id="auctionBudgetWrap" style="display:none"><label ' + lbl + '>Auction Budget ($)</label><input type="number" id="auctionBudget" min="50" max="500" step="5" onchange="saveSettings()" ' + inp + '></div>';
+            leagueHtml += '<label ' + lbl + '>Draft Order</label>';
+            leagueHtml += '<select id="draftOrder" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Final Standings</option><option value="random">Random</option><option value="commissioner">Commissioner-Set</option></select>';
+            leagueHtml += '<h3 ' + sec + '>Playoffs & Tiebreakers</h3>';
+            leagueHtml += '<label ' + lbl + '>Playoff Teams</label>';
+            leagueHtml += '<select id="playoffFormat" onchange="saveSettings()" ' + inp + '><option value="2">Top 2</option><option value="4">Top 4</option><option value="6">Top 6</option><option value="8">Top 8</option></select>';
+            leagueHtml += '<label ' + lbl + '>Playoff Style</label>';
+            leagueHtml += '<select id="playoffStyle" onchange="saveSettings()" ' + inp + '><option value="single">Single Elimination</option><option value="points">Points-Based (cumulative)</option></select>';
+            leagueHtml += '<label ' + lbl + '>Tiebreaker</label>';
+            leagueHtml += '<select id="tiebreaker" onchange="saveSettings()" ' + inp + '><option value="head2head">Head-to-Head</option><option value="totalPts">Total Points</option><option value="fei">FEI (Fantasy Efficiency Index)</option></select>';
+            leagueHtml += '<h3 ' + sec + '>Forfeit & Misc</h3>';
+            leagueHtml += '<label ' + lbl + '>Forfeit Rule (no lineup set)</label>';
+            leagueHtml += '<select id="forfeitRule" onchange="saveSettings()" ' + inp + '><option value="zero">0 Points (no lineup)</option><option value="autoStart">Auto-Start Best Lineup</option><option value="loss">Count as Loss</option></select>';
+            leagueHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:8px"><input type="checkbox" id="commissionerOverride" style="width:auto" onchange="saveSettings()"> Commissioner Override Enabled</label>';
 
-            // Buttons
+            // Roster
+            var rosterHtml = '';
+            rosterHtml += '<h3 ' + sec + '>Lineup</h3>';
+            rosterHtml += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">';
+            rosterHtml += '<div><label ' + lbl + '>QB</label><input type="number" id="lineupQB" min="1" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>RB</label><input type="number" id="lineupRB" min="0" max="4" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>WR</label><input type="number" id="lineupWR" min="0" max="4" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>TE</label><input type="number" id="lineupTE" min="0" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>Flex</label><input type="number" id="lineupFlex" min="0" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div id="wildcardWrap" style="display:none"><label ' + lbl + '>Wild Card</label><input type="number" id="lineupWildcard" min="1" max="3" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>D/ST</label><input type="number" id="lineupDst" min="0" max="2" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>K</label><input type="number" id="lineupK" min="0" max="2" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>Roster Size</label><input type="number" id="rosterSize" min="8" max="30" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '<div><label ' + lbl + '>IR Slots</label><input type="number" id="irSize" min="0" max="5" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            rosterHtml += '</div>';
+            rosterHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:10px"><input type="checkbox" id="flexDstToggle" style="width:auto" onchange="saveSettings()"> Allow D/ST in Flex spots</label>';
+            rosterHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:6px"><input type="checkbox" id="flexKToggle" style="width:auto" onchange="saveSettings()"> Allow K in Flex spots</label>';
+            rosterHtml += '<h3 ' + sec + '>Waivers & Roster Management</h3>';
+            rosterHtml += '<label ' + lbl + '>Waiver Priority</label>';
+            rosterHtml += '<select id="waiverPriority" onchange="saveSettings()" ' + inp + '><option value="reverse">Reverse Standings</option><option value="standings">Standings Order</option><option value="random">Random</option></select>';
+            rosterHtml += '<label ' + lbl + '>Waiver Wire Day</label>';
+            rosterHtml += '<select id="waiverDay" onchange="saveSettings()" ' + inp + '><option value="wed">Wednesday (default)</option><option value="tue">Tuesday</option></select>';
+            rosterHtml += '<label ' + lbl + '>Waiver Clear Time (ET)</label>';
+            rosterHtml += '<select id="waiverClearTime" onchange="saveSettings()" ' + inp + '>';
+            for (var wh = 0; wh < 24; wh++) {
+                var wv = (wh < 10 ? "0" : "") + wh + ":00";
+                rosterHtml += '<option value="' + wv + '">' + formatWaiverClearLabel(wv) + '</option>';
+            }
+            rosterHtml += '</select>';
+            rosterHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Waiver claims process automatically on the selected day at the clear time.</div>';
+            rosterHtml += '<label ' + lbl + '>Lineup Deadline</label>';
+            rosterHtml += '<select id="lineupDeadline" onchange="saveSettings()" ' + inp + '><option value="beforeKickoff">Before Kickoff (standard)</option><option value="12:00 AM ET">12:00 AM ET (Sunday)</option><option value="6:00 AM ET">6:00 AM ET (Sunday)</option><option value="12:00 PM ET">12:00 PM ET (Sunday)</option><option value="3:00 PM ET">3:00 PM ET (Sunday)</option><option value="6:00 PM ET">6:00 PM ET (Sunday)</option><option value="Monday 12:00 AM ET">12:00 AM ET (Monday)</option></select>';
+            rosterHtml += '<label ' + lbl + '>Max Lineup Changes / Week (99 = unlimited)</label>';
+            rosterHtml += '<input type="number" id="maxLineupChanges" min="0" max="99" step="1" onchange="saveSettings()" ' + inp + '>';
+            rosterHtml += '<label ' + lbl + '>Min Starters Required</label>';
+            rosterHtml += '<input type="number" id="minStarters" min="0" max="16" step="1" onchange="saveSettings()" ' + inp + '>';
+
+            // Trades
+            var tradesHtml = '';
+            tradesHtml += '<h3 ' + sec + '>Trades</h3>';
+            tradesHtml += '<label ' + lbl + '>Trade Deadline (Week)</label>';
+            tradesHtml += '<input type="number" id="tradeDeadlineWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            tradesHtml += '<label ' + lbl + '>Trade Ruling</label>';
+            tradesHtml += '<select id="tradeRuling" onchange="saveSettings()" ' + inp + '><option value="league_vote">League Vote (Veto)</option><option value="commissioner">Commissioner Review</option><option value="none">Automatic (No Review)</option></select>';
+            tradesHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">League Vote: accepted trades are announced league-wide and owners can veto during the Veto Period. Commissioner Review: commissioner/co-commissioner approves or vetoes; if a Veto Period is set, the trade auto-approves when it expires without a decision. Automatic: trades process immediately.</div>';
+            tradesHtml += '<label ' + lbl + '>Review / Veto Period (hours)</label>';
+            tradesHtml += '<input type="number" id="vetoPeriod" min="0" max="168" step="1" onchange="saveSettings()" ' + inp + '>';
+            tradesHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">League Vote: 0 hours = process immediately. Commissioner Review: 0 hours = wait for commissioner (no auto-approval).</div>';
+            tradesHtml += '<label ' + lbl + '>Max Trades / Week</label>';
+            tradesHtml += '<input type="number" id="maxTradesPerWeek" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
+            tradesHtml += '<label ' + lbl + '>Max Trades / Season</label>';
+            tradesHtml += '<input type="number" id="maxTradesPerSeason" min="0" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
+
+            // Dynasty
+            var dynastyHtml = '';
+            dynastyHtml += '<h3 ' + sec + '>Dynasty</h3>';
+            dynastyHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="dynastyMode" style="width:auto" onchange="saveSettings()"> Dynasty Mode</label>';
+            dynastyHtml += '<div id="dynastyOpts" style="display:none">';
+            dynastyHtml += '<label ' + lbl + '>League Start Year</label>';
+            dynastyHtml += '<select id="leagueStartYear" onchange="saveSettings()" ' + inp + '>';
+            for (var ys = 2024; ys <= 2030; ys++) dynastyHtml += '<option value="' + ys + '">' + ys + '</option>';
+            dynastyHtml += '</select>';
+            dynastyHtml += '<label ' + lbl + '>Draft Year</label>';
+            dynastyHtml += '<select id="draftYear" onchange="saveSettings()" ' + inp + '>';
+            for (var yd = 2024; yd <= 2030; yd++) dynastyHtml += '<option value="' + yd + '">' + yd + '</option>';
+            dynastyHtml += '</select>';
+            dynastyHtml += '<label ' + lbl + '>Pre-Draft Trading</label>';
+            dynastyHtml += '<select id="dynastyTradeTiming" onchange="var w=document.getElementById(\'dynastyTradeStartDateWrap\');if(w)w.style.display=this.value===\'date\'?\'block\':\'none\';saveSettings()" ' + inp + '>';
+            dynastyHtml += '<option value="after_draft">After the Draft (default)</option>';
+            dynastyHtml += '<option value="season_end">As Soon As The NFL Season Ends</option>';
+            dynastyHtml += '<option value="date">Beginning On A Specific Date</option>';
+            dynastyHtml += '</select>';
+            dynastyHtml += '<div id="dynastyTradeStartDateWrap" style="display:none"><label ' + lbl + '>Trading Start Date (ET)</label><input type="date" id="dynastyTradeStartDate" onchange="saveSettings()" ' + inp + '></div>';
+            dynastyHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Dynasty leagues only. Trades stay locked during the draft unless the selected pre-draft window is open. Player additions and waiver claims remain locked until the draft is completed.</div>';
+            dynastyHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById(\'salaryCapWrap\').style.display=this.checked?\'block\':\'none\';if(this.checked&&document.getElementById(\'salaryCap\').value===\'\')document.getElementById(\'salaryCap\').value=\'200\';saveSettings()"> Use Salary Cap</label>';
+            dynastyHtml += '<div id="salaryCapWrap" style="display:none"><label ' + lbl + '>Salary Cap ($)</label><input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            dynastyHtml += '<label ' + lbl + '>Keeper Count</label>';
+            dynastyHtml += '<input type="number" id="keeperCount" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<label ' + lbl + '>Rookie Draft Year</label>';
+            dynastyHtml += '<select id="rookieDraftYear" onchange="saveSettings()" ' + inp + '>';
+            for (var yr = 2024; yr <= 2030; yr++) dynastyHtml += '<option value="' + yr + '">' + yr + '</option>';
+            dynastyHtml += '</select>';
+            dynastyHtml += '<label ' + lbl + '>Free Agency Opens (Week)</label>';
+            dynastyHtml += '<input type="number" id="freeAgencyOpenWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<label ' + lbl + '>Free Agency Closes (Week)</label>';
+            dynastyHtml += '<input type="number" id="freeAgencyCloseWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<label ' + lbl + '>Max Dynasty Roster</label>';
+            dynastyHtml += '<input type="number" id="maxDynastyRoster" min="10" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="draftPickTrading" style="width:auto" onchange="saveSettings()"> Allow Future Draft Pick Trading</label>';
+            dynastyHtml += '</div>';
+
+            function sectionWrap(id, html) {
+                return '<div class="leagueSettingsSection" data-settings-section="' + id + '" style="display:' + (id === activeSection ? 'block' : 'none') + '">' + html + '</div>';
+            }
+
+            var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:10px">League Rules</div>';
+            h += sectionWrap("scoring", scoringHtml);
+            h += sectionWrap("league", leagueHtml);
+            h += sectionWrap("roster", rosterHtml);
+            h += sectionWrap("trades", tradesHtml);
+            h += sectionWrap("dynasty", dynastyHtml);
+            if (isLeagueAdmin() && state.leagueCode) {
+                h += sectionWrap("schedule", '<div id="matchupSettingsBody"></div>');
+            }
+
+            // Actions
             h += '<div style="display:flex;gap:8px;margin-top:16px">';
-            h += '<button class="btn teamSolidNeutral" style="flex:1;text-align:center;border-radius:4px" onclick="resetScoring()">\u21ba Reset Scoring</button>';
-            h += '<button class="btn teamSolidCyan" style="flex:1;text-align:center;border-radius:4px" onclick="showPlayersView()">\u2713 Done</button>';
+            h += '<button class="btn teamSolidNeutral" style="flex:1;text-align:center;border-radius:4px" onclick="resetScoring()">↺ Reset Scoring</button>';
+            h += '<button class="btn teamSolidCyan" style="flex:1;text-align:center;border-radius:4px" onclick="showPlayersView()">✓ Done</button>';
             h += '</div>';
             // Extra bottom space so the fixed Refresh / Scroll-to-top buttons sit below these controls at full scroll (esp. mobile)
             h += '<div aria-hidden="true" style="height:88px;height:calc(88px + env(safe-area-inset-bottom, 0px));pointer-events:none"></div>';
@@ -14106,7 +14215,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function renderMatchupSettings() {
-            if (!state.leagueCode || !state.isCommissioner) return;
+            if (!state.leagueCode || !isLeagueAdmin()) return;
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) return;
                 var league = data.league;
@@ -14144,8 +14253,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     }
                     h += '</div>';
                 }
-                var el = document.getElementById("tableWrap");
-                el.insertAdjacentHTML("beforeend", '<div id="matchupSettings">' + h + '</div>');
+                var el = document.getElementById("matchupSettingsBody");
+                if (!el) return;
+                el.innerHTML = '<div id="matchupSettings">' + h + '</div>';
             });
         }
 
