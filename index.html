@@ -14308,15 +14308,118 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        var notifPrefsCache = null;
+        function getNotifPrefs() {
+            if (notifPrefsCache) return notifPrefsCache;
+            var p = { all: true, trades: true, league: true, waivers: true, chat: true };
+            try {
+                var raw = JSON.parse(localStorage.getItem("ffNotifyPrefs") || "{}") || {};
+                Object.keys(p).forEach(function(k) { if (raw[k] === false) p[k] = false; });
+            } catch (e) {}
+            notifPrefsCache = p;
+            return p;
+        }
+
+        function notifCategoryAllowed(cat) {
+            var p = getNotifPrefs();
+            if (p.all === false) return false;
+            if (cat === "all") return true;
+            return p[cat] !== false;
+        }
+
+        function notifCategoryForAlert(m) {
+            var t = String((m && m.type) || "").toLowerCase();
+            var outcome = String((m && m.outcome) || "").toLowerCase();
+            var nid = String((m && m.notifId) || "").toLowerCase();
+            if (t.indexOf("trade") === 0 || outcome === "review" || outcome === "accepted" || outcome === "vetoed" || (!t && /^(review|result)_/.test(nid))) return "trades";
+            if (t === "waiver" || t === "free_agent") return "waivers";
+            return "league";
+        }
+
+        function notifAlertAllowed(m) {
+            if (!notifCategoryAllowed("all")) return false;
+            return notifCategoryAllowed(notifCategoryForAlert(m));
+        }
+
+        function notifMessageAllowed(m) {
+            if (!m) return true;
+            if (m.system || m.channel === "alerts") return notifAlertAllowed(m);
+            if (m.trade || m.tradeId || String(m.type || "").toLowerCase() === "trade") return notifCategoryAllowed("trades");
+            return notifCategoryAllowed("chat");
+        }
+
+        function notifToggleRowHtml(key, title, desc) {
+            var p = getNotifPrefs();
+            return '<label class="notifToggleRow" data-notif-row="' + key + '" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px">' +
+                '<input type="checkbox" id="notif_' + key + '" style="width:auto;margin-top:3px" onchange="saveNotifSetting(\'' + key + '\',this.checked)"' + (p[key] !== false ? ' checked' : '') + '>' +
+                '<span style="flex:1"><span style="display:block;color:#ddd;font-weight:600">' + title + '</span>' +
+                '<span style="display:block;font-size:11px;color:#888;line-height:1.35;margin-top:1px">' + desc + '</span></span></label>';
+        }
+
+        function applyNotifSettingUI() {
+            var p = getNotifPrefs();
+            var muted = p.all === false;
+            var all = document.getElementById("notifAll");
+            if (all) all.checked = !muted;
+            Array.prototype.forEach.call(document.querySelectorAll("[data-notif-row]"), function(row) {
+                var key = row.getAttribute("data-notif-row");
+                var cb = row.querySelector("input[type=checkbox]");
+                if (cb) {
+                    cb.checked = p[key] !== false;
+                    cb.disabled = muted;
+                }
+                row.style.opacity = muted ? "0.45" : "1";
+                row.style.cursor = muted ? "default" : "pointer";
+            });
+            var note = document.getElementById("notifMutedNote");
+            if (note) note.style.display = muted ? "block" : "none";
+        }
+
+        function saveNotifSetting(key, val) {
+            var p = getNotifPrefs();
+            if (!Object.prototype.hasOwnProperty.call(p, key)) return;
+            p[key] = !!val;
+            try { localStorage.setItem("ffNotifyPrefs", JSON.stringify(p)); } catch (e) {}
+            if (p.all === false) {
+                var toast = document.getElementById("tradeToast");
+                if (toast) {
+                    toast.classList.remove("show");
+                    if (chatState.alertTimer) { clearTimeout(chatState.alertTimer); chatState.alertTimer = null; }
+                }
+            }
+            applyNotifSettingUI();
+            if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+        }
+
+        window.addEventListener("storage", function(e) {
+            if (e && e.key === "ffNotifyPrefs") {
+                notifPrefsCache = null;
+                applyNotifSettingUI();
+                if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+            }
+        });
+
         function showOtherSettings() {
             document.getElementById("burgerPanel").classList.remove("show");
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:16px;margin-bottom:12px">Settings</h2>';
             h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Display Options</div>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#bbb;margin-top:10px"><input type="checkbox" id="setLegendVisible" style="width:auto" onchange="saveDisplaySetting(\'legendVisible\',this.checked)"> Show Column Legend</label>';
+            h += '<div style="border-top:1px solid rgba(0,229,255,0.15);margin:16px 0 12px"></div>';
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Notifications</div>';
+            h += '<div style="font-size:11px;color:#888;line-height:1.4;margin-bottom:8px">Choose which alerts pop up and show unread badges on this device.</div>';
+            h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#fff;margin-top:8px"><input type="checkbox" id="notifAll" style="width:auto" onchange="saveNotifSetting(\'all\',this.checked)"> <b>All Notifications</b></label>';
+            h += '<div style="margin:2px 0 0 22px;padding-left:10px;border-left:2px solid rgba(0,229,255,0.2)">';
+            h += notifToggleRowHtml("trades", "Trade Alerts", "Trade offers, league trade votes, and accepted or vetoed trades.");
+            h += notifToggleRowHtml("league", "League Updates", "Rule changes, schedule changes, and league announcements.");
+            h += notifToggleRowHtml("waivers", "Waivers &amp; Free Agency", "Waiver claims and free agent adds.");
+            h += notifToggleRowHtml("chat", "League Chat &amp; DMs", "Unread badges for new league chat and direct messages.");
+            h += '</div>';
+            h += '<div id="notifMutedNote" style="font-size:11px;color:#fc3;margin-top:8px;display:none">All notifications are currently muted.</div>';
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
             document.getElementById("setLegendVisible").checked = state.legendVisible;
+            applyNotifSettingUI();
         }
 
         function saveDisplaySetting(key, val) {
@@ -17316,7 +17419,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     fresh.forEach(function(n) { if (Number(n.ts) > Number(newestAny.ts)) newestAny = n; });
                     try { localStorage.setItem(key, String(Number(newestAny.ts) || 0)); } catch (e) {}
                     var me = chatMe();
-                    var toastFresh = fresh.filter(function(n) { return !chatActorIsMe(n, me); });
+                    var toastFresh = fresh.filter(function(n) { return !chatActorIsMe(n, me) && notifAlertAllowed(n); });
                     if (toastFresh.length) {
                         var newest = toastFresh[0];
                         toastFresh.forEach(function(n) { if (Number(n.ts) > Number(newest.ts)) newest = n; });
@@ -17379,7 +17482,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var me = chatMe();
             var seenTs = (chatState.seen || {})[ch] || 0;
             return chatState.messages.some(function(m) {
-                return m.channel === ch && !chatIsOwnMessage(m, me) && !chatActorIsMe(m, me) && m.ts > seenTs;
+                if (!m || m.channel !== ch || m.ts <= seenTs) return false;
+                if (chatIsOwnMessage(m, me) || chatActorIsMe(m, me)) return false;
+                return notifMessageAllowed(m);
             });
         }
 
