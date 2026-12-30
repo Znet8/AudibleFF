@@ -3408,7 +3408,7 @@
             <h2><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="9" cy="7" r="4"></circle><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"></path><circle cx="17" cy="7" r="3"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg> My Roster</h2>
             <div id="teamNameDisplay" style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span id="teamNameText" style="font-size:14px;font-weight:600;color:#00e5ff;flex:1"></span><button class="btn teamSolidCyan" style="padding:5px 11px;font-size:11px;border-radius:4px" id="teamNameEditBtn" onclick="editTeamName()">Edit</button></div>
             <div style="display:none" id="teamNameInputWrap">
-                <div style="display:flex;gap:8px"><input id="rosterTeamName" type="text" placeholder="Team name..." style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box" onkeydown="if(event.key==='Enter')saveTeamNameFromRoster()"><button class="btn teamSolidCyan" style="padding:9px 14px;font-size:12px;border-radius:4px" onclick="saveTeamNameFromRoster()">Save</button></div>
+                <div style="display:flex;gap:8px"><input id="rosterTeamName" type="text" maxlength="60" placeholder="Team name..." style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box" onkeydown="if(event.key==='Enter')saveTeamNameFromRoster()"><button class="btn teamSolidCyan" style="padding:9px 14px;font-size:12px;border-radius:4px" onclick="saveTeamNameFromRoster()">Save</button></div>
             </div>
             <div id="capBarContainer"></div>
             <div id="rosterSlots"></div>
@@ -9062,11 +9062,23 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        function rosterSyncPending() {
+            return typeof rosterSyncState !== "undefined" && !!rosterSyncState &&
+                !!(rosterSyncState.inFlight || rosterSyncState.dirty || rosterSyncState.retryTimer);
+        }
+
         function hydrateLeagueRoster(data) {
             var me = localStorage.getItem("ffTeamName") || "";
             if (!me || !data || !data.rosters) return false;
+            if (rosterSyncPending()) return false;
             var serverRoster = data.rosters[me];
             if (!serverRoster || !serverRoster.slots) return false;
+            if (typeof rosterSyncState !== "undefined" && rosterSyncState &&
+                rosterSyncState.lastUploadedTeam === me &&
+                rosterSyncState.lastUploadedUpdated && serverRoster.updated &&
+                String(serverRoster.updated) < String(rosterSyncState.lastUploadedUpdated)) {
+                return false;
+            }
             var slots = {};
             LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
                 var arr = serverRoster.slots[k];
@@ -9111,7 +9123,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             var rosterChanged = false;
             if (opts.hydrateRoster !== false) rosterChanged = hydrateLeagueRoster(d);
-            if (document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
+            var nameEditWrap = document.getElementById("teamNameInputWrap");
+            var editingTeamNameInline = !!(nameEditWrap && nameEditWrap.style.display && nameEditWrap.style.display !== "none");
+            if (!editingTeamNameInline && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
                 try { renderRosterList(); } catch (e) {}
             }
             if (logosChanged && document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) {
@@ -9167,6 +9181,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return fetch(WORKER_URL + "league/" + state.leagueCode);
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) return;
+                lastLeaguePoll = Date.now();
                 var res = hydrateLeagueFromData(d, { hydrateRoster: true });
                 renderTableIfActive();
                 if (cb) cb(d);
@@ -12216,7 +12231,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
             // Buttons
             h += '<div style="display:flex;gap:8px;margin-top:16px">';
-            h += '<button class="btn teamSolidNeutral" style="flex:1;text-align:center;border-radius:4px" onclick="resetScoring();renderLeagueSettings()">\u21ba Reset Scoring</button>';
+            h += '<button class="btn teamSolidNeutral" style="flex:1;text-align:center;border-radius:4px" onclick="resetScoring()">\u21ba Reset Scoring</button>';
             h += '<button class="btn teamSolidCyan" style="flex:1;text-align:center;border-radius:4px" onclick="showPlayersView()">\u2713 Done</button>';
             h += '</div>';
             // Extra bottom space so the fixed Refresh / Scroll-to-top buttons sit below these controls at full scroll (esp. mobile)
@@ -12496,6 +12511,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function clearLeagueLocal() {
             if (state.leagueCode) clearLeagueToken(state.leagueCode);
+            cancelRosterSyncPending();
+            lastLeaguePoll = 0;
             state.leagueCode = "";
             state.leagueName = "";
             state.isCommissioner = false;
@@ -12880,22 +12897,122 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function resetScoring() {
             state.score = Object.assign({}, DEFAULT_SCORE);
             localStorage.setItem("ffScore", JSON.stringify(state.score));
-            renderLeagueSettings();
+            if (state.leagueCode && isLeagueAdmin()) syncSettingsToLeague();
+            loadAll();
+            if (document.getElementById("leagueSettingsBtn").classList.contains("active")) renderLeagueSettings();
+        }
+
+        var teamRenameBusy = false;
+
+        function renameTeamInLeagueAndApply(newTeam, opts) {
+            opts = opts || {};
+            var oldTeam = localStorage.getItem("ffTeamName") || "";
+            var code = String(state.leagueCode || "").toUpperCase();
+
+            function applyLocal() {
+                localStorage.setItem("ffTeamName", newTeam);
+                if (newTeam !== oldTeam) syncAccountTeamName(newTeam);
+                var ht = document.getElementById("headerTeam");
+                if (ht) ht.textContent = newTeam;
+                var tt = document.getElementById("teamNameText");
+                if (tt) tt.textContent = newTeam;
+                if (state.rosterViewTeam === oldTeam) state.rosterViewTeam = "";
+                if (typeof chatState !== "undefined" && chatState) {
+                    chatState.keyLeague = "__reset__";
+                    if (typeof chatEnsureSession === "function") chatEnsureSession();
+                    if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+                }
+                if (state.leagueCode) {
+                    if (typeof syncRosterToLeague === "function") syncRosterToLeague();
+                    reloadLeagueData(function() {
+                        if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                        renderMyGames();
+                        if (typeof chatFetch === "function" && typeof chatState !== "undefined" && chatState && chatState.open) chatFetch();
+                    });
+                } else {
+                    if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                    renderMyGames();
+                }
+                if (opts.onSuccess) opts.onSuccess();
+            }
+
+            function fail(msg) {
+                if (opts.onError) opts.onError(msg || "Could not rename team.");
+            }
+
+            if (!code) {
+                applyLocal();
+                return;
+            }
+            ensureLeagueToken().then(function(tokenOk) {
+                if (!tokenOk) {
+                    return { ok: false, error: "Could not authorize your team in this league. Check your connection and try again." };
+                }
+                return fetch(WORKER_URL + "league/rename-team", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: code,
+                        team: newTeam,
+                        token: getLeagueToken(code)
+                    })
+                }).then(function(r) {
+                    return r.json().catch(function() { return null; }).then(function(d) {
+                        if (!r.ok || !d || !d.ok) {
+                            return { ok: false, error: (d && d.error) || ("Could not rename team (HTTP " + r.status + ").") };
+                        }
+                        return d;
+                    });
+                });
+            }).then(function(res) {
+                if (!res || !res.ok) {
+                    fail(res && res.error);
+                    return;
+                }
+                if (String(state.leagueCode || "").toUpperCase() !== code) {
+                    fail("League changed while renaming. Rejoin and try again.");
+                    return;
+                }
+                applyLocal();
+            }).catch(function() {
+                fail("Network error. Your team name was not changed.");
+            });
         }
 
         function saveTeamNameFromRoster() {
-            var v = document.getElementById("rosterTeamName").value.trim();
-            if (v) {
-                var prevTeam = localStorage.getItem("ffTeamName") || "";
-                localStorage.setItem("ffTeamName", v);
-                if (v !== prevTeam) syncAccountTeamName(v);
-                var ht = document.getElementById("headerTeam");
-                if (ht) ht.textContent = v;
-                document.getElementById("teamNameText").textContent = v;
+            var inp = document.getElementById("rosterTeamName");
+            if (!inp) return;
+            var v = inp.value.trim();
+            if (!v) return;
+            if (v.length > 60) {
+                uiAlert("Team name must be 60 characters or fewer.", { title: "Team Name" });
+                inp.focus();
+                return;
+            }
+            var prevTeam = localStorage.getItem("ffTeamName") || "";
+            function finishLocalUi() {
+                if (inp) inp.blur();
                 document.getElementById("teamNameInputWrap").style.display = "none";
                 document.getElementById("teamNameDisplay").style.display = "flex";
-                renderMyGames();
             }
+            if (v === prevTeam) {
+                finishLocalUi();
+                return;
+            }
+            if (teamRenameBusy) return;
+            teamRenameBusy = true;
+            renameTeamInLeagueAndApply(v, {
+                onSuccess: function() {
+                    teamRenameBusy = false;
+                    finishLocalUi();
+                    if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                },
+                onError: function(msg) {
+                    teamRenameBusy = false;
+                    uiAlert(msg, { title: "Team Name" });
+                    inp.focus();
+                }
+            });
         }
 
         function promptTeamName() {
@@ -12904,10 +13021,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:17px;color:#00e5ff;margin-bottom:12px">Team Name</h2>';
             if (state.leagueCode && cur) {
-                h += '<div style="font-size:12px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.4">You\'re in a league. Changing your team name from <b>' + esc + '</b> may disconnect you from your league roster.</div>';
+                h += '<div style="font-size:12px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.4">You\'re in a league. Changing your team name from <b>' + esc + '</b> updates your team across the league (roster, schedule, waivers, trades, and logos). Earlier encrypted chat messages may still show your old name.</div>';
             }
             h += '<label for="teamNameModalInput" style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Team name</label>';
-            h += '<input id="teamNameModalInput" type="text" maxlength="40" placeholder="Enter a team name..." autocomplete="off" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:12px">';
+            h += '<input id="teamNameModalInput" type="text" maxlength="60" placeholder="Enter a team name..." autocomplete="off" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:12px">';
             h += '<div style="display:flex;gap:8px;justify-content:flex-end"><button onclick="hideModals()" style="background:#3a5252;border:none;border-radius:4px;padding:8px 14px;font-size:12px;color:#e6f5f5;cursor:pointer;font-weight:700">Cancel</button><button class="btn teamSolidCyan" onclick="confirmTeamNameModal()" style="padding:7px 16px;font-size:13px;border-radius:4px">Save</button></div>';
             document.getElementById("playerModalContent").innerHTML = h;
             document.getElementById("playerModal").classList.add("show");
@@ -12934,17 +13051,29 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 inp.focus();
                 return;
             }
+            if (v.length > 60) {
+                uiAlert("Team name must be 60 characters or fewer.", { title: "Team Name" });
+                inp.focus();
+                return;
+            }
             var cur = localStorage.getItem("ffTeamName") || "";
             if (v === cur) { hideModals(); return; }
-            localStorage.setItem("ffTeamName", v);
-            syncAccountTeamName(v);
-            var ht = document.getElementById("headerTeam");
-            if (ht) ht.textContent = v;
-            var tt = document.getElementById("teamNameText");
-            if (tt) tt.textContent = v;
-            hideModals();
-            if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
-            renderMyGames();
+            if (teamRenameBusy) return;
+            teamRenameBusy = true;
+            renameTeamInLeagueAndApply(v, {
+                onSuccess: function() {
+                    teamRenameBusy = false;
+                    hideModals();
+                },
+                onError: function(msg) {
+                    teamRenameBusy = false;
+                    uiAlert(msg, { title: "Team Name" });
+                    if (inp) {
+                        inp.style.borderColor = "#f44";
+                        inp.focus();
+                    }
+                }
+            });
         }
 
         function editTeamName() {
@@ -13277,32 +13406,164 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return map;
         }
 
+        var rosterSyncState = {
+            generation: 0,
+            inFlight: false,
+            dirty: false,
+            retryTimer: null,
+            retries: 0,
+            waiters: [],
+            lastError: "",
+            lastAlertKey: "",
+            lastAlertAt: 0,
+            lastUploadedTeam: "",
+            lastUploadedUpdated: ""
+        };
+        var ROSTER_SYNC_RETRY_DELAYS = [2000, 5000, 10000];
+
+        function rosterSyncSettle(ok) {
+            var list = rosterSyncState.waiters.slice();
+            rosterSyncState.waiters = [];
+            for (var i = 0; i < list.length; i++) {
+                try { list[i](!!ok); } catch (e) {}
+            }
+        }
+
+        function cancelRosterSyncPending() {
+            rosterSyncState.generation++;
+            if (rosterSyncState.retryTimer) {
+                clearTimeout(rosterSyncState.retryTimer);
+                rosterSyncState.retryTimer = null;
+            }
+            rosterSyncState.inFlight = false;
+            rosterSyncState.dirty = false;
+            rosterSyncState.retries = 0;
+            rosterSyncState.lastError = "";
+            rosterSyncState.lastUploadedTeam = "";
+            rosterSyncState.lastUploadedUpdated = "";
+            rosterSyncSettle(false);
+        }
+
+        function rosterSyncErrorAlert(message) {
+            var msg = String(message || "Could not save roster changes.");
+            var now = Date.now();
+            if (rosterSyncState.lastAlertKey === msg && now - rosterSyncState.lastAlertAt < 60000) return;
+            rosterSyncState.lastAlertKey = msg;
+            rosterSyncState.lastAlertAt = now;
+            uiAlert("Your roster changes were not saved to the league: " + msg, { title: "Roster Not Saved" });
+        }
+
+        function rosterSyncHandleFailure(gen, code, team, retryable, message) {
+            if (gen !== rosterSyncState.generation) return;
+            rosterSyncState.inFlight = false;
+            rosterSyncState.lastError = message || "";
+            var stale = state.leagueCode !== code || (localStorage.getItem("ffTeamName") || "") !== team;
+            if (stale) {
+                if (rosterSyncState.dirty) {
+                    rosterSyncState.retries = 0;
+                    attemptRosterSync();
+                } else {
+                    rosterSyncState.retries = 0;
+                    rosterSyncSettle(false);
+                }
+                return;
+            }
+            if (retryable && rosterSyncState.retries < ROSTER_SYNC_RETRY_DELAYS.length) {
+                var delay = ROSTER_SYNC_RETRY_DELAYS[rosterSyncState.retries] || 10000;
+                rosterSyncState.retries++;
+                rosterSyncState.retryTimer = setTimeout(function() {
+                    rosterSyncState.retryTimer = null;
+                    if (gen !== rosterSyncState.generation) return;
+                    attemptRosterSync();
+                }, delay);
+                return;
+            }
+            if (retryable) message = "Could not reach the league server. Check your connection; your latest roster is still saved on this device.";
+            console.warn("Roster sync rejected:", message);
+            rosterSyncErrorAlert(message);
+            rosterSyncState.retries = 0;
+            if (rosterSyncState.dirty) {
+                attemptRosterSync();
+            } else {
+                rosterSyncSettle(false);
+            }
+        }
+
+        function attemptRosterSync() {
+            if (rosterSyncState.inFlight || rosterSyncState.retryTimer) return;
+            if (!state.leagueCode) { rosterSyncState.dirty = false; rosterSyncSettle(false); return; }
+            var code = String(state.leagueCode || "").toUpperCase();
+            var team = localStorage.getItem("ffTeamName") || "";
+            var token = getLeagueToken(code);
+            if (!team || !token) { rosterSyncState.dirty = false; rosterSyncSettle(false); return; }
+            var gen = rosterSyncState.generation;
+            var slots = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                var arr = state.rosterSlots && state.rosterSlots[k];
+                slots[k] = Array.isArray(arr) ? arr.slice() : [];
+            });
+            var positions = {};
+            try { positions = getRosterPositionsMap(slots); } catch (e) {}
+            var week = state.nflWeek || getViewWeek();
+            rosterSyncState.inFlight = true;
+            rosterSyncState.dirty = false;
+            fetch(WORKER_URL + "league/roster", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: code,
+                    token: token,
+                    team: team,
+                    slots: slots,
+                    positions: positions,
+                    week: week
+                })
+            }).then(function(r) {
+                return r.json().catch(function() { return null; }).then(function(d) {
+                    return { ok: r.ok, status: r.status, data: d };
+                });
+            }).then(function(res) {
+                if (gen !== rosterSyncState.generation) return;
+                rosterSyncState.inFlight = false;
+                var d = res && res.data;
+                if (res && res.ok && d && d.ok) {
+                    rosterSyncState.retries = 0;
+                    rosterSyncState.lastError = "";
+                    if (d.roster) {
+                        rosterSyncState.lastUploadedTeam = team;
+                        rosterSyncState.lastUploadedUpdated = d.roster.updated || "";
+                        if (state.leagueCode === code && state.leagueData && state.leagueData.rosters && (localStorage.getItem("ffTeamName") || "") === team) {
+                            state.leagueData.rosters[team] = d.roster;
+                        }
+                    }
+                    if (rosterSyncState.dirty) {
+                        attemptRosterSync();
+                    } else {
+                        rosterSyncSettle(true);
+                    }
+                    return;
+                }
+                var status = res ? res.status : 0;
+                var explicitReject = !!(d && typeof d === "object" && d.ok === false);
+                var retryable = !explicitReject && (!res || status === 0 || status === 200 || status === 408 || status === 429 || status >= 500);
+                var message = (d && d.error) || (status ? ("HTTP " + status) : "Network error");
+                rosterSyncHandleFailure(gen, code, team, retryable, message);
+            }).catch(function() {
+                rosterSyncHandleFailure(gen, code, team, true, "Network error");
+            });
+        }
+
         function syncRosterToLeague() {
             if (!state.leagueCode) return Promise.resolve(false);
             var team = localStorage.getItem("ffTeamName") || "";
             if (!team) return Promise.resolve(false);
             var token = getLeagueToken(state.leagueCode);
             if (!token) return Promise.resolve(false);
-            var week = state.nflWeek || getViewWeek();
-            return fetch(WORKER_URL + "league/roster", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    code: state.leagueCode,
-                    token: token,
-                    team: team,
-                    slots: state.rosterSlots,
-                    positions: getRosterPositionsMap(state.rosterSlots),
-                    week: week
-                })
-            }).then(function(r) { return r.json(); }).then(function(d) {
-                if (d && d.ok && state.leagueData && state.leagueData.rosters) {
-                    state.leagueData.rosters[team] = d.roster;
-                } else if (d && d.error) {
-                    console.warn("Roster sync rejected:", d.error);
-                }
-                return !!(d && d.ok);
-            }).catch(function() { return false; });
+            rosterSyncState.dirty = true;
+            return new Promise(function(resolve) {
+                rosterSyncState.waiters.push(resolve);
+                if (!rosterSyncState.inFlight && !rosterSyncState.retryTimer) attemptRosterSync();
+            });
         }
 
         function getSlotPos(slot) {
@@ -14553,6 +14814,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             });
         });
         var lastLightRefresh = 0;
+        var lastLeaguePoll = 0;
         var lastStandingsRender = 0;
         var lastStandingsAutoKey = "";
         async function lightRefresh() {
@@ -14604,7 +14866,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 computeTouchAverages();
                 renderTableIfActive();
                 renderMyGames();
-                if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                var lightNameWrap = document.getElementById("teamNameInputWrap");
+                var lightEditingName = !!(lightNameWrap && lightNameWrap.style.display && lightNameWrap.style.display !== "none");
+                if (!lightEditingName && document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
                 if (state.leagueCode && document.getElementById("leagueSettingsBtn").classList.contains("active") && leagueTab === "scoreboard") {
                     var sbSel = document.getElementById("scoreboardWeek");
                     renderScoreboardWeek(sbSel ? sbSel.value : week);
@@ -14629,13 +14893,41 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!el) return;
             renderLeagueStandings(el);
         }
+        function leaguePollBlocked() {
+            if (document.hidden || !state.leagueCode || !state.loaded) return true;
+            if (rosterSyncPending()) return true;
+            var ae = document.activeElement;
+            if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return true;
+            if (document.querySelector(".modal.show")) return true;
+            var dlg = document.getElementById("appDialogOverlay");
+            if (dlg && dlg.classList.contains("show")) return true;
+            var nameWrap = document.getElementById("teamNameInputWrap");
+            if (nameWrap && nameWrap.style.display && nameWrap.style.display !== "none") return true;
+            return false;
+        }
+        function refreshLeagueFromPoll() {
+            if (Date.now() - lastLeaguePoll < 30000) return;
+            if (leaguePollBlocked()) return;
+            lastLeaguePoll = Date.now();
+            reloadLeagueData(function() {
+                var lsBtn = document.getElementById("leagueSettingsBtn");
+                if (lsBtn && lsBtn.classList.contains("active") && leagueTab === "rules") {
+                    var ae = document.activeElement;
+                    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
+                    try { renderLeagueSettings(); } catch (e) {}
+                }
+            });
+        }
         setInterval(function() {
             if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
             refreshStandingsOnTuesday();
             maybeRefreshWaiverClear();
+            refreshLeagueFromPoll();
         }, 15000);
         document.addEventListener("visibilitychange", function() {
-            if (!document.hidden && Date.now() - lastLightRefresh >= 110000) lightRefresh();
+            if (document.hidden) return;
+            if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
+            refreshLeagueFromPoll();
         });
         document.body.insertAdjacentHTML("beforeend", '<button id="scrollTopBtn" onclick="scrollPageTop()" title="Scroll to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18.5 15.5 12 9 5.5 15.5"></polyline></svg></button><button id="refreshBtn" onclick="loadAll()" title="Refresh" aria-label="Refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></button>');
         function scrollPageTop() {
