@@ -15870,10 +15870,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var email = localStorage.getItem("ffUserEmail") || "–";
             var team = localStorage.getItem("ffTeamName") || "–";
             var registered = isLoggedIn();
-            var skipped = localStorage.getItem("ffUserSkipped") === "1";
             document.getElementById("acctEmail").textContent = registered ? email : "–";
             document.getElementById("acctTeam").textContent = team;
-            document.getElementById("acctAuthBtn").textContent = (registered || skipped) ? "Log Out" : "Log In";
+            document.getElementById("acctAuthBtn").textContent = registered ? "Log Out" : "Log In";
             var del = document.getElementById("acctDeleteBtn");
             if (del) del.style.display = registered ? "" : "none";
             setAcctStatus("", false);
@@ -16228,17 +16227,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function updateBurgerAccount() {
             var registered = isLoggedIn();
-            var skipped = localStorage.getItem("ffUserSkipped") === "1";
             var btn = document.getElementById("acctAuthBtn");
-            if (btn) btn.textContent = (registered || skipped) ? "Log Out" : "Log In";
+            if (btn) btn.textContent = registered ? "Log Out" : "Log In";
             var del = document.getElementById("acctDeleteBtn");
             if (del) del.style.display = registered ? "" : "none";
         }
 
         function burgerAuthClick() {
             var registered = isLoggedIn();
-            var skipped = localStorage.getItem("ffUserSkipped") === "1";
-            if (registered || skipped) {
+            if (registered) {
                 var token = localStorage.getItem("ffAuthToken") || "";
                 if (token) authPost("auth/logout", { token: token }).catch(function() {});
                 clearLocalAuth();
