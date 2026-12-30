@@ -1473,6 +1473,15 @@
             border-color: rgba(255, 68, 68, 0.4)
         }
 
+        .chatMsg.system.waiver {
+            background: rgba(255, 201, 51, 0.06);
+            border-color: rgba(255, 201, 51, 0.28)
+        }
+
+        .chatMsg.system.waiver .chatMeta {
+            color: #ffd766
+        }
+
         .chatMsg.system .chatMeta {
             color: #6ee;
             font-size: 9px;
@@ -3667,7 +3676,7 @@
             <div class="chatLock">🔒 End-to-end encrypted · only your league can read these messages</div>
             <div class="chatTabs" id="chatTabs"></div>
             <div class="chatMessages" id="chatMessages"></div>
-            <div class="chatInputRow">
+            <div class="chatInputRow" id="chatInputRow">
                 <input id="chatInput" type="text" maxlength="1000" placeholder="Message your league..." autocomplete="off" onkeydown="if(event.key==='Enter')sendChatMessage()">
                 <button id="chatSendBtn" onclick="sendChatMessage()">Send</button>
             </div>
@@ -16987,14 +16996,18 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             chatState.postedNotifs[key] = true;
             var ts = Number(n.ts) || Date.now();
             var outcome = String(n.outcome || "");
+            var type = String(n.type || "");
+            var actor = String(n.actor || "");
             var payload = {
                 from: "League Alert",
                 text: String(n.text),
                 ts: ts,
                 cid: cid,
-                channel: "league",
+                channel: "alerts",
                 system: true,
                 outcome: outcome,
+                type: type,
+                actor: actor,
                 notifId: notifId
             };
             try {
@@ -17015,9 +17028,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     from: "League Alert",
                     text: payload.text,
                     ts: ts,
-                    channel: "league",
+                    channel: "alerts",
                     system: true,
                     outcome: outcome,
+                    type: type,
+                    actor: actor,
                     notifId: notifId
                 });
                 chatState.messages.sort(function(a, b) { return a.ts - b.ts; });
@@ -17044,12 +17059,18 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (n && n.id && Number(n.ts) > seenTs) fresh.push(n);
                 });
                 if (fresh.length) {
-                    var newest = fresh[0];
-                    fresh.forEach(function(n) { if (Number(n.ts) > Number(newest.ts)) newest = n; });
-                    try { localStorage.setItem(key, String(Number(newest.ts) || 0)); } catch (e) {}
-                    var modal = document.getElementById("chatModal");
-                    var chatVisible = !!(modal && modal.classList.contains("show") && chatState.channel === "league" && !document.hidden);
-                    if (!chatVisible) showTradeToast(newest.text, String(newest.outcome || ""));
+                    var newestAny = fresh[0];
+                    fresh.forEach(function(n) { if (Number(n.ts) > Number(newestAny.ts)) newestAny = n; });
+                    try { localStorage.setItem(key, String(Number(newestAny.ts) || 0)); } catch (e) {}
+                    var me = chatMe();
+                    var toastFresh = fresh.filter(function(n) { return String(n.actor || "") !== me; });
+                    if (toastFresh.length) {
+                        var newest = toastFresh[0];
+                        toastFresh.forEach(function(n) { if (Number(n.ts) > Number(newest.ts)) newest = n; });
+                        var modal = document.getElementById("chatModal");
+                        var chatVisible = !!(modal && modal.classList.contains("show") && chatState.channel === "alerts" && !document.hidden);
+                        if (!chatVisible) showTradeToast(newest.text, String(newest.outcome || ""));
+                    }
                 }
             }
             for (var i = 0; i < list.length; i++) {
@@ -17080,7 +17101,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var el = document.getElementById("tradeToast");
             if (el) el.classList.remove("show");
             if (chatState.alertTimer) { clearTimeout(chatState.alertTimer); chatState.alertTimer = null; }
-            if (state.leagueCode) openLeagueChat("league");
+            if (state.leagueCode) openLeagueChat("alerts");
         }
 
         function chatEnsureSession() {
@@ -17103,12 +17124,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var me = chatMe();
             var seenTs = (chatState.seen || {})[ch] || 0;
             return chatState.messages.some(function(m) {
-                return m.channel === ch && m.from !== me && m.ts > seenTs;
+                return m.channel === ch && m.from !== me && m.actor !== me && m.ts > seenTs;
             });
         }
 
         function chatHasUnread() {
             var me = chatMe();
+            if (chatChannelUnread("alerts")) return true;
             if (chatChannelUnread("league")) return true;
             return chatState.teams.some(function(t) {
                 return t && t !== me && chatChannelUnread("dm:" + t);
@@ -17119,7 +17141,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var me = chatMe();
             var latest = 0;
             chatState.messages.forEach(function(m) {
-                if (m.channel === ch && m.from !== me && m.ts > latest) latest = m.ts;
+                if (m.channel === ch && m.from !== me && m.actor !== me && m.ts > latest) latest = m.ts;
             });
             if (latest > ((chatState.seen || {})[ch] || 0)) {
                 chatState.seen[ch] = latest;
@@ -17176,11 +17198,24 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 .then(function() { chatState.teamsLoaded = true; });
         }
 
+        function chatAlertLabel(m) {
+            var t = String(m && m.type || "");
+            if (t.indexOf("trade") === 0) return "Trade Alert";
+            if (!t && m && (m.outcome || /^(review|result)_/.test(String(m.notifId || "")))) return "Trade Alert";
+            if (t === "settings") return "League Rules";
+            if (t === "waiver") return "Waiver Wire";
+            if (t === "free_agent") return "Free Agency";
+            if (t === "schedule") return "Schedule";
+            if (t === "league") return "League Update";
+            return "League Alert";
+        }
+
         function chatRenderTabs() {
             var el = document.getElementById("chatTabs");
             if (!el) return;
             var me = chatMe();
             var h = '<button class="chatTab' + (chatState.channel === "league" ? " active" : "") + '" onclick="setChatChannel(\'league\')">League' + (chatChannelUnread("league") ? '<span class="tabDot"></span>' : '') + '</button>';
+            h += '<button class="chatTab' + (chatState.channel === "alerts" ? " active" : "") + '" onclick="setChatChannel(\'alerts\')">Alerts' + (chatChannelUnread("alerts") ? '<span class="tabDot"></span>' : '') + '</button>';
             chatState.teams.forEach(function(t) {
                 if (!t || t === me) return;
                 var ch = "dm:" + t;
@@ -17193,6 +17228,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var el = document.getElementById("chatMessages");
             var st = document.getElementById("chatStatus");
             if (!el) return;
+            var inputRow = document.getElementById("chatInputRow");
+            if (inputRow) inputRow.style.display = chatState.channel === "alerts" ? "none" : "flex";
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="chatEmpty">Join or create a league to chat with your league.</div>';
                 if (st) st.textContent = "";
@@ -17206,15 +17243,21 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var me = chatMe();
                 var list = chatState.messages.filter(function(m) { return m.channel === chatState.channel; });
                 if (!list.length) {
-                    el.innerHTML = '<div class="chatEmpty">' + (chatState.channel === "league" ? "No messages yet. Say something to your league!" : "No messages yet. This is a private encrypted chat.") + '</div>';
+                    var emptyMsg = chatState.channel === "league"
+                        ? "No messages yet. Say something to your league!"
+                        : (chatState.channel === "alerts"
+                            ? "No league alerts yet. League rules changes, waiver pickups, and trade news will show up here."
+                            : "No messages yet. This is a private encrypted chat.");
+                    el.innerHTML = '<div class="chatEmpty">' + emptyMsg + '</div>';
                 } else {
                     var h = "";
                     list.forEach(function(m) {
                         var mine = m.from === me && !m.system;
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
                         var isTrade = !!(m.trade || m.tradeId);
-                        var sysCls = m.system ? " system" + (m.outcome === "accepted" || m.outcome === "vetoed" ? " " + m.outcome : "") : "";
-                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + sysCls + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : (m.system ? "League Alert" : m.from)) + ' · ' + t + '</div>';
+                        var isWaiver = m.system && (m.type === "waiver" || m.type === "free_agent");
+                        var sysCls = m.system ? " system" + (m.outcome === "accepted" || m.outcome === "vetoed" ? " " + m.outcome : "") + (isWaiver ? " waiver" : "") : "";
+                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + sysCls + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : (m.system ? chatAlertLabel(m) : m.from)) + ' · ' + t + '</div>';
                         if (isTrade) h += chatTradeCardHtml(m);
                         else h += chatEsc(m.text);
                         if (!mine && !m.system) h += '<button class="chatReportBtn" type="button" data-cid="' + chatEsc(m.cid || "") + '" onclick="reportChatMessage(this)">Report</button>';
@@ -17274,7 +17317,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (chatState.seenCids[cid]) continue;
                 chatState.seenCids[cid] = true;
                 var channel = "league";
-                if (payload.channel && payload.channel.indexOf("dm:") === 0) {
+                if (payload.system) {
+                    channel = "alerts";
+                } else if (payload.channel === "alerts") {
+                    channel = "alerts";
+                } else if (payload.channel && payload.channel.indexOf("dm:") === 0) {
                     var to = payload.channel.slice(3);
                     channel = "dm:" + (to === me ? payload.from : to);
                 }
@@ -17293,6 +17340,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (payload.system) {
                     msg.system = true;
                     msg.outcome = String(payload.outcome || "");
+                    msg.type = String(payload.type || "");
+                    msg.actor = String(payload.actor || "");
                     msg.notifId = String(payload.notifId || "");
                 }
                 chatState.messages.push(msg);
@@ -17338,6 +17387,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         async function sendChatMessage() {
             if (!state.leagueCode) return;
+            if (chatState.channel === "alerts") return;
             var input = document.getElementById("chatInput");
             var st = document.getElementById("chatStatus");
             var text = ((input && input.value) || "").trim();
@@ -17450,7 +17500,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             chatState.pollTimer = setInterval(function() {
                 if (chatState.open && state.leagueCode && chatMe()) chatFetch();
             }, 5000);
-            setTimeout(function() { var inp = document.getElementById("chatInput"); if (inp) inp.focus(); }, 100);
+            setTimeout(function() {
+                if (chatState.channel === "alerts") return;
+                var inp = document.getElementById("chatInput");
+                if (inp) inp.focus();
+            }, 100);
         }
 
         function toggleLeagueChat() {
