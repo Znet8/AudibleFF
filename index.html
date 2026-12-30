@@ -4072,6 +4072,8 @@
             selectedRoster: null,
             rosterViewTeam: "",
             dynasty: localStorage.getItem("ffDynasty") === "1",
+            dynastyTradeTiming: normalizeDynastyTradeTiming(localStorage.getItem("ffDynastyTradeTiming")),
+            dynastyTradeStartDate: normalizeDynastyTradeStartDate(localStorage.getItem("ffDynastyTradeStartDate")),
 salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueStartYear: parseInt(localStorage.getItem("ffLeagueStartYear") || "2024"),
             salaryCap: parseFloat(localStorage.getItem("ffSalaryCap") || "200"),
@@ -4137,7 +4139,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             tradeBlock: [],
             trades: [],
             dynastyLedger: null,
-            draft: null
+            draft: null,
+            tradeWindow: null
         };
         if (state.playoffStyle === "double") state.playoffStyle = "single";
 
@@ -4157,7 +4160,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             refreshForceQueued: false
         };
         var DRAFT_POS_LIST = ["QB", "RB", "WR", "TE", "K", "D/ST"];
-        var DRAFT_LOCK_MSG = "Player additions and trades are locked until the league draft is completed. Lineup moves and drops are still allowed.";
+        var DRAFT_LOCK_MSG = "Player additions are locked until the league draft is completed. Lineup moves and drops are still allowed.";
+        var TRADE_LOCK_MSG = "Trades are locked until the league draft is completed.";
 
         // Mascot logos are bundled directly into this page (as WebP data URLs)
         // so they always display, no matter where index.html is hosted.
@@ -9061,6 +9065,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 maxTradesPerWeek: state.maxTradesPerWeek,
                 maxTradesPerSeason: state.maxTradesPerSeason,
                 dynasty: !!state.dynasty,
+                dynastyTradeTiming: normalizeDynastyTradeTiming(state.dynastyTradeTiming),
+                dynastyTradeStartDate: normalizeDynastyTradeStartDate(state.dynastyTradeStartDate),
                 leagueStartYear: state.leagueStartYear,
                 salaryEnabled: !!state.salaryEnabled,
                 salaryCap: state.salaryCap,
@@ -9094,7 +9100,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle, state.tiebreaker,
                 state.waiverPriority, state.lineupDeadline, state.maxLineupChanges, state.minStarters,
                 state.tradeDeadlineWeek, state.vetoPeriod, state.tradeRuling, state.maxTradesPerWeek, state.maxTradesPerSeason,
-                state.dynasty, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
+                state.dynasty, state.dynastyTradeTiming, state.dynastyTradeStartDate, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
                 state.rookieDraftYear, state.freeAgencyOpenWeek, state.freeAgencyCloseWeek, state.maxDynastyRoster,
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
                 state.lineupRB, state.lineupWR, state.lineupTE, state.lineupFlex, state.superflexCount,
@@ -9129,6 +9135,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             num("maxTradesPerWeek", state.maxTradesPerWeek);
             num("maxTradesPerSeason", state.maxTradesPerSeason);
             if (settings.dynasty !== undefined) state.dynasty = !!settings.dynasty;
+            if (settings.dynastyTradeTiming !== undefined) state.dynastyTradeTiming = normalizeDynastyTradeTiming(settings.dynastyTradeTiming);
+            if (settings.dynastyTradeStartDate !== undefined) state.dynastyTradeStartDate = normalizeDynastyTradeStartDate(settings.dynastyTradeStartDate);
             num("leagueStartYear", state.leagueStartYear);
             if (settings.salaryEnabled !== undefined) state.salaryEnabled = !!settings.salaryEnabled;
             num("salaryCap", state.salaryCap);
@@ -9185,6 +9193,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffMaxTradesPerWeek", String(state.maxTradesPerWeek));
             localStorage.setItem("ffMaxTradesPerSeason", String(state.maxTradesPerSeason));
             localStorage.setItem("ffDynasty", state.dynasty ? "1" : "0");
+            localStorage.setItem("ffDynastyTradeTiming", normalizeDynastyTradeTiming(state.dynastyTradeTiming));
+            localStorage.setItem("ffDynastyTradeStartDate", normalizeDynastyTradeStartDate(state.dynastyTradeStartDate));
             localStorage.setItem("ffLeagueStartYear", String(state.leagueStartYear));
             localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
             localStorage.setItem("ffSalaryCap", String(state.salaryCap));
@@ -9210,7 +9220,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle, state.tiebreaker,
                 state.waiverPriority, state.lineupDeadline, state.maxLineupChanges, state.minStarters,
                 state.tradeDeadlineWeek, state.vetoPeriod, state.tradeRuling, state.maxTradesPerWeek, state.maxTradesPerSeason,
-                state.dynasty, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
+                state.dynasty, state.dynastyTradeTiming, state.dynastyTradeStartDate, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
                 state.rookieDraftYear, state.freeAgencyOpenWeek, state.freeAgencyCloseWeek, state.maxDynastyRoster,
                 state.forfeitRule, state.commissionerOverride, state.draftPickTrading, state.lineupQB,
                 state.lineupRB, state.lineupWR, state.lineupTE, state.lineupFlex, state.superflexCount,
@@ -9248,6 +9258,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                             localStorage.setItem("ffCoCommissioner", state.coCommissioner);
                         }
                     }
+                    if (d.tradeWindow !== undefined) state.tradeWindow = (d.tradeWindow && typeof d.tradeWindow === "object") ? d.tradeWindow : null;
                     if (cb) cb(true);
                     return true;
                 }
@@ -9299,6 +9310,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.tradeBlock = d.tradeBlock || [];
             state.trades = d.trades || [];
             state.dynastyLedger = d.dynasty || null;
+            state.tradeWindow = (d.tradeWindow && typeof d.tradeWindow === "object") ? d.tradeWindow : null;
             var prevDraftState = state.draft || null;
             state.draft = (d && d.draft && typeof d.draft === "object") ? d.draft : null;
             state.leagueLineups = d.lineups || {};
@@ -9892,13 +9904,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return '<button class="addSolidBtn claim" onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'drop\')">Release</button>';
             }
             var owner = getOtherTeamOwner(name);
-            var draftLocked = isDraftLocked();
-            if (draftLocked) {
-                var lockedLabel = owner ? "Trade Locked" : "Add Locked";
-                return '<button class="addSolidBtn ' + (owner ? "trade" : "claim") + '" disabled title="Locked until the league draft is completed" style="opacity:0.45;cursor:not-allowed">' + lockedLabel + '</button>';
-            }
             if (owner) {
+                if (isTradeLocked()) {
+                    return '<button class="addSolidBtn trade" disabled title="' + addFlowEsc(getTradeLockMessage()) + '" style="opacity:0.45;cursor:not-allowed">Trade Locked</button>';
+                }
                 return '<button class="addSolidBtn trade" onclick="openTradeProposal(\'' + name.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Trade</button>';
+            }
+            if (isDraftLocked()) {
+                return '<button class="addSolidBtn claim" disabled title="Player additions are locked until the league draft is completed" style="opacity:0.45;cursor:not-allowed">Add Locked</button>';
             }
             if (canAddImmediately(name)) {
                 return '<button class="addSolidBtn" onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')">+ Add</button>';
@@ -11010,7 +11023,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var trades = d.trades || [];
                 var dyn = d.dynasty || null;
                 var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">Trading</div>';
-                if (isDraftLocked()) h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Trades and player additions are locked until the league draft is completed. You can still decline or cancel offers, and make lineup moves or drops.</div>';
+                if (isTradeLocked()) h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">' + addFlowEsc(getTradeLockMessage()) + ' You can still decline or cancel offers, and make lineup moves or drops.</div>';
+                else if (isDraftLocked()) h += '<div style="font-size:11px;color:#4f4;background:rgba(68,255,68,0.06);border:1px solid rgba(68,255,68,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Dynasty pre-draft trading is open. Player additions and waiver claims remain locked until the league draft is completed.</div>';
 
                 h += '<div class="pmSec" style="margin-top:0"><h4>My Trade Block</h4>';
                 var myBlock = tb.filter(function(e) { return e.team === me; });
@@ -11133,8 +11147,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function castTradeVote(proposalId, vote) {
-            if (isDraftLocked()) {
-                uiAlert("Trade voting and finalization are locked until the league draft is completed.", { title: "Draft Lock" });
+            if (isTradeLocked()) {
+                uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
                 return;
             }
             fetch(WORKER_URL + "league/trade-vote", {
@@ -11177,8 +11191,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function openTradeProposal(targetName, owner) {
             if (!state.leagueCode) return;
-            if (isDraftLocked()) {
-                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+            if (isTradeLocked()) {
+                uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
                 return;
             }
             reloadLeagueData(function(d) {
@@ -11217,8 +11231,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function submitTradeProposal(from, to) {
-            if (isDraftLocked()) {
-                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+            if (isTradeLocked()) {
+                uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
                 return;
             }
             var offer = {
@@ -11287,8 +11301,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:16px;margin-bottom:10px">Trade ' + addFlowEsc(shortName(name)) + '</h2>';
             if (pos) h += '<div style="font-size:12px;color:#888;margin-bottom:12px">' + addFlowEsc(displayPos(pos)) + '</div>';
-            var tradeLocked = isDraftLocked();
-            if (tradeLocked) h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 9px;margin-bottom:10px;line-height:1.4">Trades are locked until the league draft is completed.</div>';
+            var tradeLocked = isTradeLocked();
+            if (tradeLocked) h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 9px;margin-bottom:10px;line-height:1.4">' + addFlowEsc(getTradeLockMessage()) + '</div>';
             h += '<div style="display:flex;flex-direction:column;gap:10px">';
             h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:12px;border-radius:6px" data-trade-player="' + nameAttr + '" onclick="addPlayerToTradeBlockFromChooser(this.getAttribute(\'data-trade-player\'))">Add to Trade Block</button>';
             if (tradeLocked) h += '<button class="btn teamSolidBlue" style="width:100%;text-align:center;padding:12px;border-radius:6px;opacity:0.45;cursor:not-allowed" disabled>Start a Trade (Locked)</button>';
@@ -11366,8 +11380,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function showTradeTeamChooser(name) {
             var ctx = tradeRequireContext();
             if (!ctx) return;
-            if (isDraftLocked()) {
-                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+            if (isTradeLocked()) {
+                uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
                 return;
             }
             showTradeModalLoading("Start a Trade", "Loading teams...");
@@ -11493,8 +11507,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             opts = opts || {};
             var ctx = tradeRequireContext();
             if (!ctx) return;
-            if (isDraftLocked()) {
-                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+            if (isTradeLocked()) {
+                uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
                 return;
             }
             var mode = opts.mode === "counter" ? "counter" : "new";
@@ -11623,11 +11637,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function submitDirectTradeOffer() {
             if (!dtState || dtState.sending) return;
-            if (isDraftLocked()) {
-                var dtLockMsg = DRAFT_LOCK_MSG;
+            if (isTradeLocked()) {
+                var dtLockMsg = getTradeLockMessage();
                 var dtLockStatus = document.getElementById("dtStatus");
                 if (dtLockStatus) { dtLockStatus.textContent = dtLockMsg; dtLockStatus.style.color = "#f66"; }
-                else uiAlert(dtLockMsg, { title: "Draft Lock" });
+                else uiAlert(dtLockMsg, { title: "Trade Lock" });
                 return;
             }
             var st = dtState;
@@ -11854,8 +11868,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (statusInfo.cls === "invalid" && (offer.invalidReason || base.invalidReason)) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.invalidReason || base.invalidReason)) + '</div>';
             if (statusInfo.cls === "cancelled" && (offer.cancelReason || base.cancelReason)) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.cancelReason || base.cancelReason)) + '</div>';
             if (statusInfo.cls === "pending" && id) {
-                var tradeDraftLocked = isDraftLocked();
-                if (tradeDraftLocked) h += '<div class="chatTradeNote" style="color:#fa0">Trading is locked until the league draft is completed.</div>';
+                var tradeDraftLocked = isTradeLocked();
+                if (tradeDraftLocked) h += '<div class="chatTradeNote" style="color:#fa0">' + chatEsc(getTradeLockMessage()) + '</div>';
                 if (to === me && from !== me) {
                     h += '<div class="chatTradeActions">';
                     if (!tradeDraftLocked) {
@@ -11910,9 +11924,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function respondToTradeOffer(action, offerId, btn) {
             if (!offerId) return;
-            if (action === "accept" && isDraftLocked()) {
+            if (action === "accept" && isTradeLocked()) {
                 if (btn) btn.disabled = false;
-                uiAlert("Trade offers cannot be accepted until the league draft is completed. You can still decline or cancel offers.", { title: "Draft Lock" });
+                uiAlert(getTradeLockMessage() + " You can still decline or cancel offers.", { title: "Trade Lock" });
                 return;
             }
             if (btn) btn.disabled = true;
@@ -11979,7 +11993,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
             if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
-            if (isDraftLocked()) { uiAlert("Trade offers cannot be accepted until the league draft is completed. You can still decline or cancel offers.", { title: "Draft Lock" }); return; }
+            if (isTradeLocked()) { uiAlert(getTradeLockMessage() + " You can still decline or cancel offers.", { title: "Trade Lock" }); return; }
             if (offer.to !== chatMe()) { uiAlert("Only the receiving team can accept this offer.", { title: "Trade Offer" }); return; }
             if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             var ruling = currentTradeRuling();
@@ -12019,7 +12033,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
             if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
-            if (isDraftLocked()) { uiAlert("Trade offers cannot be countered until the league draft is completed. You can still decline or cancel offers.", { title: "Draft Lock" }); return; }
+            if (isTradeLocked()) { uiAlert(getTradeLockMessage() + " You can still decline or cancel offers.", { title: "Trade Lock" }); return; }
             if (offer.to !== chatMe()) { uiAlert("Only the receiving team can counter this offer.", { title: "Trade Offer" }); return; }
             if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             openDirectTradeBuilder({ mode: "counter", offerId: id, original: offer });
@@ -12149,6 +12163,79 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         // ===== Live Draft client =====
+        function normalizeDynastyTradeTiming(value) {
+            return ["after_draft", "season_end", "date"].indexOf(value) >= 0 ? value : "after_draft";
+        }
+
+        function normalizeDynastyTradeStartDate(value) {
+            var ds = String(value === undefined || value === null ? "" : value).trim();
+            var m = ds.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return "";
+            var y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+            var dt = new Date(Date.UTC(y, mo - 1, da));
+            if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== da) return "";
+            return ds;
+        }
+
+        function nflOffseasonByDate(now) {
+            var info = getETDateInfo(now);
+            var parts = String(info.dateKey || "").split("-");
+            var md = Number(parts[1]) * 100 + Number(parts[2]);
+            return md >= 215 && md <= 831;
+        }
+
+        function nflSeasonHasEndedClient(now) {
+            if (nflOffseasonByDate(now)) return true;
+            try {
+                return isSeasonCompleted(getNflSeasonContext().season);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function getClientTradeWindow() {
+            var draftActive = !!(state.draft && state.draft.status !== "completed");
+            var timing = normalizeDynastyTradeTiming(state.dynastyTradeTiming);
+            var startDate = normalizeDynastyTradeStartDate(state.dynastyTradeStartDate);
+            var sw = state.tradeWindow;
+            if (sw && typeof sw === "object" && !!sw.draftActive === draftActive &&
+                sw.mode === timing && String(sw.startDate || "") === startDate &&
+                (state.dynasty ? sw.reason !== "not_dynasty" : sw.reason === "not_dynasty")) {
+                return sw;
+            }
+            if (!draftActive) {
+                return { draftActive: false, locked: false, preDraftWindowOpen: false, windowOpen: true, mode: timing, startDate: startDate, seasonEnded: false, reason: state.draft ? "draft_completed" : "no_draft" };
+            }
+            if (!state.dynasty) {
+                return { draftActive: true, locked: true, preDraftWindowOpen: false, windowOpen: false, mode: timing, startDate: startDate, seasonEnded: false, reason: "not_dynasty" };
+            }
+            var openNow = false;
+            if (timing === "season_end") openNow = nflSeasonHasEndedClient();
+            else if (timing === "date" && startDate) openNow = getETDateInfo().dateKey >= startDate;
+            var reason = "after_draft";
+            if (openNow) reason = timing === "date" ? "start_date_reached" : (timing === "season_end" ? "season_ended" : "open");
+            else if (timing === "date") reason = startDate ? "before_start_date" : "start_date_missing";
+            else if (timing === "season_end") reason = "season_not_ended";
+            return { draftActive: true, locked: !openNow, preDraftWindowOpen: openNow, windowOpen: openNow, mode: timing, startDate: startDate, seasonEnded: timing === "season_end" ? openNow : false, reason: reason };
+        }
+
+        function isTradeLocked() {
+            return !!getClientTradeWindow().locked;
+        }
+
+        function getTradeLockMessage() {
+            var w = getClientTradeWindow();
+            if (!w.locked) return "";
+            if (!state.dynasty) return TRADE_LOCK_MSG;
+            if (w.mode === "date") {
+                var start = normalizeDynastyTradeStartDate(state.dynastyTradeStartDate);
+                if (!start) return "Trades are locked until the commissioner sets a dynasty trading start date or the league draft is completed.";
+                return "Trades are locked until " + start + " (ET) or the league draft is completed.";
+            }
+            if (w.mode === "season_end") return "Trades are locked until the NFL season ends or the league draft is completed.";
+            return TRADE_LOCK_MSG;
+        }
+
         function isDraftLocked() {
             return !!(state.draft && state.draft.status !== "completed");
         }
@@ -13428,6 +13515,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("scMaxPts").value = s.maxPtsPerWeek;
             document.getElementById("dynastyMode").checked = state.dynasty;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
+            var dttSelPop = document.getElementById("dynastyTradeTiming");
+            if (dttSelPop) dttSelPop.value = normalizeDynastyTradeTiming(state.dynastyTradeTiming);
+            var dtsInpPop = document.getElementById("dynastyTradeStartDate");
+            if (dtsInpPop) dtsInpPop.value = normalizeDynastyTradeStartDate(state.dynastyTradeStartDate);
+            var dtsWrapPop = document.getElementById("dynastyTradeStartDateWrap");
+            if (dtsWrapPop) dtsWrapPop.style.display = normalizeDynastyTradeTiming(state.dynastyTradeTiming) === "date" ? "block" : "none";
             document.getElementById("salaryEnabled").checked = state.salaryEnabled;
             document.getElementById("salaryCapWrap").style.display = state.salaryEnabled ? "block" : "none";
             document.getElementById("leagueStartYear").value = String(state.leagueStartYear);
@@ -13580,6 +13673,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<select id="draftYear" onchange="saveSettings()" ' + inp + '>';
             for (var y2 = 2024; y2 <= 2030; y2++) h += '<option value="' + y2 + '">' + y2 + '</option>';
             h += '</select>';
+            h += '<label ' + lbl + '>Pre-Draft Trading</label>';
+            h += '<select id="dynastyTradeTiming" onchange="var w=document.getElementById(\'dynastyTradeStartDateWrap\');if(w)w.style.display=this.value===\'date\'?\'block\':\'none\';saveSettings()" ' + inp + '>';
+            h += '<option value="after_draft">After the Draft (default)</option>';
+            h += '<option value="season_end">As Soon As The NFL Season Ends</option>';
+            h += '<option value="date">Beginning On A Specific Date</option>';
+            h += '</select>';
+            h += '<div id="dynastyTradeStartDateWrap" style="display:none"><label ' + lbl + '>Trading Start Date (ET)</label><input type="date" id="dynastyTradeStartDate" onchange="saveSettings()" ' + inp + '></div>';
+            h += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Dynasty leagues only. Trades stay locked during the draft unless the selected pre-draft window is open. Player additions and waiver claims remain locked until the draft is completed.</div>';
             h += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById(\'salaryCapWrap\').style.display=this.checked?\'block\':\'none\';if(this.checked&&document.getElementById(\'salaryCap\').value===\'\')document.getElementById(\'salaryCap\').value=\'200\';saveSettings()"> Use Salary Cap</label>';
             h += '<div id="salaryCapWrap" style="display:none"><label ' + lbl + '>Salary Cap ($)</label><input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" ' + inp + '></div>';
             h += '<label ' + lbl + '>Keeper Count</label>';
@@ -14212,6 +14313,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 maxPtsPerWeek: scoreVal("scMaxPts", 0)
             };
             state.dynasty = document.getElementById("dynastyMode").checked;
+            var dttSelSave = document.getElementById("dynastyTradeTiming");
+            if (dttSelSave) state.dynastyTradeTiming = normalizeDynastyTradeTiming(dttSelSave.value);
+            var dtsInpSave = document.getElementById("dynastyTradeStartDate");
+            if (dtsInpSave) state.dynastyTradeStartDate = normalizeDynastyTradeStartDate(dtsInpSave.value);
+            var dtsWrapSave = document.getElementById("dynastyTradeStartDateWrap");
+            if (dtsWrapSave) dtsWrapSave.style.display = normalizeDynastyTradeTiming(state.dynastyTradeTiming) === "date" ? "block" : "none";
+            state.tradeWindow = null;
             state.salaryEnabled = document.getElementById("salaryEnabled").checked;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
             state.leagueStartYear = parseInt(document.getElementById("leagueStartYear").value) || 2024;
@@ -14265,6 +14373,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffScore", JSON.stringify(state.score));
             localStorage.setItem("ffRookieFlag", state.rookieFlag ? "1" : "0");
             localStorage.setItem("ffDynasty", state.dynasty ? "1" : "0");
+            localStorage.setItem("ffDynastyTradeTiming", normalizeDynastyTradeTiming(state.dynastyTradeTiming));
+            localStorage.setItem("ffDynastyTradeStartDate", normalizeDynastyTradeStartDate(state.dynastyTradeStartDate));
             localStorage.setItem("ffSalaryEnabled", state.salaryEnabled ? "1" : "0");
             localStorage.setItem("ffLeagueStartYear", String(state.leagueStartYear));
             localStorage.setItem("ffSalaryCap", String(state.salaryCap));
@@ -15203,7 +15313,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var h = "";
             if (isDraftLocked()) {
                 var draftPhase = state.draft && state.draft.status === "live" ? "The live draft is in progress." : "The league draft has not been completed yet.";
-                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:160px">' + draftPhase + ' Player additions and trades are locked until the draft is completed. Lineup moves and drops are still allowed.</span><button type="button" class="btn teamSolidCyan" style="padding:4px 9px;font-size:11px;border-radius:4px;white-space:nowrap" onclick="openDraftRoomFromRoster()">Open Draft</button></div>';
+                var rosterLockTxt = isTradeLocked()
+                    ? (draftPhase + ' Player additions and trades are locked until the draft is completed. Lineup moves and drops are still allowed.')
+                    : (draftPhase + ' Player additions are locked until the draft is completed. Dynasty pre-draft trading is open. Lineup moves and drops are still allowed.');
+                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:160px">' + rosterLockTxt + '</span><button type="button" class="btn teamSolidCyan" style="padding:4px 9px;font-size:11px;border-radius:4px;white-space:nowrap" onclick="openDraftRoomFromRoster()">Open Draft</button></div>';
             }
             var sel = state.selectedRoster;
             var validDests = {};
