@@ -3542,6 +3542,7 @@
             <input id="passInput" class="authInput" type="password" placeholder="Password" autocomplete="current-password" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
             <div id="signupFields">
                 <input id="confirmPassInput" class="authInput" type="password" placeholder="Confirm password" autocomplete="new-password" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
+                <input id="usernameInput" class="authInput" type="text" maxlength="24" placeholder="Username (3–24 letters, numbers, . _ -)" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
                 <input id="teamNameInput" class="authInput" type="text" placeholder="Team name" autocomplete="off" oninput="this.classList.remove('authErr')" onkeydown="if(event.key==='Enter'){event.preventDefault();authSubmit();}">
             </div>
             <button class="btn authPrimary" id="authSubmitBtn" type="button" onclick="authSubmit()">Log In</button>
@@ -3628,7 +3629,9 @@
             <button class="closeBtn" onclick="hideModals()">×</button>
             <h2><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" style="vertical-align:middle"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg> Account</h2>
             <div class="pmRow"><span class="pmLabel">Email</span><span class="pmVal" id="acctEmail">–</span></div>
+            <div class="pmRow"><span class="pmLabel">Username</span><span class="pmVal" id="acctUsername" style="color:#00e5ff">–</span></div>
             <div class="pmRow"><span class="pmLabel">Team</span><span class="pmVal" id="acctTeam" style="color:#00e5ff">–</span></div>
+            <div style="font-size:11px;color:#888;line-height:1.45;margin-top:8px">Your username is your account-wide chat identity. Renaming your team only changes the name your league sees — your encrypted chats stay intact.</div>
             <div id="acctStatus" style="display:none;font-size:11px;line-height:1.4;margin-top:10px;text-align:center"></div>
             <div style="margin-top:16px"><button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:10px 14px;border-radius:4px" id="acctAuthBtn" onclick="burgerAuthClick()">Log In</button></div>
             <button class="btn teamSolidRed" id="acctDeleteBtn" style="width:100%;text-align:center;margin-top:8px;padding:10px 14px;border-radius:4px;display:none" onclick="deleteMyAccount()">Delete Account</button>
@@ -9060,7 +9063,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueTokenRecovery[key] = fetch(WORKER_URL + "league/join", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: code, team: team, recover: true })
+                body: JSON.stringify({ code: code, team: team, recover: true, username: ensureLocalUsername() })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (data && data.ok && data.token) {
                     setLeagueToken(code, data.token);
@@ -9450,6 +9453,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) return;
                 lastLeaguePoll = Date.now();
+                if (typeof syncMemberUsername === "function") syncMemberUsername();
                 var res = hydrateLeagueFromData(d, { hydrateRoster: true });
                 renderTableIfActive();
                 if (cb) cb(d);
@@ -11830,6 +11834,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             chatEnsureSession();
             var payload = {
                 from: me,
+                fromUser: getLocalUsername(),
                 text: text,
                 ts: Date.now(),
                 cid: cid,
@@ -11896,8 +11901,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var offer = live || base;
             var rulingVal = tradeRulingValue(offer.ruling || base.ruling);
             var statusInfo = tradeStatusInfo(offer.status || base.status, rulingVal);
-            var from = String(offer.from || base.from || "");
-            var to = String(offer.to || base.to || "");
+            var rawFrom = String(offer.from || base.from || "");
+            var rawTo = String(offer.to || base.to || "");
+            var from = chatTeamForUserOrTeamAlias(rawFrom) || rawFrom;
+            var to = chatTeamForUserOrTeamAlias(rawTo) || rawTo;
             var isCounter = !!(offer.counterOf || base.counterOf);
             var me = chatMe();
             var h = '<div class="chatTradeCard">';
@@ -14077,7 +14084,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             fetch(WORKER_URL + "league/create", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name, commissioner: team, settings: collectLeagueSettings() })
+                body: JSON.stringify({ name: name, commissioner: team, settings: collectLeagueSettings(), username: ensureLocalUsername() })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { uiAlert("Error: " + (data.error || "Failed"), { title: "Create League" }); return; }
                 state.leagueCode = data.code;
@@ -14106,7 +14113,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             fetch(WORKER_URL + "league/join", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: code, team: team })
+                body: JSON.stringify({ code: code, team: team, username: ensureLocalUsername() })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { uiAlert(data.error || "Failed to join.", { title: "Join League" }); return; }
                 state.leagueCode = code;
@@ -14673,7 +14680,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:17px;color:#00e5ff;margin-bottom:12px">Team Name</h2>';
             if (state.leagueCode && cur) {
-                h += '<div style="font-size:12px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.4">You\'re in a league. Changing your team name from <b>' + esc + '</b> updates your team across the league (roster, schedule, waivers, trades, and logos). Earlier encrypted chat messages may still show your old name.</div>';
+                h += '<div style="font-size:12px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.4">You\'re in a league. Changing your team name from <b>' + esc + '</b> updates your team across the league (roster, schedule, waivers, trades, and logos). Your encrypted chats stay intact because they are tied to your username, not your team name.</div>';
             }
             h += '<label for="teamNameModalInput" style="display:block;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Team name</label>';
             h += '<input id="teamNameModalInput" type="text" maxlength="60" placeholder="Enter a team name..." autocomplete="off" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:10px 12px;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:12px">';
@@ -16615,6 +16622,57 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         var WORKER_URL = "https://curly-mountain-ebd8.zzzff.workers.dev/";
 
+        function generateGuestUsername() {
+            var chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+            var s = "";
+            try {
+                var arr = new Uint8Array(8);
+                crypto.getRandomValues(arr);
+                for (var i = 0; i < arr.length; i++) s += chars.charAt(arr[i] % chars.length);
+            } catch (e) {
+                for (var j = 0; j < 8; j++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return "guest_" + s;
+        }
+
+        // Stable local chat identity. Signed-in accounts overwrite this with
+        // their account username; guests get a persistent random handle.
+        function ensureLocalUsername() {
+            var cur = localStorage.getItem("ffUsername") || "";
+            if (cur && /^[A-Za-z0-9_.-]{2,40}$/.test(cur)) return cur;
+            cur = generateGuestUsername();
+            try { localStorage.setItem("ffUsername", cur); } catch (e) {}
+            return cur;
+        }
+
+        function getLocalUsername() {
+            return localStorage.getItem("ffUsername") || ensureLocalUsername();
+        }
+
+        var memberUsernameSync = {};
+        function syncMemberUsername() {
+            if (typeof state === "undefined" || !state.leagueCode) return Promise.resolve(false);
+            var code = String(state.leagueCode || "").toUpperCase();
+            var token = getLeagueToken(code);
+            var username = ensureLocalUsername();
+            if (!token || !username) return Promise.resolve(false);
+            var key = code + "|" + token + "|" + username;
+            if (memberUsernameSync[key]) return memberUsernameSync[key];
+            memberUsernameSync[key] = fetch(WORKER_URL + "league/member-username", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: code, token: token, username: username })
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; });
+            }).then(function(d) {
+                return !!(d && d.ok);
+            }).catch(function() {
+                delete memberUsernameSync[key];
+                return false;
+            });
+            return memberUsernameSync[key];
+        }
+
         function isLoggedIn() {
             return !!(localStorage.getItem("ffAuthToken") && localStorage.getItem("ffUserRegistered") === "1");
         }
@@ -16626,6 +16684,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.removeItem("ffUserEmail");
             localStorage.removeItem("ffUserPass");
             localStorage.removeItem("ffTeamName");
+            localStorage.removeItem("ffUsername");
+            ensureLocalUsername();
+            memberUsernameSync = {};
         }
 
         function authPost(path, body) {
@@ -16670,7 +16731,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function clearAuthErrors() {
-            ["emailInput", "passInput", "confirmPassInput", "teamNameInput"].forEach(function(id) {
+            ["emailInput", "passInput", "confirmPassInput", "usernameInput", "teamNameInput"].forEach(function(id) {
                 var el = document.getElementById(id);
                 if (el) el.classList.remove("authErr");
             });
@@ -16729,6 +16790,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             setAuthMode(mode || "login");
             var em = document.getElementById("emailInput");
             if (em) em.value = "";
+            var un = document.getElementById("usernameInput");
+            if (un) un.value = "";
             var tn = document.getElementById("teamNameInput");
             if (tn) tn.value = "";
             document.getElementById("welcomeOverlay").style.display = "flex";
@@ -16749,6 +16812,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             renderTableIfActive();
             if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
             renderMyGames();
+            if (state.leagueCode) syncMemberUsername();
         }
 
         function authSubmit() {
@@ -16762,13 +16826,16 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var emailEl = document.getElementById("emailInput");
             var passEl = document.getElementById("passInput");
             var confirmEl = document.getElementById("confirmPassInput");
+            var userEl = document.getElementById("usernameInput");
             var teamEl = document.getElementById("teamNameInput");
             var v = emailEl.value.trim();
             var pw = passEl.value;
             var pw2 = confirmEl.value;
+            var un = userEl ? userEl.value.trim() : "";
             var tn = teamEl.value.trim();
             clearAuthErrors();
             var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+            var userOk = /^[A-Za-z0-9_.-]{3,24}$/.test(un);
             var ok = true;
             if (!emailOk) {
                 emailEl.classList.add("authErr");
@@ -16782,6 +16849,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 confirmEl.classList.add("authErr");
                 ok = false;
             }
+            if (!userOk) {
+                if (userEl) userEl.classList.add("authErr");
+                ok = false;
+            }
             if (!tn) {
                 teamEl.classList.add("authErr");
                 ok = false;
@@ -16790,21 +16861,27 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (!emailOk) setAuthStatus("Enter a valid email address.", false);
                 else if (pw.length < 8) setAuthStatus("Password must be at least 8 characters.", false);
                 else if (!pw2 || pw2 !== pw) setAuthStatus("Passwords do not match.", false);
+                else if (!userOk) setAuthStatus("Username must be 3–24 characters: letters, numbers, ., _ or -.", false);
                 else setAuthStatus("Enter a team name.", false);
                 return;
             }
             setAuthBusy(true);
-            authPost("auth/signup", { email: v, password: pw, teamName: tn }).then(function(d) {
+            authPost("auth/signup", { email: v, password: pw, username: un, teamName: tn }).then(function(d) {
                 setAuthBusy(false);
                 if (!d.ok) {
-                    if (d._status === 409) emailEl.classList.add("authErr");
+                    if (d._status === 409) {
+                        if (/username/i.test(d.error || "")) { if (userEl) userEl.classList.add("authErr"); }
+                        else emailEl.classList.add("authErr");
+                    }
                     setAuthStatus(d.error || "Sign up failed. Please try again.", false);
                     return;
                 }
                 var account = d.account || {};
+                var username = account.username || un;
                 var teamName = account.teamName || tn;
                 localStorage.setItem("ffAuthToken", d.token || "");
                 localStorage.setItem("ffUserEmail", account.email || v);
+                localStorage.setItem("ffUsername", username);
                 localStorage.setItem("ffTeamName", teamName);
                 localStorage.setItem("ffUserRegistered", "1");
                 localStorage.removeItem("ffUserSkipped");
@@ -16844,6 +16921,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var teamName = account.teamName || localStorage.getItem("ffTeamName") || "";
                 localStorage.setItem("ffAuthToken", d.token || "");
                 localStorage.setItem("ffUserEmail", account.email || v);
+                if (account.username) localStorage.setItem("ffUsername", account.username);
                 localStorage.setItem("ffTeamName", teamName);
                 localStorage.setItem("ffUserRegistered", "1");
                 localStorage.removeItem("ffUserSkipped");
@@ -16857,9 +16935,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function skipWelcome() {
             if (authBusy) return;
+            ensureLocalUsername();
             localStorage.setItem("ffUserSkipped", "1");
             document.getElementById("welcomeOverlay").style.display = "none";
             setAuthStatus("", false);
+            updateBurgerAccount();
         }
         (function() {
             var tn = localStorage.getItem("ffTeamName");
@@ -16886,6 +16966,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             authPost("auth/me", { token: token }).then(function(d) {
                 if (d && d.ok && d.account) {
                     localStorage.setItem("ffUserEmail", d.account.email || localStorage.getItem("ffUserEmail") || "");
+                    if (d.account.username) localStorage.setItem("ffUsername", d.account.username);
                     if (d.account.teamName) {
                         localStorage.setItem("ffTeamName", d.account.teamName);
                         var ht = document.getElementById("headerTeam");
@@ -16897,6 +16978,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var overlay = document.getElementById("welcomeOverlay");
                     if (overlay) overlay.style.display = "none";
                     updateBurgerAccount();
+                    if (state.leagueCode) syncMemberUsername();
                 } else if (d && (d._status === 401 || d._status === 403)) {
                     var banned = !!(d.banned) || /banned/i.test(d.error || "");
                     localStorage.removeItem("ffAuthToken");
@@ -16922,7 +17004,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             open: false,
             channel: "league",
             teams: [],
+            members: [],
             teamsLoaded: false,
+            teamsFetchedAt: 0,
             messages: [],
             seen: {},
             seenCids: {},
@@ -16961,10 +17045,179 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return b;
         }
 
+        function chatIdent(v) {
+            return String(v == null ? "" : v).trim().toLowerCase();
+        }
+
+        function chatDmUserScope(a, b) {
+            return "dmUser|" + JSON.stringify([chatIdent(a), chatIdent(b)].sort());
+        }
+
+        function chatLegacyDmScope(a, b) {
+            return "dm|" + JSON.stringify([String(a || ""), String(b || "")].sort());
+        }
+
+        function chatMembers() {
+            return Array.isArray(chatState.members) ? chatState.members : [];
+        }
+
+        function chatMemberByTeam(team) {
+            team = String(team || "");
+            if (!team) return null;
+            var list = chatMembers();
+            for (var i = 0; i < list.length; i++) {
+                if (list[i] && list[i].team === team) return list[i];
+            }
+            var low = team.toLowerCase();
+            for (var j = 0; j < list.length; j++) {
+                if (list[j] && String(list[j].team || "").toLowerCase() === low) return list[j];
+            }
+            return null;
+        }
+
+        function chatMemberByUsername(uname) {
+            var low = chatIdent(uname);
+            if (!low) return null;
+            var list = chatMembers();
+            for (var i = 0; i < list.length; i++) {
+                var m = list[i];
+                if (!m) continue;
+                if (chatIdent(m.username) === low) return m;
+                var former = Array.isArray(m.formerUsernames) ? m.formerUsernames : [];
+                for (var j = 0; j < former.length; j++) {
+                    if (chatIdent(former[j]) === low) return m;
+                }
+            }
+            return null;
+        }
+
+        function chatUsernameIsMine(uname) {
+            var low = chatIdent(uname);
+            if (!low) return false;
+            if (low === chatIdent(getLocalUsername())) return true;
+            var myMember = chatMemberByTeam(chatMe());
+            if (!myMember) return false;
+            if (chatIdent(myMember.username) === low) return true;
+            var former = Array.isArray(myMember.formerUsernames) ? myMember.formerUsernames : [];
+            for (var i = 0; i < former.length; i++) {
+                if (chatIdent(former[i]) === low) return true;
+            }
+            return false;
+        }
+
+        function chatTeamForTeamAlias(team) {
+            team = String(team || "");
+            if (!team) return "";
+            var m = chatMemberByTeam(team);
+            if (m) return m.team;
+            var low = team.toLowerCase();
+            var list = chatMembers();
+            for (var i = 0; i < list.length; i++) {
+                var f = list[i] && Array.isArray(list[i].formerTeams) ? list[i].formerTeams : [];
+                for (var j = 0; j < f.length; j++) {
+                    if (String(f[j] || "").toLowerCase() === low) return list[i].team;
+                }
+            }
+            return "";
+        }
+
+        function chatTeamForUserOrTeamAlias(v) {
+            var m = chatMemberByUsername(v);
+            if (m) return m.team;
+            return chatTeamForTeamAlias(v);
+        }
+
+        // Resolve the current team name for a stored message. Newer messages carry
+        // the sender's stable username; legacy messages fall back to team aliases.
+        function chatResolvedSender(m) {
+            if (!m) return "";
+            if (m.fromUser) {
+                var byUser = chatMemberByUsername(m.fromUser);
+                if (byUser) return byUser.team;
+            }
+            return chatTeamForUserOrTeamAlias(m.from) || String(m.from || "");
+        }
+
+        function chatIsOwnMessage(m, me) {
+            if (!m || m.system) return false;
+            me = me || chatMe();
+            return chatIdent(chatResolvedSender(m)) === chatIdent(me);
+        }
+
+        function chatActorIsMe(obj, me) {
+            me = me || chatMe();
+            var actor = String((obj && obj.actor) || "");
+            if (!actor) return false;
+            var resolved = chatTeamForUserOrTeamAlias(actor) || actor;
+            return chatIdent(resolved) === chatIdent(me);
+        }
+
         function chatScope(channel) {
             if (channel === "league") return "league";
-            var other = channel.slice(3), me = chatMe();
-            return "dm|" + JSON.stringify([me, other].sort());
+            var otherTeam = channel.slice(3);
+            var other = chatMemberByTeam(otherTeam);
+            var otherUser = (other && other.username) || otherTeam;
+            return chatDmUserScope(getLocalUsername(), otherUser);
+        }
+
+        function chatUniqueList(list) {
+            var out = [], seen = {};
+            (list || []).forEach(function(v) {
+                v = String(v == null ? "" : v).trim();
+                if (!v) return;
+                var k = v.toLowerCase();
+                if (seen[k]) return;
+                seen[k] = true;
+                out.push(v);
+            });
+            return out;
+        }
+
+        function chatMemberUserCandidates(m) {
+            if (!m) return [];
+            // Team names are included because older messages fell back to the
+            // team name whenever a member had not set a username yet.
+            return chatUniqueList([m.username, m.team].concat(m.formerUsernames || []).concat(m.formerTeams || []));
+        }
+
+        function chatMemberTeamCandidates(m) {
+            if (!m) return [];
+            return chatUniqueList([m.team].concat(m.formerTeams || []));
+        }
+
+        function chatDecodeScopes(env) {
+            var me = chatMe();
+            var myMember = chatMemberByTeam(me);
+            var myUsers = chatMemberUserCandidates(myMember);
+            myUsers = chatUniqueList([getLocalUsername(), me].concat(myUsers));
+            if (!myUsers.length) myUsers = [me];
+            var myTeams = chatUniqueList([me].concat(myMember ? [myMember.team].concat(myMember.formerTeams || []) : []));
+            var scopes = ["league"];
+            function addScope(s) {
+                if (s && scopes.indexOf(s) < 0) scopes.push(s);
+            }
+            var targets = chatMembers().filter(function(m) {
+                return m && m.team && chatIdent(m.team) !== chatIdent(me);
+            });
+            // Narrow the candidate DM scopes to the sender's member record when
+            // the envelope identifies it. This avoids deriving keys for every
+            // member pair on every encrypted message.
+            var envTeam = String((env && env.team) || "");
+            if (envTeam) {
+                var envMember = chatMemberByTeam(envTeam);
+                if (envMember && chatIdent(envMember.team) !== chatIdent(me)) targets = [envMember];
+            }
+            targets.forEach(function(m) {
+                var otherUsers = chatMemberUserCandidates(m);
+                var otherTeams = chatMemberTeamCandidates(m);
+                myUsers.forEach(function(mu) {
+                    otherUsers.forEach(function(ou) { addScope(chatDmUserScope(mu, ou)); });
+                });
+                myTeams.forEach(function(mt) {
+                    otherTeams.forEach(function(ot) { addScope(chatLegacyDmScope(mt, ot)); });
+                });
+            });
+            return scopes;
         }
 
         function chatSeenKey() {
@@ -17063,7 +17316,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     fresh.forEach(function(n) { if (Number(n.ts) > Number(newestAny.ts)) newestAny = n; });
                     try { localStorage.setItem(key, String(Number(newestAny.ts) || 0)); } catch (e) {}
                     var me = chatMe();
-                    var toastFresh = fresh.filter(function(n) { return String(n.actor || "") !== me; });
+                    var toastFresh = fresh.filter(function(n) { return !chatActorIsMe(n, me); });
                     if (toastFresh.length) {
                         var newest = toastFresh[0];
                         toastFresh.forEach(function(n) { if (Number(n.ts) > Number(newest.ts)) newest = n; });
@@ -17105,7 +17358,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function chatEnsureSession() {
-            var keyId = (state.leagueCode || "") + "|" + chatMe();
+            var keyId = (state.leagueCode || "") + "|" + chatMe() + "|" + getLocalUsername();
             if (chatState.keyLeague === keyId) return;
             chatState.keyLeague = keyId;
             chatKeyCache = {};
@@ -17113,8 +17366,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             chatState.seenCids = {};
             chatState.seenEnvIds = {};
             chatState.postedNotifs = {};
+            chatState.members = [];
             chatState.teams = [];
             chatState.teamsLoaded = false;
+            chatState.teamsFetchedAt = 0;
             chatState.loaded = false;
             chatState.error = "";
             chatSeenLoad();
@@ -17124,7 +17379,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var me = chatMe();
             var seenTs = (chatState.seen || {})[ch] || 0;
             return chatState.messages.some(function(m) {
-                return m.channel === ch && m.from !== me && m.actor !== me && m.ts > seenTs;
+                return m.channel === ch && !chatIsOwnMessage(m, me) && !chatActorIsMe(m, me) && m.ts > seenTs;
             });
         }
 
@@ -17141,7 +17396,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var me = chatMe();
             var latest = 0;
             chatState.messages.forEach(function(m) {
-                if (m.channel === ch && m.from !== me && m.actor !== me && m.ts > latest) latest = m.ts;
+                if (m.channel === ch && !chatIsOwnMessage(m, me) && !chatActorIsMe(m, me) && m.ts > latest) latest = m.ts;
             });
             if (latest > ((chatState.seen || {})[ch] || 0)) {
                 chatState.seen[ch] = latest;
@@ -17185,6 +17440,50 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             } catch (e) { return null; }
         }
 
+        function chatResolveDmChannelTarget(target) {
+            target = String(target || "");
+            if (!target) return target;
+            if (chatState.teams.indexOf(target) >= 0) return target;
+            var resolved = chatTeamForTeamAlias(target);
+            if (resolved && chatState.teams.indexOf(resolved) >= 0) return resolved;
+            return target;
+        }
+
+        function chatNormalizeDmChannels() {
+            if (!chatState.teams || !chatState.teams.length) return;
+            (chatState.messages || []).forEach(function(m) {
+                if (!m || m.system) return;
+                var resolvedSender = chatResolvedSender(m);
+                if (resolvedSender) m.from = resolvedSender;
+            });
+            var moved = {};
+            (chatState.messages || []).forEach(function(m) {
+                if (!m || !m.channel || m.channel.indexOf("dm:") !== 0) return;
+                var oldTarget = m.channel.slice(3);
+                var newTarget = chatResolveDmChannelTarget(oldTarget);
+                if (newTarget !== oldTarget) {
+                    m.channel = "dm:" + newTarget;
+                    moved[oldTarget] = newTarget;
+                }
+            });
+            if (Object.keys(moved).length) {
+                if (!chatState.seen || typeof chatState.seen !== "object") chatState.seen = {};
+                Object.keys(moved).forEach(function(oldTarget) {
+                    var oldKey = "dm:" + oldTarget, newKey = "dm:" + moved[oldTarget];
+                    if ((chatState.seen[oldKey] || 0) > (chatState.seen[newKey] || 0)) {
+                        chatState.seen[newKey] = chatState.seen[oldKey];
+                    }
+                    delete chatState.seen[oldKey];
+                });
+                chatSeenSave();
+            }
+            if (chatState.channel && chatState.channel.indexOf("dm:") === 0) {
+                var dmTarget = chatState.channel.slice(3);
+                var resolvedTarget = chatResolveDmChannelTarget(dmTarget);
+                if (resolvedTarget !== dmTarget) chatState.channel = "dm:" + resolvedTarget;
+            }
+        }
+
         function chatLoadTeams() {
             if (!state.leagueCode) { chatState.teams = []; chatState.teamsLoaded = true; return Promise.resolve(); }
             return fetchWithTimeout(WORKER_URL + "league/" + encodeURIComponent(state.leagueCode), 10000)
@@ -17192,7 +17491,23 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 .then(function(d) {
                     if (d && d.ok) {
                         state.leagueData = d;
-                        chatState.teams = (d.league && d.league.members ? d.league.members : []).map(function(m) { return m.team; });
+                        var rawMembers = d.league && Array.isArray(d.league.members) ? d.league.members : [];
+                        var members = [];
+                        rawMembers.forEach(function(m) {
+                            if (!m || !m.team) return;
+                            members.push({
+                                team: String(m.team),
+                                username: String(m.username || m.team),
+                                formerUsernames: Array.isArray(m.formerUsernames) ? m.formerUsernames.map(String) : [],
+                                formerTeams: Array.isArray(m.formerTeams) ? m.formerTeams.map(String) : []
+                            });
+                        });
+                        chatState.members = members;
+                        chatState.teams = members.map(function(m) { return m.team; });
+                        chatState.teamsFetchedAt = Date.now();
+                        chatNormalizeDmChannels();
+                        if (chatState.open) { chatRenderTabs(); chatRender(); }
+                        syncMemberUsername();
                     }
                 }).catch(function() {})
                 .then(function() { chatState.teamsLoaded = true; });
@@ -17252,12 +17567,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 } else {
                     var h = "";
                     list.forEach(function(m) {
-                        var mine = m.from === me && !m.system;
+                        var sender = m.system ? chatAlertLabel(m) : (chatResolvedSender(m) || m.from || "Unknown");
+                        var mine = !m.system && chatIdent(sender) === chatIdent(me);
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
                         var isTrade = !!(m.trade || m.tradeId);
                         var isWaiver = m.system && (m.type === "waiver" || m.type === "free_agent");
                         var sysCls = m.system ? " system" + (m.outcome === "accepted" || m.outcome === "vetoed" ? " " + m.outcome : "") + (isWaiver ? " waiver" : "") : "";
-                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + sysCls + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : (m.system ? chatAlertLabel(m) : m.from)) + ' · ' + t + '</div>';
+                        h += '<div class="chatMsg ' + (mine ? "mine" : "theirs") + sysCls + (isTrade ? " chatTradeMsg" : "") + '"><div class="chatMeta">' + chatEsc(mine ? "You" : sender) + ' · ' + t + '</div>';
                         if (isTrade) h += chatTradeCardHtml(m);
                         else h += chatEsc(m.text);
                         if (!mine && !m.system) h += '<button class="chatReportBtn" type="button" data-cid="' + chatEsc(m.cid || "") + '" onclick="reportChatMessage(this)">Report</button>';
@@ -17296,16 +17612,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         async function chatDecode(list) {
             var me = chatMe();
             var sawTrade = false;
-            var scopes = ["league"];
-            chatState.teams.forEach(function(t) {
-                if (t && t !== me) scopes.push("dm|" + JSON.stringify([me, t].sort()));
-            });
             for (var i = 0; i < list.length; i++) {
                 var env = list[i];
                 if (!env || !env.iv || !env.ct) continue;
                 var envId = env.id || (env.ts + ":" + env.iv);
                 if (chatState.seenEnvIds[envId]) continue;
                 chatState.seenEnvIds[envId] = true;
+                var scopes = chatDecodeScopes(env);
                 var payload = null;
                 for (var j = 0; j < scopes.length && !payload; j++) {
                     payload = await chatDecrypt(scopes[j], env);
@@ -17317,17 +17630,51 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (chatState.seenCids[cid]) continue;
                 chatState.seenCids[cid] = true;
                 var channel = "league";
+                var senderTeam = "";
+                var isV2 = !!payload.fromUser;
                 if (payload.system) {
                     channel = "alerts";
                 } else if (payload.channel === "alerts") {
                     channel = "alerts";
                 } else if (payload.channel && payload.channel.indexOf("dm:") === 0) {
-                    var to = payload.channel.slice(3);
-                    channel = "dm:" + (to === me ? payload.from : to);
+                    var ref = payload.channel.slice(3);
+                    var senderIsMe;
+                    if (isV2) {
+                        senderIsMe = chatUsernameIsMine(payload.fromUser);
+                        if (senderIsMe) {
+                            var otherTeam = chatTeamForUserOrTeamAlias(ref) || ref;
+                            channel = "dm:" + otherTeam;
+                            senderTeam = me;
+                        } else {
+                            var senderMember = chatMemberByUsername(payload.fromUser);
+                            var fromTeam = senderMember ? senderMember.team : (chatTeamForUserOrTeamAlias(payload.from) || chatTeamForTeamAlias(env.team) || payload.from || payload.fromUser || "");
+                            channel = "dm:" + fromTeam;
+                            senderTeam = fromTeam;
+                        }
+                    } else {
+                        senderIsMe = (String(env.team || "") === me) || (String(payload.from || "") === me);
+                        var legacyOther = senderIsMe ? ref : (payload.from || ref);
+                        legacyOther = chatTeamForUserOrTeamAlias(legacyOther) || legacyOther;
+                        channel = "dm:" + legacyOther;
+                        if (senderIsMe) {
+                            senderTeam = me;
+                        } else {
+                            senderTeam = chatTeamForTeamAlias(env.team || "") || payload.from || legacyOther;
+                        }
+                    }
+                } else {
+                    if (isV2) {
+                        var leagueSender = chatMemberByUsername(payload.fromUser);
+                        senderTeam = leagueSender ? leagueSender.team : (chatTeamForUserOrTeamAlias(payload.from) || payload.from || env.team || "");
+                    } else {
+                        senderTeam = chatTeamForTeamAlias(env.team || "") || env.team || payload.from || "";
+                    }
                 }
+                var displayFrom = payload.system ? (payload.from || "League Alert") : (senderTeam || payload.from || env.team || "Unknown");
                 var msg = {
                     cid: cid,
-                    from: payload.from || env.team || "Unknown",
+                    from: displayFrom,
+                    fromUser: String(payload.fromUser || ""),
                     text: payload.text === undefined ? (isTrade ? "Trade offer" : "") : String(payload.text),
                     ts: payload.ts || env.ts || Date.now(),
                     channel: channel
@@ -17361,6 +17708,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 });
                 return;
             }
+            if (Date.now() - (chatState.teamsFetchedAt || 0) > 30000) chatLoadTeams();
+            syncMemberUsername();
             chatState.polling = true;
             fetchWithTimeout(WORKER_URL + "league/chat?code=" + encodeURIComponent(state.leagueCode) + "&team=" + encodeURIComponent(chatMe()), 12000)
                 .then(function(r) {
@@ -17401,7 +17750,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             try {
                 var channel = chatState.channel;
                 var cid = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-                var payload = { from: me, text: text, ts: Date.now(), cid: cid, channel: channel };
+                var payload = { from: me, fromUser: getLocalUsername(), text: text, ts: Date.now(), cid: cid, channel: channel };
                 var env = await chatEncrypt(chatScope(channel), payload);
                 var r = await fetch(WORKER_URL + "league/chat", {
                     method: "POST",
@@ -17434,7 +17783,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (String(chatState.messages[i].cid) === String(cid)) { m = chatState.messages[i]; break; }
             }
             if (!m) return;
-            uiPrompt("Report " + m.from + " to the app owner. What did they do? (required)", "", { title: "Report Message", okText: "Report", cancelText: "Cancel", placeholder: "Describe the issue..." }).then(function(reason) {
+            var reported = chatResolvedSender(m) || m.from;
+            uiPrompt("Report " + reported + " to the app owner. What did they do? (required)", "", { title: "Report Message", okText: "Report", cancelText: "Cancel", placeholder: "Describe the issue..." }).then(function(reason) {
                 if (reason === null) return;
                 reason = reason.trim();
                 if (!reason) { uiAlert("Please enter a short reason.", { title: "Report Message" }); return; }
@@ -17444,7 +17794,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     body: JSON.stringify({
                         code: state.leagueCode,
                         reporterTeam: chatMe(),
-                        reportedTeam: m.from,
+                        reportedTeam: reported,
                         reason: reason,
                         snippet: String(m.text || "").slice(0, 400)
                     })
@@ -17581,8 +17931,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("burgerPanel").classList.remove("show");
             var email = localStorage.getItem("ffUserEmail") || "–";
             var team = localStorage.getItem("ffTeamName") || "–";
+            var username = getLocalUsername();
             var registered = isLoggedIn();
             document.getElementById("acctEmail").textContent = registered ? email : "–";
+            var unEl = document.getElementById("acctUsername");
+            if (unEl) unEl.textContent = username || "–";
             document.getElementById("acctTeam").textContent = team;
             document.getElementById("acctAuthBtn").textContent = registered ? "Log Out" : "Log In";
             var del = document.getElementById("acctDeleteBtn");
@@ -17791,6 +18144,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var em = a.email || "";
                 var banned = !!a.banned;
                 h += '<div class="adminRow"><div class="adminInfo"><b>' + chatEsc(em) + '</b>' +
+                    (a.username ? ' <span style="color:#889">@' + chatEsc(a.username) + '</span>' : '') +
                     (banned ? ' <span style="color:#ff6b6b;font-weight:700">BANNED</span>' : '') +
                     '<div class="adminSub">Team: ' + chatEsc(a.teamName || '–') +
                     (a.createdAt ? ' · Joined ' + chatEsc(new Date(a.createdAt).toLocaleDateString()) : '') +
@@ -17974,6 +18328,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         });
 
         (function() {
+            ensureLocalUsername();
             var params = new URLSearchParams(window.location.search);
             var lg = params.get("league");
             if (lg && !state.leagueCode) {
@@ -17984,7 +18339,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     fetch(WORKER_URL + "league/join", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ code: lg.toUpperCase(), team: team })
+                        body: JSON.stringify({ code: lg.toUpperCase(), team: team, username: ensureLocalUsername() })
                     }).then(function(r) { return r.json(); }).then(function(data) {
                         if (data.ok) {
                             state.leagueName = data.league.name;
