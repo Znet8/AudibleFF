@@ -3317,6 +3317,166 @@
             filter: brightness(0.92)
         }
 
+        .draftCard {
+            background: rgba(0, 229, 255, 0.04);
+            border: 1px solid rgba(0, 229, 255, 0.22);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px
+        }
+
+        .draftBadge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap
+        }
+
+        .draftBadge.live {
+            background: rgba(255, 68, 68, 0.15);
+            color: #f66;
+            border: 1px solid rgba(255, 68, 68, 0.4)
+        }
+
+        .draftBadge.countdown {
+            background: rgba(255, 201, 51, 0.12);
+            color: #fc3;
+            border: 1px solid rgba(255, 201, 51, 0.35)
+        }
+
+        .draftBadge.scheduled {
+            background: rgba(0, 229, 255, 0.1);
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.3)
+        }
+
+        .draftBadge.completed {
+            background: rgba(68, 255, 68, 0.12);
+            color: #4f4;
+            border: 1px solid rgba(68, 255, 68, 0.35)
+        }
+
+        .draftClock {
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+            font-size: 26px;
+            color: #00e5ff;
+            letter-spacing: 1px;
+            line-height: 1.1
+        }
+
+        .draftClock.warn {
+            color: #f66
+        }
+
+        .draftInput {
+            background: #0a1a1a;
+            border: 1px solid #334;
+            border-radius: 6px;
+            padding: 7px 9px;
+            color: #fff;
+            font-size: 13px;
+            box-sizing: border-box
+        }
+
+        .draftSubTab {
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            color: #9cbfc4;
+            background: rgba(0, 229, 255, 0.03)
+        }
+
+        .draftSubTab.active {
+            color: #04141a;
+            background: #00e5ff;
+            border-color: #00e5ff
+        }
+
+        .draftBoardWrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch
+        }
+
+        .draftBoard {
+            border-collapse: separate;
+            border-spacing: 4px;
+            font-size: 11px;
+            min-width: 100%
+        }
+
+        .draftBoard th {
+            color: #00e5ff;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 6px;
+            text-align: left;
+            white-space: nowrap
+        }
+
+        .draftBoard td {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            padding: 5px 6px;
+            min-width: 92px;
+            max-width: 130px;
+            vertical-align: top
+        }
+
+        .draftBoard td.mine {
+            border-color: rgba(0, 229, 255, 0.35);
+            background: rgba(0, 229, 255, 0.05)
+        }
+
+        .draftBoard td.onclock {
+            border-color: #fc3;
+            background: rgba(255, 201, 51, 0.1);
+            box-shadow: 0 0 0 1px rgba(255, 201, 51, 0.35)
+        }
+
+        .draftBoard td.done {
+            opacity: 0.85
+        }
+
+        .draftBoard td.future {
+            opacity: 0.45
+        }
+
+        .draftBoard .dbTeam {
+            display: block;
+            font-size: 9px;
+            color: #7f9a9a;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 116px
+        }
+
+        .draftBoard .dbName {
+            display: block;
+            font-weight: 700;
+            color: #fff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 116px
+        }
+
+        .draftBoard .dbAuto {
+            color: #fc3;
+            font-size: 9px;
+            font-weight: 700
+        }
+
     </style>
 </head>
 
@@ -3976,9 +4136,28 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueLineups: {},
             tradeBlock: [],
             trades: [],
-            dynastyLedger: null
+            dynastyLedger: null,
+            draft: null
         };
         if (state.playoffStyle === "double") state.playoffStyle = "single";
+
+        var draftUi = {
+            view: "live",
+            busy: false,
+            submittingPick: false,
+            pendingRender: false,
+            notice: "",
+            availSearch: "",
+            availPos: "All",
+            prefsTeam: "",
+            prefsDraft: {},
+            orderDraft: null,
+            cfgDraft: null,
+            refreshQueued: false,
+            refreshForceQueued: false
+        };
+        var DRAFT_POS_LIST = ["QB", "RB", "WR", "TE", "K", "D/ST"];
+        var DRAFT_LOCK_MSG = "Player additions and trades are locked until the league draft is completed. Lineup moves and drops are still allowed.";
 
         // Mascot logos are bundled directly into this page (as WebP data URLs)
         // so they always display, no matter where index.html is hosted.
@@ -7458,6 +7637,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function openAddPlayerFlow(name, mode, opts) {
             if (!name) return;
             opts = opts || {};
+            if (isDraftLocked()) {
+                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             if (state.roster && state.roster.indexOf(name) >= 0) return;
             if (findPlayerSlotInSlots(state.rosterSlots || {}, name)) return;
             state.modalPid = null;
@@ -7483,6 +7666,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function doRosterFullReplace(releaseName, newName) {
+            if (isDraftLocked()) {
+                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             openAddPlayerFlow(newName, canAddImmediately(newName) ? "add" : "claim", { dropName: releaseName });
             confirmAddPlayer();
         }
@@ -7641,6 +7828,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function confirmAddPlayer() {
             var flow = addPlayerFlow;
             if (!flow || flow.submitting) return;
+            if (isDraftLocked()) {
+                flow.submitting = false;
+                flow.error = DRAFT_LOCK_MSG;
+                renderAddPlayerPopup();
+                return;
+            }
             var dropName = flow.dropName || null;
             var sim = simulateAddTransaction(flow.name, dropName, flow.preferred, state.rosterSlots || {});
             if (!sim.ok) {
@@ -8000,7 +8193,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var valHtml = getValDisplay(pos, valRank);
                 var isOnRoster = state.roster.indexOf(name) >= 0;
                 var addBtnClass = isOnRoster ? 'addCircleBtn onRoster' : canAddImmediately(name) ? 'addCircleBtn' : 'addCircleBtn claim';
-                h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button class="' + addBtnClass + '"' + (isOnRoster ? ' disabled title="On roster"' : !canAddImmediately(name) ? ' title="Waiver claim" onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')"' : ' title="Add player" onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"') + '>+</button></td>';
+                var addBtnAttrs;
+                if (isOnRoster) addBtnAttrs = ' disabled title="On roster"';
+                else if (isDraftLocked()) addBtnAttrs = ' disabled title="Player additions are locked until the league draft is completed"';
+                else if (!canAddImmediately(name)) addBtnAttrs = ' title="Waiver claim" onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'add\')"';
+                else addBtnAttrs = ' title="Add player" onclick="quickAddPlayer(\'' + name.replace(/'/g, "\\'") + '\')"';
+                h += '<tr class="' + (isMine ? "myPlayer" : "") + '"><td class="sticky0" style="text-align:center;font-weight:600;color:#888">' + (idx + 1) + '</td><td style="text-align:center;padding:4px 2px;background:#0a1a1a"><button class="' + addBtnClass + '"' + addBtnAttrs + '>+</button></td>';
                 if (vis.name) h += '<td class="pName sticky1"><span onclick="showPlayerModal(\'' + p.pid + '\')">' + shortName(name) + '<span style="display:block;font-size:10px">' + ageHtml + rookieHtml + injBadge(p.pid) + '</span></span></td>';
                 if (vis.pos) h += '<td class="pPos' + (stickyMap.pos || '') + '" style="color:' + posCol + '">' + posDisplay + '</td>';
                 if (vis.team) h += '<td class="pTeam' + (stickyMap.team || '') + '">' + p.team + '</td>';
@@ -9101,6 +9299,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.tradeBlock = d.tradeBlock || [];
             state.trades = d.trades || [];
             state.dynastyLedger = d.dynasty || null;
+            var prevDraftState = state.draft || null;
+            state.draft = (d && d.draft && typeof d.draft === "object") ? d.draft : null;
             state.leagueLineups = d.lineups || {};
             var prevLogosKey = JSON.stringify(state.teamLogos || {});
             state.teamLogos = (d.logos && typeof d.logos === "object") ? d.logos : {};
@@ -9172,6 +9372,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 computeValRanks();
             }
             if (typeof syncLocalTeamLogoToLeague === "function") syncLocalTeamLogoToLeague();
+            if (draftUiSignature(prevDraftState) !== draftUiSignature(state.draft)) {
+                draftUi.pendingRender = true;
+                if (draftRoomIsActive() && !draftRoomInputFocused()) {
+                    draftUi.pendingRender = false;
+                    try { renderDraftRoomBody(); } catch (e) {}
+                }
+            }
             return { settingsChanged: settingsChanged, rosterChanged: rosterChanged };
         }
 
@@ -9191,6 +9398,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function doQueueClaimRequest(name, action, slot, idx, dropName, opts) {
             opts = opts || {};
+            if (action === "add" && isDraftLocked()) {
+                if (typeof opts.onError === "function") opts.onError(DRAFT_LOCK_MSG);
+                else uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             function done(claims) {
                 if (claims) state.claims = claims;
                 if (typeof opts.onSuccess === "function") opts.onSuccess();
@@ -9248,6 +9460,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function processClaims() {
             if (!state.leagueCode) return;
+            if (isDraftLocked()) {
+                uiAlert("Waiver claims cannot be processed until the league draft is completed.", { title: "Draft Lock" });
+                return;
+            }
             fetch(WORKER_URL + "league/claims/process", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -9676,6 +9892,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return '<button class="addSolidBtn claim" onclick="queueClaim(\'' + name.replace(/'/g, "\\'") + '\',\'drop\')">Release</button>';
             }
             var owner = getOtherTeamOwner(name);
+            var draftLocked = isDraftLocked();
+            if (draftLocked) {
+                var lockedLabel = owner ? "Trade Locked" : "Add Locked";
+                return '<button class="addSolidBtn ' + (owner ? "trade" : "claim") + '" disabled title="Locked until the league draft is completed" style="opacity:0.45;cursor:not-allowed">' + lockedLabel + '</button>';
+            }
             if (owner) {
                 return '<button class="addSolidBtn trade" onclick="openTradeProposal(\'' + name.replace(/'/g, "\\'") + '\',\'' + owner.replace(/'/g, "\\'") + '\')">Trade</button>';
             }
@@ -10042,9 +10263,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             renderLeagueView();
         }
 
+        function draftResetTabUi() {
+            draftUi.notice = "";
+            draftUi.pendingRender = false;
+            draftUi.cfgDraft = null;
+            draftUi.orderDraft = null;
+            draftUi.prefsDraft = {};
+            draftUi.availSearch = "";
+            draftUi.availPos = "All";
+        }
+
         function setLeagueTab(tab) {
+            if (tab === "draft" && leagueTab !== "draft") draftResetTabUi();
             leagueTab = tab;
             renderLeagueView();
+        }
+
+        function openDraftRoomFromRoster() {
+            if (leagueTab !== "draft") draftResetTabUi();
+            leagueTab = "draft";
+            draftUi.view = "live";
+            showLeagueSettingsView();
         }
 
         function renderLeagueView() {
@@ -10055,7 +10294,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 { id: "trading", label: "Trading", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' },
                 { id: "schedule", label: "Schedule", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
                 { id: "rankings", label: "Power Rankings", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' },
-                { id: "draft", label: "Roster Recap", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' },
+                { id: "draft", label: "Draft", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>' },
                 { id: "rules", label: "League Rules", icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="CURRENT" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' }
             ];
             var savedScroll = 0;
@@ -10086,7 +10325,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             else if (leagueTab === "trading") renderLeagueTrading(el);
             else if (leagueTab === "schedule") renderLeagueSchedule(el);
             else if (leagueTab === "rankings") renderLeaguePowerRankings(el);
-            else if (leagueTab === "draft") renderLeagueDraftRecap(el);
+            else if (leagueTab === "draft") renderLeagueDraftRoom(el);
             else if (leagueTab === "rules") { renderLeagueSettings(); }
         }
 
@@ -10771,6 +11010,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var trades = d.trades || [];
                 var dyn = d.dynasty || null;
                 var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:12px">Trading</div>';
+                if (isDraftLocked()) h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Trades and player additions are locked until the league draft is completed. You can still decline or cancel offers, and make lineup moves or drops.</div>';
 
                 h += '<div class="pmSec" style="margin-top:0"><h4>My Trade Block</h4>';
                 var myBlock = tb.filter(function(e) { return e.team === me; });
@@ -10893,6 +11133,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function castTradeVote(proposalId, vote) {
+            if (isDraftLocked()) {
+                uiAlert("Trade voting and finalization are locked until the league draft is completed.", { title: "Draft Lock" });
+                return;
+            }
             fetch(WORKER_URL + "league/trade-vote", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -10933,6 +11177,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function openTradeProposal(targetName, owner) {
             if (!state.leagueCode) return;
+            if (isDraftLocked()) {
+                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             reloadLeagueData(function(d) {
                 var me = localStorage.getItem("ffTeamName") || "";
                 var dyn = d.dynasty || null;
@@ -10969,6 +11217,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function submitTradeProposal(from, to) {
+            if (isDraftLocked()) {
+                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             var offer = {
                 players: Array.prototype.slice.call(document.querySelectorAll(".tpOfferPlayer:checked")).map(function(x) { return x.value; }),
                 picks: tpPicks.offer,
@@ -11035,9 +11287,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:16px;margin-bottom:10px">Trade ' + addFlowEsc(shortName(name)) + '</h2>';
             if (pos) h += '<div style="font-size:12px;color:#888;margin-bottom:12px">' + addFlowEsc(displayPos(pos)) + '</div>';
+            var tradeLocked = isDraftLocked();
+            if (tradeLocked) h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 9px;margin-bottom:10px;line-height:1.4">Trades are locked until the league draft is completed.</div>';
             h += '<div style="display:flex;flex-direction:column;gap:10px">';
             h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:12px;border-radius:6px" data-trade-player="' + nameAttr + '" onclick="addPlayerToTradeBlockFromChooser(this.getAttribute(\'data-trade-player\'))">Add to Trade Block</button>';
-            h += '<button class="btn teamSolidBlue" style="width:100%;text-align:center;padding:12px;border-radius:6px" data-trade-player="' + nameAttr + '" onclick="showTradeTeamChooser(this.getAttribute(\'data-trade-player\'))">Start a Trade</button>';
+            if (tradeLocked) h += '<button class="btn teamSolidBlue" style="width:100%;text-align:center;padding:12px;border-radius:6px;opacity:0.45;cursor:not-allowed" disabled>Start a Trade (Locked)</button>';
+            else h += '<button class="btn teamSolidBlue" style="width:100%;text-align:center;padding:12px;border-radius:6px" data-trade-player="' + nameAttr + '" onclick="showTradeTeamChooser(this.getAttribute(\'data-trade-player\'))">Start a Trade</button>';
             h += '<button class="btn teamSolidNeutral" style="width:100%;text-align:center;padding:10px;border-radius:6px" onclick="hideModals()">Cancel</button>';
             h += '</div>';
             h += '<div style="font-size:11px;color:#888;margin-top:12px;line-height:1.45;text-align:center">Trade block lists the player for the league.<br>Starting a trade sends an offer in the messenger.</div>';
@@ -11111,6 +11366,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function showTradeTeamChooser(name) {
             var ctx = tradeRequireContext();
             if (!ctx) return;
+            if (isDraftLocked()) {
+                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             showTradeModalLoading("Start a Trade", "Loading teams...");
             loadTradeLeagueData().then(function(d) {
                 var members = ((d.league && d.league.members) || []).map(function(m) { return m.team; }).filter(function(t) { return t && t !== ctx.me; });
@@ -11234,6 +11493,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             opts = opts || {};
             var ctx = tradeRequireContext();
             if (!ctx) return;
+            if (isDraftLocked()) {
+                uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
+                return;
+            }
             var mode = opts.mode === "counter" ? "counter" : "new";
             showTradeModalLoading(mode === "counter" ? "Counter Trade Offer" : "Propose Trade", "Loading trade builder...");
             loadTradeLeagueData().then(function(d) {
@@ -11360,6 +11623,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function submitDirectTradeOffer() {
             if (!dtState || dtState.sending) return;
+            if (isDraftLocked()) {
+                var dtLockMsg = DRAFT_LOCK_MSG;
+                var dtLockStatus = document.getElementById("dtStatus");
+                if (dtLockStatus) { dtLockStatus.textContent = dtLockMsg; dtLockStatus.style.color = "#f66"; }
+                else uiAlert(dtLockMsg, { title: "Draft Lock" });
+                return;
+            }
             var st = dtState;
             var statusEl = document.getElementById("dtStatus");
             function setErr(msg) {
@@ -11584,10 +11854,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (statusInfo.cls === "invalid" && (offer.invalidReason || base.invalidReason)) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.invalidReason || base.invalidReason)) + '</div>';
             if (statusInfo.cls === "cancelled" && (offer.cancelReason || base.cancelReason)) h += '<div class="chatTradeNote" style="color:#f88">' + chatEsc(String(offer.cancelReason || base.cancelReason)) + '</div>';
             if (statusInfo.cls === "pending" && id) {
+                var tradeDraftLocked = isDraftLocked();
+                if (tradeDraftLocked) h += '<div class="chatTradeNote" style="color:#fa0">Trading is locked until the league draft is completed.</div>';
                 if (to === me && from !== me) {
                     h += '<div class="chatTradeActions">';
-                    h += '<button type="button" class="acceptTradeBtn" data-trade-id="' + chatEsc(id) + '" onclick="acceptTradeOffer(this)">Accept</button>';
-                    h += '<button type="button" data-trade-id="' + chatEsc(id) + '" onclick="counterTradeOffer(this)">Counter</button>';
+                    if (!tradeDraftLocked) {
+                        h += '<button type="button" class="acceptTradeBtn" data-trade-id="' + chatEsc(id) + '" onclick="acceptTradeOffer(this)">Accept</button>';
+                        h += '<button type="button" data-trade-id="' + chatEsc(id) + '" onclick="counterTradeOffer(this)">Counter</button>';
+                    }
                     h += '<button type="button" class="declineTradeBtn" data-trade-id="' + chatEsc(id) + '" onclick="declineTradeOffer(this)">Decline</button>';
                     h += '</div>';
                 } else if (from === me) {
@@ -11636,6 +11910,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function respondToTradeOffer(action, offerId, btn) {
             if (!offerId) return;
+            if (action === "accept" && isDraftLocked()) {
+                if (btn) btn.disabled = false;
+                uiAlert("Trade offers cannot be accepted until the league draft is completed. You can still decline or cancel offers.", { title: "Draft Lock" });
+                return;
+            }
             if (btn) btn.disabled = true;
             ensureLeagueToken().then(function(ok) {
                 if (!ok) throw new Error("Could not authorize your team in this league.");
@@ -11700,6 +11979,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
             if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
+            if (isDraftLocked()) { uiAlert("Trade offers cannot be accepted until the league draft is completed. You can still decline or cancel offers.", { title: "Draft Lock" }); return; }
             if (offer.to !== chatMe()) { uiAlert("Only the receiving team can accept this offer.", { title: "Trade Offer" }); return; }
             if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             var ruling = currentTradeRuling();
@@ -11739,6 +12019,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var id = tradeIdFromEl(el);
             var offer = findTradeOfferById(id);
             if (!offer) { uiAlert("Trade offer not found.", { title: "Trade Offer" }); return; }
+            if (isDraftLocked()) { uiAlert("Trade offers cannot be countered until the league draft is completed. You can still decline or cancel offers.", { title: "Draft Lock" }); return; }
             if (offer.to !== chatMe()) { uiAlert("Only the receiving team can counter this offer.", { title: "Trade Offer" }); return; }
             if (offer.status && offer.status !== "pending") { uiAlert("This trade offer is no longer pending.", { title: "Trade Offer" }); loadTradeOffers(); return; }
             openDirectTradeBuilder({ mode: "counter", offerId: id, original: offer });
@@ -11867,6 +12148,1131 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        // ===== Live Draft client =====
+        function isDraftLocked() {
+            return !!(state.draft && state.draft.status !== "completed");
+        }
+
+        function draftRoomIsActive() {
+            var btn = document.getElementById("leagueSettingsBtn");
+            return !!(btn && btn.classList.contains("active") && leagueTab === "draft" && draftUi.view === "live");
+        }
+
+        function draftRoomInputFocused() {
+            var ae = document.activeElement;
+            if (!ae) return false;
+            var body = document.getElementById("draftRoomBody");
+            if (!body || !body.contains(ae)) return false;
+            return ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable;
+        }
+
+        function draftUiSignature(d) {
+            if (!d) return "";
+            return [
+                d.status || "",
+                d.currentPick || 0,
+                (d.picks && d.picks.length) || 0,
+                d.type || "",
+                d.rounds || 0,
+                d.clockSeconds || 0,
+                d.countdownSeconds || 0,
+                d.scheduledStart || 0,
+                d.countdownEnds || 0,
+                d.pickDeadline || 0,
+                d.startedAt || 0,
+                d.completedAt || 0,
+                d.rankingsCount || 0,
+                d.rankingsUpdated || 0,
+                JSON.stringify(d.order || []),
+                JSON.stringify(d.roundClocks || {}),
+                JSON.stringify(d.prefs || {}),
+                (d.onClock && d.onClock.team) || ""
+            ].join("|");
+        }
+
+        function draftStatusLabel(status) {
+            if (status === "countdown") return "Countdown";
+            if (status === "live") return "Live";
+            if (status === "completed") return "Completed";
+            return "Scheduled";
+        }
+
+        function draftTypeLabel(type) {
+            return type === "straight" ? "Straight" : "Snake";
+        }
+
+        function draftTotalPicks(d) {
+            if (!d) return 0;
+            var n = Array.isArray(d.order) ? d.order.length : 0;
+            return Math.max(0, (Number(d.rounds) || 0) * n);
+        }
+
+        function draftSlotAt(d, index) {
+            if (!d) return null;
+            var order = Array.isArray(d.order) ? d.order : [];
+            var n = order.length;
+            var total = draftTotalPicks(d);
+            var idx = Number(index);
+            if (!n || !isFinite(idx) || idx < 0 || idx >= total) return null;
+            var round = Math.floor(idx / n) + 1;
+            var pos = idx % n;
+            var teamIdx = d.type === "snake" && round % 2 === 0 ? (n - 1 - pos) : pos;
+            return {
+                overall: idx + 1,
+                round: round,
+                pickInRound: pos + 1,
+                team: order[teamIdx] || ""
+            };
+        }
+
+        function draftFormatPickClock(ms) {
+            var total = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+            var m = Math.floor(total / 60);
+            var s = total % 60;
+            return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+
+        function draftFormatDuration(ms) {
+            var msn = Number(ms) || 0;
+            if (msn <= 0) return "0:00";
+            var total = Math.ceil(msn / 1000);
+            var d = Math.floor(total / 86400);
+            var h = Math.floor((total % 86400) / 3600);
+            var m = Math.floor((total % 3600) / 60);
+            var s = total % 60;
+            if (d > 0) return d + "d " + h + "h " + m + "m";
+            if (h > 0) return h + "h " + m + "m " + s + "s";
+            return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+
+        function draftToDatetimeLocal(ms) {
+            var n = Number(ms) || 0;
+            if (!n) return "";
+            var dt = new Date(n);
+            if (isNaN(dt.getTime())) return "";
+            function pad(v) { return (v < 10 ? "0" : "") + v; }
+            return dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate()) + "T" + pad(dt.getHours()) + ":" + pad(dt.getMinutes());
+        }
+
+        function draftFormatDateTime(ms) {
+            var dt = new Date(Number(ms) || 0);
+            if (isNaN(dt.getTime())) return "";
+            return dt.toLocaleString([], { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+        }
+
+        function draftNormPos(pos) {
+            var p = String(pos || "").trim().toUpperCase();
+            if (p === "DEF" || p === "DST" || p === "D/ST") return "D/ST";
+            if (p === "PK") return "K";
+            return p;
+        }
+
+        function draftAdoptServerRoster(team, roster) {
+            if (!roster || !roster.slots) return false;
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (!team || !me || team !== me) return false;
+            if (state.leagueData) {
+                if (!state.leagueData.rosters || typeof state.leagueData.rosters !== "object") state.leagueData.rosters = {};
+                state.leagueData.rosters[team] = roster;
+            }
+            if (typeof rosterSyncPending === "function" && rosterSyncPending()) return false;
+            var slots = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                slots[k] = Array.isArray(roster.slots[k]) ? roster.slots[k].slice() : [];
+            });
+            state.rosterSlots = slots;
+            try { localStorage.setItem("ffRosterSlots", JSON.stringify(state.rosterSlots)); } catch (e) {}
+            syncRosterFlat();
+            var rb = document.getElementById("rosterBtn");
+            if (rb && rb.classList.contains("active") && !state.rosterViewTeam) {
+                try { renderRosterList(); } catch (e) {}
+            }
+            return true;
+        }
+
+        function draftJsonFetch(path, payload) {
+            return ensureLeagueToken().then(function(ok) {
+                if (!ok) throw new Error("Could not authorize your team in this league.");
+                var body = Object.assign({ code: state.leagueCode, token: getLeagueToken(state.leagueCode) }, payload || {});
+                return fetch(WORKER_URL + path, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    d = d || {};
+                    if (!r.ok || !d.ok) {
+                        var err = new Error(d.error || ("Request failed (HTTP " + r.status + ")."));
+                        err.data = d;
+                        throw err;
+                    }
+                    return d;
+                });
+            });
+        }
+
+        function draftHandleDraftError(e, title) {
+            var data = e && e.data ? e.data : null;
+            if (data && Object.prototype.hasOwnProperty.call(data, "draft")) {
+                state.draft = data.draft && typeof data.draft === "object" ? data.draft : null;
+                if (draftRoomIsActive()) renderDraftRoomBody();
+            }
+            uiAlert((e && e.message) || "Request failed.", { title: title || "Draft" });
+        }
+
+        var draftRefreshInFlight = false;
+        var draftLastRefreshAt = 0;
+
+        function refreshDraftState(forceRender) {
+            if (!state.leagueCode) return;
+            if (draftRefreshInFlight) {
+                draftUi.refreshQueued = true;
+                if (forceRender) draftUi.refreshForceQueued = true;
+                return;
+            }
+            draftRefreshInFlight = true;
+            draftLastRefreshAt = Date.now();
+            var code = state.leagueCode;
+            fetch(WORKER_URL + "league/draft?code=" + encodeURIComponent(code)).then(function(r) {
+                return r.json().catch(function() { return null; });
+            }).then(function(d) {
+                draftRefreshInFlight = false;
+                if (state.leagueCode !== code) return;
+                if (d && d.ok) {
+                    var prev = state.draft;
+                    var next = (d.draft && typeof d.draft === "object") ? d.draft : null;
+                    var prevSig = draftUiSignature(prev);
+                    var nextSig = draftUiSignature(next);
+                    var prevPicks = (prev && prev.picks) ? prev.picks.length : 0;
+                    var nextPicks = (next && next.picks) ? next.picks.length : 0;
+                    var prevStatus = (prev && prev.status) || "";
+                    var nextStatus = (next && next.status) || "";
+                    state.draft = next;
+                    var changed = prevSig !== nextSig;
+                    if ((changed || forceRender) && draftRoomIsActive()) {
+                        if (forceRender || !draftRoomInputFocused()) {
+                            draftUi.pendingRender = false;
+                            renderDraftRoomBody();
+                        } else {
+                            draftUi.pendingRender = true;
+                        }
+                    }
+                    if (changed && (prevPicks !== nextPicks || prevStatus !== nextStatus)) {
+                        reloadLeagueData();
+                    }
+                }
+                if (draftUi.refreshQueued) {
+                    var f = draftUi.refreshForceQueued;
+                    draftUi.refreshQueued = false;
+                    draftUi.refreshForceQueued = false;
+                    setTimeout(function() { refreshDraftState(f); }, 60);
+                }
+            }).catch(function() {
+                draftRefreshInFlight = false;
+                if (draftUi.refreshQueued) {
+                    var f2 = draftUi.refreshForceQueued;
+                    draftUi.refreshQueued = false;
+                    draftUi.refreshForceQueued = false;
+                    setTimeout(function() { refreshDraftState(f2); }, 250);
+                }
+            });
+        }
+
+        function draftClockTick() {
+            if (document.hidden) return;
+            var d = state.draft;
+            if (!d || !state.leagueCode) return;
+            var now = Date.now();
+            var due = false;
+            var cdEl = document.getElementById("draftCountdownClock");
+            if (cdEl) {
+                if (d.status === "scheduled") {
+                    if (d.scheduledStart) {
+                        var sms = d.scheduledStart - now;
+                        cdEl.textContent = sms > 0 ? draftFormatDuration(sms) : "Starting...";
+                        if (sms <= 0) due = true;
+                    } else {
+                        cdEl.textContent = "Not scheduled";
+                    }
+                } else if (d.status === "countdown") {
+                    var cms = Math.max(0, (d.countdownEnds || 0) - now);
+                    cdEl.textContent = draftFormatPickClock(cms);
+                    cdEl.className = "draftClock" + (cms <= 10000 ? " warn" : "");
+                    if (cms <= 0) due = true;
+                }
+            }
+            var pkEl = document.getElementById("draftPickClock");
+            if (pkEl) {
+                if (d.status === "live") {
+                    var pms = Math.max(0, (d.pickDeadline || 0) - now);
+                    pkEl.textContent = draftFormatPickClock(pms);
+                    pkEl.className = "draftClock" + (pms <= 10000 ? " warn" : "");
+                    if (pms <= 0) due = true;
+                } else if (d.status === "completed") {
+                    pkEl.textContent = "0:00";
+                }
+            }
+            if (due && now - draftLastRefreshAt >= 900) refreshDraftState(false);
+            if (draftUi.pendingRender && draftRoomIsActive() && !draftRoomInputFocused()) {
+                draftUi.pendingRender = false;
+                renderDraftRoomBody();
+            }
+        }
+
+        function draftPollTick() {
+            if (document.hidden || !state.leagueCode || !state.loaded) return;
+            var d = state.draft;
+            if (!d) return;
+            var now = Date.now();
+            var active = d.status === "countdown" || d.status === "live";
+            var nearScheduled = d.status === "scheduled" && d.scheduledStart && (d.scheduledStart - now <= 60000);
+            if (!active && !nearScheduled) return;
+            if (now - draftLastRefreshAt < 2200) return;
+            refreshDraftState(false);
+        }
+
+        function draftUpdateSubTabs() {
+            var liveBtn = document.querySelector('[data-draft-sub="live"]');
+            var recapBtn = document.querySelector('[data-draft-sub="recap"]');
+            if (liveBtn) liveBtn.className = "draftSubTab" + (draftUi.view !== "recap" ? " active" : "");
+            if (recapBtn) recapBtn.className = "draftSubTab" + (draftUi.view === "recap" ? " active" : "");
+        }
+
+        function renderLeagueDraftRoom(el) {
+            var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">';
+            h += '<button type="button" class="draftSubTab' + (draftUi.view !== "recap" ? " active" : "") + '" data-draft-sub="live" onclick="setDraftSubView(\'live\')">Live Draft</button>';
+            h += '<button type="button" class="draftSubTab' + (draftUi.view === "recap" ? " active" : "") + '" data-draft-sub="recap" onclick="setDraftSubView(\'recap\')">Roster Recap</button>';
+            h += '<button type="button" class="btn teamSolidNeutral" style="margin-left:auto;padding:6px 11px;font-size:11px;border-radius:4px" onclick="draftManualRefresh()">Refresh</button>';
+            h += '</div><div id="draftRoomBody"></div>';
+            el.innerHTML = h;
+            renderDraftRoomBody();
+            if (draftUi.view === "live") refreshDraftState(true);
+        }
+
+        function setDraftSubView(view) {
+            draftUi.view = view === "recap" ? "recap" : "live";
+            draftUi.pendingRender = false;
+            draftUpdateSubTabs();
+            renderDraftRoomBody();
+            if (draftUi.view === "live") refreshDraftState(false);
+        }
+
+        function draftManualRefresh() {
+            draftUi.notice = "";
+            if (draftUi.view === "recap") {
+                renderDraftRoomBody();
+                return;
+            }
+            refreshDraftState(true);
+            reloadLeagueData(function() {
+                if (draftRoomIsActive() && !draftRoomInputFocused()) renderDraftRoomBody();
+            });
+        }
+
+        function renderDraftRoomBody() {
+            var body = document.getElementById("draftRoomBody");
+            if (!body) return;
+            if (draftUi.view === "recap") {
+                renderLeagueDraftRecap(body);
+                return;
+            }
+            renderDraftLivePanel(body);
+        }
+
+        function renderDraftOrderSummary(d, me) {
+            var order = Array.isArray(d.order) ? d.order : [];
+            if (!order.length) return "";
+            var h = '<div class="draftCard"><div style="font-size:14px;font-weight:700;color:#00e5ff;margin-bottom:6px">Draft Order</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px">';
+            order.forEach(function(t, i) {
+                var mine = t === me;
+                h += '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 7px;border-radius:5px;border:1px solid ' + (mine ? 'rgba(0,229,255,0.4)' : 'rgba(255,255,255,0.06)') + ';background:' + (mine ? 'rgba(0,229,255,0.06)' : 'rgba(255,255,255,0.02)') + '"><span style="color:#00e5ff;font-weight:700;font-size:11px;width:18px">' + (i + 1) + '.</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(t) + '</span></div>';
+            });
+            h += '</div>' + (d.type === "snake" ? '<div style="font-size:11px;color:#888;margin-top:6px">Snake draft: the order reverses each round.</div>' : '<div style="font-size:11px;color:#888;margin-top:6px">Straight draft: the order stays the same every round.</div>') + '</div>';
+            return h;
+        }
+
+        function renderDraftBoardHtml(d) {
+            var order = Array.isArray(d.order) ? d.order : [];
+            if (!order.length) return "";
+            var rounds = Math.max(1, Number(d.rounds) || 1);
+            var n = order.length;
+            var total = draftTotalPicks(d);
+            var picksByOverall = {};
+            (d.picks || []).forEach(function(p) {
+                if (p && p.overall) picksByOverall[Number(p.overall)] = p;
+            });
+            var onClockOverall = 0;
+            if (d.status === "live") {
+                if (d.onClock && d.onClock.overall) onClockOverall = Number(d.onClock.overall);
+                else if ((Number(d.currentPick) || 0) < total) onClockOverall = (Number(d.currentPick) || 0) + 1;
+            }
+            var me = localStorage.getItem("ffTeamName") || "";
+            var h = '<div class="draftCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Draft Board</span><span style="font-size:11px;color:#888">' + ((d.picks && d.picks.length) || 0) + ' / ' + total + ' picks</span></div>';
+            h += '<div class="draftBoardWrap"><table class="draftBoard"><tr><th>Rd</th>';
+            for (var c = 0; c < n; c++) h += '<th>Pick ' + (c + 1) + '</th>';
+            h += '</tr>';
+            for (var r = 1; r <= rounds; r++) {
+                h += '<tr><td style="background:transparent;border:none;color:#00e5ff;font-weight:700;font-size:11px;white-space:nowrap;padding-left:0">R' + r + '</td>';
+                for (var pos = 0; pos < n; pos++) {
+                    var slot = draftSlotAt(d, (r - 1) * n + pos);
+                    if (!slot) {
+                        h += '<td class="future"></td>';
+                        continue;
+                    }
+                    var pick = picksByOverall[slot.overall];
+                    var cls = [];
+                    if (slot.team === me) cls.push("mine");
+                    if (pick) cls.push("done");
+                    else if (onClockOverall === slot.overall) cls.push("onclock");
+                    else cls.push("future");
+                    h += '<td class="' + cls.join(" ") + '"' + (pick ? ' title="' + addFlowEsc(pick.name + " — " + slot.team + (pick.auto ? " (auto-pick)" : "")) + '"' : ' title="' + addFlowEsc(slot.team) + '"') + '>';
+                    h += '<span class="dbTeam">' + addFlowEsc(slot.team) + '</span>';
+                    if (pick) {
+                        h += '<span class="dbName">' + addFlowEsc(shortName(pick.name)) + (pick.auto ? ' <span class="dbAuto">AUTO</span>' : '') + '</span>';
+                        if (pick.pos) h += '<span class="dbTeam" style="color:' + posColor(pick.pos) + '">' + addFlowEsc(displayPos(pick.pos)) + '</span>';
+                    } else if (onClockOverall === slot.overall) {
+                        h += '<span class="dbName" style="color:#fc3">ON CLOCK</span>';
+                    } else {
+                        h += '<span class="dbName" style="color:#556">—</span>';
+                    }
+                    h += '</td>';
+                }
+                h += '</tr>';
+            }
+            h += '</table></div></div>';
+            return h;
+        }
+
+        function renderDraftAvailableSection(d, me) {
+            var onClock = d.onClock || draftSlotAt(d, d.currentPick);
+            var myTurn = !!(onClock && onClock.team === me && d.status === "live");
+            var h = '<div class="draftCard">';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Available Players</span><span style="font-size:11px;color:' + (myTurn ? '#4f4' : '#888') + '">' + (myTurn ? 'You are on the clock — make your pick!' : 'Waiting for ' + addFlowEsc(onClock ? onClock.team : "") + ' to pick') + '</span></div>';
+            h += '<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">';
+            h += '<input id="draftAvailSearch" class="draftInput" style="flex:1;min-width:180px" type="text" placeholder="Search available players..." autocomplete="off" value="' + addFlowEsc(draftUi.availSearch) + '" oninput="draftOnAvailSearchInput(this.value)">';
+            h += '<select id="draftAvailPos" class="draftInput" onchange="draftOnAvailPosChange(this.value)">';
+            ["All"].concat(DRAFT_POS_LIST).forEach(function(p) {
+                h += '<option value="' + addFlowEsc(p) + '"' + (draftUi.availPos === p ? ' selected' : '') + '>' + (p === "All" ? "All Positions" : p) + '</option>';
+            });
+            h += '</select></div><div id="draftAvailList"></div></div>';
+            return h;
+        }
+
+        function draftOnAvailSearchInput(v) {
+            draftUi.availSearch = String(v || "");
+            renderDraftAvailableList();
+        }
+
+        function draftOnAvailPosChange(v) {
+            draftUi.availPos = v || "All";
+            renderDraftAvailableList();
+        }
+
+        function renderDraftAvailableList() {
+            var el = document.getElementById("draftAvailList");
+            if (!el) return;
+            var d = state.draft;
+            if (!d || d.status !== "live") {
+                el.innerHTML = "";
+                return;
+            }
+            if (!state.players || !Object.keys(state.players).length) {
+                el.innerHTML = '<div style="font-size:12px;color:#888;padding:8px 0">Player data is still loading...</div>';
+                return;
+            }
+            var me = localStorage.getItem("ffTeamName") || "";
+            var onClock = d.onClock || draftSlotAt(d, d.currentPick);
+            var myTurn = !!(onClock && onClock.team === me);
+            var taken = {};
+            function markTaken(n) {
+                var k = String(n || "").trim().toLowerCase();
+                if (k) taken[k] = true;
+            }
+            (state.roster || []).forEach(markTaken);
+            if (state.rosterSlots) {
+                Object.keys(state.rosterSlots).forEach(function(k) {
+                    (state.rosterSlots[k] || []).forEach(markTaken);
+                });
+            }
+            (d.picks || []).forEach(function(p) { if (p) markTaken(p.name); });
+            var rosters = state.leagueData && state.leagueData.rosters ? state.leagueData.rosters : null;
+            if (rosters) {
+                Object.keys(rosters).forEach(function(t) {
+                    var r = rosters[t];
+                    if (!r || !r.slots) return;
+                    Object.keys(r.slots).forEach(function(k) {
+                        if (Array.isArray(r.slots[k])) r.slots[k].forEach(markTaken);
+                    });
+                });
+            }
+            var q = String(draftUi.availSearch || "").trim().toLowerCase();
+            var posFilter = draftUi.availPos || "All";
+            var list = [];
+            Object.keys(state.players).forEach(function(pid) {
+                var pl = state.players[pid];
+                if (!pl || !pl.active) return;
+                var fps = Array.isArray(pl.fantasy_positions) ? pl.fantasy_positions : [];
+                var pos = draftNormPos(fps.length ? fps[0] : (pl.position || ""));
+                if (DRAFT_POS_LIST.indexOf(pos) < 0) return;
+                var name = ((pl.first_name || "") + " " + (pl.last_name || "")).trim();
+                if (!name || taken[name.toLowerCase()]) return;
+                if (posFilter !== "All" && pos !== posFilter) return;
+                if (q && name.toLowerCase().indexOf(q) < 0) return;
+                var rank = state.adpRanks && state.adpRanks[pid] ? state.adpRanks[pid] : 99999;
+                var sp = state.seasonProjections && state.seasonProjections[pid] ? Number(state.seasonProjections[pid].total) || 0 : 0;
+                list.push({ pid: pid, name: name, pos: pos, team: pl.team || "", rank: rank, proj: sp });
+            });
+            list.sort(function(a, b) {
+                if (a.rank !== b.rank) return a.rank - b.rank;
+                if (b.proj !== a.proj) return b.proj - a.proj;
+                return a.name.localeCompare(b.name);
+            });
+            if (!list.length) {
+                el.innerHTML = '<div style="font-size:12px;color:#888;padding:8px 0">No available players match your filters.</div>';
+                return;
+            }
+            var limit = 80;
+            var shown = list.slice(0, limit);
+            var h = '<div style="font-size:11px;color:#889;margin-bottom:4px">' + list.length + ' available' + (list.length > shown.length ? ' · showing top ' + shown.length : '') + '</div>';
+            h += '<div style="max-height:280px;overflow-y:auto;border:1px solid rgba(0,229,255,0.12);border-radius:6px">';
+            shown.forEach(function(p) {
+                h += '<div style="display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px">';
+                h += '<span style="width:36px;text-align:center;font-size:10px;font-weight:800;color:' + posColor(p.pos) + '">' + addFlowEsc(p.pos) + '</span>';
+                h += '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b style="color:#fff">' + addFlowEsc(shortName(p.name)) + '</b> <span style="color:#888;font-size:11px">' + addFlowEsc(p.team) + (p.proj > 0 ? ' &middot; ' + p.proj.toFixed(0) + ' proj' : '') + '</span></span>';
+                h += '<button type="button" class="btn ' + (myTurn ? 'teamSolidGreen' : 'teamSolidNeutral') + '" style="padding:5px 10px;font-size:11px;border-radius:4px" data-draft-pick-name="' + addFlowEsc(p.name) + '" data-draft-pick-pos="' + addFlowEsc(p.pos) + '" data-draft-pick-pid="' + addFlowEsc(p.pid) + '"' + (myTurn ? ' onclick="draftPickFromBtn(this)"' : ' disabled title="Waiting for your turn"') + '>' + (myTurn ? 'Draft' : '—') + '</button>';
+                h += '</div>';
+            });
+            h += '</div>';
+            el.innerHTML = h;
+        }
+
+        function draftPickFromBtn(el) {
+            if (!el || !el.getAttribute) return;
+            draftMakePick(
+                el.getAttribute("data-draft-pick-name") || "",
+                el.getAttribute("data-draft-pick-pos") || "",
+                el.getAttribute("data-draft-pick-pid") || ""
+            );
+        }
+
+        function draftMakePick(name, pos, pid) {
+            if (!name || draftUi.submittingPick || draftUi.busy) return;
+            var d = state.draft;
+            if (!d || d.status !== "live") {
+                uiAlert("The draft is not live.", { title: "Draft" });
+                return;
+            }
+            var slot = d.onClock || draftSlotAt(d, d.currentPick);
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (!slot) {
+                uiAlert("No picks remaining.", { title: "Draft" });
+                return;
+            }
+            if (slot.team !== me) {
+                uiAlert("It is " + slot.team + "'s turn to pick.", { title: "Draft" });
+                return;
+            }
+            uiConfirm("Draft " + name + " with pick " + slot.overall + " (Round " + slot.round + ")?", { title: "Make Pick", okText: "Draft Player", cancelText: "Cancel" }).then(function(ok) {
+                if (!ok) return;
+                if (draftUi.submittingPick || draftUi.busy) return;
+                draftUi.submittingPick = true;
+                draftUi.busy = true;
+                draftUi.notice = "";
+                draftJsonFetch("league/draft/pick", { name: name, pos: pos || "", pid: pid || "" }).then(function(res) {
+                    draftUi.busy = false;
+                    draftUi.submittingPick = false;
+                    if (res.draft) state.draft = res.draft;
+                    if (res.roster) draftAdoptServerRoster(me, res.roster);
+                    var pk = res.pick || {};
+                    draftUi.notice = "You drafted " + name + " (Round " + (pk.round || slot.round) + ", Pick " + (pk.overall || slot.overall) + ").";
+                    if (state.draft && state.draft.status === "completed") draftUi.notice += " The draft is complete — roster moves and trades are now unlocked.";
+                    draftUi.availSearch = "";
+                    if (draftRoomIsActive()) renderDraftRoomBody();
+                    reloadLeagueData();
+                }).catch(function(e) {
+                    draftUi.busy = false;
+                    draftUi.submittingPick = false;
+                    var updatedDraft = e && e.data && Object.prototype.hasOwnProperty.call(e.data, "draft") ? e.data.draft : undefined;
+                    if (updatedDraft !== undefined) state.draft = updatedDraft && typeof updatedDraft === "object" ? updatedDraft : null;
+                    if (draftRoomIsActive()) renderDraftRoomBody();
+                    uiAlert((e && e.message) || "Failed to make pick.", { title: "Make Pick" });
+                    if (updatedDraft !== undefined) reloadLeagueData();
+                });
+            });
+        }
+
+        function draftCollectPrefsFromForm() {
+            var map = {};
+            var boxes = document.querySelectorAll("[data-draft-pref-round]:checked");
+            Array.prototype.forEach.call(boxes, function(cb) {
+                var r = cb.getAttribute("data-draft-pref-round");
+                var p = cb.getAttribute("data-draft-pref-pos");
+                if (!r || !p) return;
+                if (!map[r]) map[r] = [];
+                if (map[r].indexOf(p) < 0) map[r].push(p);
+            });
+            return map;
+        }
+
+        function draftCapturePrefsFromForm() {
+            var holder = document.querySelector("[data-draft-prefs-team]");
+            var team = holder ? String(holder.getAttribute("data-draft-prefs-team") || "") : "";
+            if (!team) return;
+            if (!draftUi.prefsDraft || typeof draftUi.prefsDraft !== "object") draftUi.prefsDraft = {};
+            draftUi.prefsDraft[team] = draftCollectPrefsFromForm();
+        }
+
+        function draftSetPrefsTeam(team) {
+            draftUi.prefsTeam = String(team || "");
+            renderDraftRoomBody();
+        }
+
+        function renderDraftPrefsSection(d, me, admin) {
+            if (!d) return "";
+            var status = d.status || "scheduled";
+            if (status === "live" || status === "completed") return "";
+            var members = ((state.leagueData && state.leagueData.league && state.leagueData.league.members) || []).map(function(m) { return m && m.team ? m.team : ""; }).filter(Boolean);
+            if (!members.length) members = (Array.isArray(d.order) ? d.order.slice() : []);
+            var team = draftUi.prefsTeam || me;
+            if (!admin) team = me;
+            if (members.length && members.indexOf(team) < 0) {
+                if (me && members.indexOf(me) >= 0) team = me;
+                else team = members[0];
+            }
+            draftUi.prefsTeam = team;
+            if (!team) return "";
+            var hasLocalPrefs = !!(draftUi.prefsDraft && draftUi.prefsDraft[team] && typeof draftUi.prefsDraft[team] === "object");
+            var teamPrefs = hasLocalPrefs ? draftUi.prefsDraft[team] : ((d.prefs && d.prefs[team] && typeof d.prefs[team] === "object") ? d.prefs[team] : {});
+            var rounds = Math.max(1, Math.min(40, parseInt(d.rounds, 10) || 1));
+            var h = '<div class="draftCard">';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Auto-Pick Preferences</span><span style="font-size:11px;color:#888">Used when your pick clock expires</span></div>';
+            if (admin && members.length > 1) {
+                h += '<div style="margin-bottom:8px"><label style="font-size:11px;color:#888;margin-right:6px">Team:</label><select class="draftInput" onchange="draftSetPrefsTeam(this.value)">';
+                members.forEach(function(t) {
+                    h += '<option value="' + addFlowEsc(t) + '"' + (t === team ? ' selected' : '') + '>' + addFlowEsc(t) + '</option>';
+                });
+                h += '</select></div>';
+            } else {
+                h += '<div style="font-size:12px;color:#aaa;margin-bottom:8px">Team: <b style="color:#fff">' + addFlowEsc(team) + '</b></div>';
+            }
+            h += '<div style="font-size:11px;color:#889;margin-bottom:8px;line-height:1.45">Check desired positions for each round. Auto-pick takes the highest-rated available player at one of those positions; if none are available it falls back to the best available player. Leave a round blank for best available.</div>';
+            h += '<div data-draft-prefs-team="' + addFlowEsc(team) + '" style="max-height:300px;overflow-y:auto;border:1px solid rgba(0,229,255,0.12);border-radius:6px">';
+            h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;position:sticky;top:0;background:#122323;z-index:1">Round</th>';
+            DRAFT_POS_LIST.forEach(function(p) {
+                h += '<th style="padding:6px 4px;color:' + posColor(p) + ';font-size:10px;font-weight:700;position:sticky;top:0;background:#122323;z-index:1">' + addFlowEsc(p) + '</th>';
+            });
+            h += '</tr>';
+            for (var r = 1; r <= rounds; r++) {
+                var chosen = Array.isArray(teamPrefs[String(r)]) ? teamPrefs[String(r)] : [];
+                h += '<tr style="background:' + (r % 2 === 0 ? 'rgba(255,255,255,0.015)' : '') + '"><td style="padding:5px 6px;color:#bbb;font-weight:700">R' + r + '</td>';
+                DRAFT_POS_LIST.forEach(function(p) {
+                    h += '<td style="padding:4px;text-align:center"><input type="checkbox" data-draft-pref-round="' + r + '" data-draft-pref-pos="' + addFlowEsc(p) + '"' + (chosen.indexOf(p) >= 0 ? ' checked' : '') + ' onchange="draftCapturePrefsFromForm()" style="width:auto;cursor:pointer"></td>';
+                });
+                h += '</tr>';
+            }
+            h += '</table></div>';
+            h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn teamSolidCyan" style="padding:8px 14px;font-size:12px;border-radius:4px" onclick="saveDraftPrefs()">Save Preferences</button><button type="button" class="btn teamSolidNeutral" style="padding:8px 14px;font-size:12px;border-radius:4px" onclick="clearDraftPrefs()">Clear Preferences</button></div>';
+            h += '</div>';
+            return h;
+        }
+
+        function saveDraftPrefs() {
+            if (draftUi.busy) return;
+            var d = state.draft;
+            if (!d) { uiAlert("The draft has not been configured yet.", { title: "Draft Preferences" }); return; }
+            if (d.status === "live" || d.status === "completed") { uiAlert("Auto-pick preferences are locked once the draft starts.", { title: "Draft Preferences" }); return; }
+            var me = localStorage.getItem("ffTeamName") || "";
+            var admin = isLeagueAdmin();
+            var team = admin ? (draftUi.prefsTeam || me) : me;
+            if (!team) { uiAlert("Join a team to set draft preferences.", { title: "Draft Preferences" }); return; }
+            var prefs = draftCollectPrefsFromForm();
+            draftUi.busy = true;
+            draftJsonFetch("league/draft/prefs", { team: team, prefs: prefs }).then(function(res) {
+                draftUi.busy = false;
+                if (draftUi.prefsDraft) delete draftUi.prefsDraft[team];
+                if (res.draft) state.draft = res.draft;
+                draftUi.notice = "Auto-pick preferences saved for " + team + ".";
+                if (draftRoomIsActive()) renderDraftRoomBody();
+            }).catch(function(e) {
+                draftUi.busy = false;
+                draftHandleDraftError(e, "Draft Preferences");
+            });
+        }
+
+        function clearDraftPrefs() {
+            if (draftUi.busy) return;
+            var d = state.draft;
+            if (!d) return;
+            if (d.status === "live" || d.status === "completed") { uiAlert("Auto-pick preferences are locked once the draft starts.", { title: "Draft Preferences" }); return; }
+            var me = localStorage.getItem("ffTeamName") || "";
+            var admin = isLeagueAdmin();
+            var team = admin ? (draftUi.prefsTeam || me) : me;
+            if (!team) return;
+            draftUi.busy = true;
+            draftJsonFetch("league/draft/prefs", { team: team, clear: true }).then(function(res) {
+                draftUi.busy = false;
+                if (draftUi.prefsDraft) delete draftUi.prefsDraft[team];
+                if (res.draft) state.draft = res.draft;
+                draftUi.notice = "Auto-pick preferences cleared for " + team + ".";
+                if (draftRoomIsActive()) renderDraftRoomBody();
+            }).catch(function(e) {
+                draftUi.busy = false;
+                draftHandleDraftError(e, "Draft Preferences");
+            });
+        }
+
+        function draftCaptureConfigForm() {
+            var typeEl = document.getElementById("draftCfgType");
+            if (!typeEl) return;
+            var cfg = (draftUi.cfgDraft && typeof draftUi.cfgDraft === "object") ? draftUi.cfgDraft : {};
+            cfg.type = typeEl.value;
+            var el = document.getElementById("draftCfgRounds");
+            if (el) cfg.rounds = el.value;
+            el = document.getElementById("draftCfgClock");
+            if (el) cfg.clockSeconds = el.value;
+            el = document.getElementById("draftCfgCountdown");
+            if (el) cfg.countdownSeconds = el.value;
+            el = document.getElementById("draftCfgStart");
+            if (el) cfg.scheduledStartLocal = el.value;
+            var rc = {};
+            var inputs = document.querySelectorAll("[data-draft-round-clock]");
+            Array.prototype.forEach.call(inputs, function(inp) {
+                var v = String(inp.value || "").trim();
+                if (!v) return;
+                var r = inp.getAttribute("data-draft-round-clock");
+                if (r) rc[r] = v;
+            });
+            cfg.roundClocks = rc;
+            draftUi.cfgDraft = cfg;
+        }
+
+        function draftCommitConfigForm() {
+            draftCaptureConfigForm();
+            if (draftRoomIsActive() && !draftUi.busy) renderDraftRoomBody();
+        }
+
+        function draftMoveOrder(index, dir) {
+            if (!Array.isArray(draftUi.orderDraft)) return;
+            var i = Number(index);
+            var j = i + Number(dir);
+            if (!isFinite(i) || !isFinite(j) || i < 0 || j < 0 || i >= draftUi.orderDraft.length || j >= draftUi.orderDraft.length) return;
+            draftCaptureConfigForm();
+            var tmp = draftUi.orderDraft[i];
+            draftUi.orderDraft[i] = draftUi.orderDraft[j];
+            draftUi.orderDraft[j] = tmp;
+            renderDraftRoomBody();
+        }
+
+        function renderDraftConfigSection(d, admin) {
+            if (!admin) return "";
+            var canEdit = !d || d.status === "scheduled";
+            var members = ((state.leagueData && state.leagueData.league && state.leagueData.league.members) || []).map(function(m) { return m && m.team ? m.team : ""; }).filter(Boolean);
+            var h = '<div class="draftCard" style="border-color:rgba(0,229,255,0.3)">';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Commissioner Draft Controls</span><span style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px">Commissioner / Co-Commissioner</span></div>';
+            if (canEdit) {
+                var cfg = (draftUi.cfgDraft && typeof draftUi.cfgDraft === "object") ? draftUi.cfgDraft : null;
+                var type = cfg ? cfg.type : (d && d.type ? d.type : (state.draftType === "straight" ? "straight" : "snake"));
+                var defaultRounds = Math.max(1, (Number(state.rosterSize) || 16) - (Number(state.irSize) || 0));
+                var rounds = cfg ? cfg.rounds : (d ? d.rounds : defaultRounds);
+                var clockSeconds = cfg ? cfg.clockSeconds : (d ? d.clockSeconds : 90);
+                var countdownSeconds = cfg ? cfg.countdownSeconds : (d ? d.countdownSeconds : 30);
+                var scheduledLocal = cfg ? (cfg.scheduledStartLocal || "") : draftToDatetimeLocal(d ? d.scheduledStart : 0);
+                var roundClocks = (cfg && cfg.roundClocks) ? cfg.roundClocks : ((d && d.roundClocks) ? d.roundClocks : {});
+                if (!Array.isArray(draftUi.orderDraft) || !draftUi.orderDraft.length) {
+                    draftUi.orderDraft = (d && Array.isArray(d.order) && d.order.length) ? d.order.slice() : members.slice();
+                }
+                if (members.length) draftUi.orderDraft = draftUi.orderDraft.filter(function(t) { return members.indexOf(t) >= 0; });
+                members.forEach(function(t) { if (draftUi.orderDraft.indexOf(t) < 0) draftUi.orderDraft.push(t); });
+                if (!d && state.draftType === "auction") {
+                    h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.4">Your league rules use an auction draft, which is not supported by the live draft room. Choose Snake or Straight below to run a live draft.</div>';
+                }
+                h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">';
+                h += '<div><label style="display:block;font-size:11px;color:#888;margin-bottom:3px">Draft Type</label><select id="draftCfgType" class="draftInput" style="width:100%" onchange="draftCaptureConfigForm()"><option value="snake"' + (type === "snake" ? ' selected' : '') + '>Snake</option><option value="straight"' + (type === "straight" ? ' selected' : '') + '>Straight (Linear)</option></select></div>';
+                h += '<div><label style="display:block;font-size:11px;color:#888;margin-bottom:3px">Rounds (1–40)</label><input id="draftCfgRounds" class="draftInput" style="width:100%" type="number" min="1" max="40" step="1" value="' + addFlowEsc(rounds) + '" oninput="draftCaptureConfigForm()" onchange="draftCommitConfigForm()"></div>';
+                h += '<div><label style="display:block;font-size:11px;color:#888;margin-bottom:3px">Pick Clock (5–3600s)</label><input id="draftCfgClock" class="draftInput" style="width:100%" type="number" min="5" max="3600" step="1" value="' + addFlowEsc(clockSeconds) + '" oninput="draftCaptureConfigForm()"></div>';
+                h += '<div><label style="display:block;font-size:11px;color:#888;margin-bottom:3px">Countdown (15–30s)</label><input id="draftCfgCountdown" class="draftInput" style="width:100%" type="number" min="15" max="30" step="1" value="' + addFlowEsc(countdownSeconds) + '" oninput="draftCaptureConfigForm()"></div>';
+                h += '<div><label style="display:block;font-size:11px;color:#888;margin-bottom:3px">Scheduled Start (optional)</label><input id="draftCfgStart" class="draftInput" style="width:100%" type="datetime-local" value="' + addFlowEsc(scheduledLocal) + '" oninput="draftCaptureConfigForm()" onchange="draftCaptureConfigForm()"></div>';
+                h += '</div>';
+                h += '<div style="font-size:11px;color:#888;margin:12px 0 4px">Draft Order (Round 1; snake reverses even rounds)</div>';
+                h += '<div id="draftOrderEditor" style="display:flex;flex-direction:column;gap:4px">';
+                draftUi.orderDraft.forEach(function(t, i) {
+                    h += '<div style="display:flex;align-items:center;gap:6px;background:rgba(0,229,255,0.03);border:1px solid rgba(0,229,255,0.12);border-radius:5px;padding:4px 8px">';
+                    h += '<span style="width:22px;color:#00e5ff;font-size:11px;font-weight:700">' + (i + 1) + '</span>';
+                    h += '<span style="flex:1;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(t) + '</span>';
+                    h += '<button type="button" class="btn teamSolidNeutral" style="padding:3px 8px;font-size:11px;border-radius:3px"' + (i === 0 ? ' disabled' : ' onclick="draftMoveOrder(' + i + ',-1)"') + '>↑</button>';
+                    h += '<button type="button" class="btn teamSolidNeutral" style="padding:3px 8px;font-size:11px;border-radius:3px"' + (i === draftUi.orderDraft.length - 1 ? ' disabled' : ' onclick="draftMoveOrder(' + i + ',1)"') + '>↓</button>';
+                    h += '</div>';
+                });
+                h += '</div>';
+                h += '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:#00e5ff">Per-Round Pick Clocks (optional)</summary><div style="font-size:11px;color:#888;margin:6px 0;line-height:1.4">Leave a round blank to use the global pick clock. Each override must be 5–3600 seconds.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px">';
+                var maxClockRounds = Math.min(40, Math.max(1, parseInt(rounds, 10) || 1));
+                for (var r = 1; r <= maxClockRounds; r++) {
+                    var rcVal = Object.prototype.hasOwnProperty.call(roundClocks, String(r)) ? roundClocks[String(r)] : "";
+                    h += '<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#aaa">R' + r + '<input class="draftInput" style="width:100%;padding:4px 6px;font-size:12px" type="number" min="5" max="3600" step="1" data-draft-round-clock="' + r + '" value="' + addFlowEsc(rcVal) + '" oninput="draftCaptureConfigForm()"></label>';
+                }
+                h += '</div></details>';
+                h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
+                h += '<button type="button" class="btn teamSolidCyan" style="padding:9px 14px;font-size:13px;border-radius:5px" onclick="saveDraftConfig(false)">Save Draft Settings</button>';
+                h += '<button type="button" class="btn teamSolidGreen" style="padding:9px 14px;font-size:13px;border-radius:5px" onclick="startDraftWithConfig()">Start Draft</button>';
+                if (d) h += '<button type="button" class="btn teamSolidRed" style="padding:9px 14px;font-size:13px;border-radius:5px" onclick="resetDraft()">Reset Draft</button>';
+                h += '</div>';
+                h += '<div style="font-size:11px;color:#889;margin-top:6px;line-height:1.4">Save settings ahead of time, or schedule a start time. Start Draft applies the settings above and begins the pre-draft countdown immediately. A scheduled time in the past starts from that time when the server next advances, so if the countdown window has already elapsed the draft goes live right away.</div>';
+            } else {
+                h += '<div style="font-size:12px;color:#fa0;line-height:1.45;margin-bottom:10px">Draft settings are locked while the draft is ' + addFlowEsc(d.status === "countdown" ? "in its pre-draft countdown" : d.status) + '. Reset the draft to change settings or run it again.</div>';
+                h += '<button type="button" class="btn teamSolidRed" style="padding:9px 14px;font-size:13px;border-radius:5px" onclick="resetDraft()">Reset Draft</button>';
+            }
+            if (d) {
+                h += '<div style="border-top:1px solid rgba(0,229,255,0.12);margin-top:14px;padding-top:12px">';
+                h += '<div style="font-size:13px;font-weight:700;color:#00e5ff;margin-bottom:4px">Auto-Pick Rankings</div>';
+                h += '<div style="font-size:11px;color:#888;line-height:1.45;margin-bottom:6px">Upload a JSON or CSV ranked list for auto-picks. JSON: an array of names or objects with <code>name</code>, <code>pos</code>, <code>playerId</code>. CSV: <code>name,pos,playerId</code> per line. ' + (d.rankingsCount ? '<b style="color:#4f4">' + d.rankingsCount + ' players uploaded</b>' + (d.rankingsUpdated ? ' · updated ' + addFlowEsc(new Date(d.rankingsUpdated).toLocaleString()) : '') : 'No rankings uploaded — Sleeper season projections are the fallback.') + '</div>';
+                h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">';
+                h += '<label class="btn teamSolidCyan" style="padding:7px 12px;font-size:12px;border-radius:4px;cursor:pointer;display:inline-block">Upload Rankings<input type="file" id="draftRankingsFile" accept=".json,.csv,application/json,text/csv,text/plain" style="display:none" onchange="handleDraftRankingsFile(this)"></label>';
+                if (d.rankingsCount) h += '<button type="button" class="btn teamSolidNeutral" style="padding:7px 12px;font-size:12px;border-radius:4px" onclick="clearDraftRankings()">Clear Rankings</button>';
+                h += '</div></div>';
+            } else {
+                h += '<div style="font-size:11px;color:#889;margin-top:12px;line-height:1.4">Save draft settings first to upload auto-pick rankings.</div>';
+            }
+            h += '</div>';
+            return h;
+        }
+
+        function saveDraftConfig(thenStart) {
+            if (draftUi.busy) return;
+            if (!isLeagueAdmin()) { uiAlert("Only the commissioner or co-commissioner can configure the draft.", { title: "Draft Settings" }); return; }
+            draftCaptureConfigForm();
+            var cfg = draftUi.cfgDraft || {};
+            var type = cfg.type === "straight" ? "straight" : "snake";
+            var roundsNum = Number(cfg.rounds);
+            if (cfg.rounds === "" || cfg.rounds === null || cfg.rounds === undefined || !isFinite(roundsNum) || Math.floor(roundsNum) !== roundsNum || roundsNum < 1 || roundsNum > 40) {
+                uiAlert("Draft rounds must be a whole number between 1 and 40.", { title: "Draft Settings" });
+                return;
+            }
+            var rounds = roundsNum;
+            var clockNum = Number(cfg.clockSeconds);
+            if (cfg.clockSeconds === "" || cfg.clockSeconds === null || cfg.clockSeconds === undefined || !isFinite(clockNum) || clockNum < 5 || clockNum > 3600) {
+                uiAlert("Pick clock must be between 5 and 3600 seconds.", { title: "Draft Settings" });
+                return;
+            }
+            var clockSeconds = Math.round(clockNum);
+            var cdNum = Math.floor(Number(cfg.countdownSeconds));
+            if (cfg.countdownSeconds === "" || cfg.countdownSeconds === null || cfg.countdownSeconds === undefined || !isFinite(cdNum) || cdNum < 15 || cdNum > 30) {
+                uiAlert("Pre-draft countdown must be between 15 and 30 seconds.", { title: "Draft Settings" });
+                return;
+            }
+            var countdownSeconds = cdNum;
+            var roundClocks = {};
+            var badRoundClock = "";
+            var rInputs = document.querySelectorAll("[data-draft-round-clock]");
+            Array.prototype.forEach.call(rInputs, function(inp) {
+                var v = String(inp.value || "").trim();
+                if (!v || badRoundClock) return;
+                var r = parseInt(inp.getAttribute("data-draft-round-clock"), 10);
+                var n = Number(v);
+                if (!isFinite(r) || r < 1 || r > rounds) return;
+                if (!isFinite(n) || n < 5 || n > 3600) {
+                    badRoundClock = "Round " + r + " pick clock must be between 5 and 3600 seconds.";
+                    return;
+                }
+                roundClocks[String(r)] = Math.round(n);
+            });
+            if (badRoundClock) { uiAlert(badRoundClock, { title: "Draft Settings" }); return; }
+            var scheduledStart = 0;
+            var startVal = String(cfg.scheduledStartLocal || "").trim();
+            if (startVal) {
+                var ms = new Date(startVal).getTime();
+                if (!isFinite(ms) || ms < 0) { uiAlert("Invalid scheduled start time.", { title: "Draft Settings" }); return; }
+                scheduledStart = ms;
+            }
+            var members = ((state.leagueData && state.leagueData.league && state.leagueData.league.members) || []).map(function(m) { return m && m.team ? m.team : ""; }).filter(Boolean);
+            var order = Array.isArray(draftUi.orderDraft) ? draftUi.orderDraft.slice() : [];
+            if (members.length) order = order.filter(function(t) { return members.indexOf(t) >= 0; });
+            members.forEach(function(t) { if (order.indexOf(t) < 0) order.push(t); });
+            if (!order.length) { uiAlert("Draft order needs at least one team.", { title: "Draft Settings" }); return; }
+            draftUi.busy = true;
+            draftJsonFetch("league/draft/config", {
+                type: type,
+                rounds: rounds,
+                clockSeconds: clockSeconds,
+                countdownSeconds: countdownSeconds,
+                roundClocks: roundClocks,
+                order: order,
+                scheduledStart: scheduledStart
+            }).then(function(res) {
+                draftUi.busy = false;
+                if (res.draft) state.draft = res.draft;
+                draftUi.cfgDraft = null;
+                draftUi.orderDraft = null;
+                draftUi.notice = thenStart ? "" : "Draft settings saved.";
+                if (thenStart) {
+                    draftStartRequest();
+                } else {
+                    if (draftRoomIsActive()) renderDraftRoomBody();
+                    reloadLeagueData();
+                }
+            }).catch(function(e) {
+                draftUi.busy = false;
+                draftHandleDraftError(e, "Draft Settings");
+            });
+        }
+
+        function startDraftWithConfig() {
+            if (draftUi.busy) return;
+            if (!isLeagueAdmin()) { uiAlert("Only the commissioner or co-commissioner can start the draft.", { title: "Start Draft" }); return; }
+            draftCaptureConfigForm();
+            var d = state.draft;
+            var cfg = draftUi.cfgDraft || {};
+            var cd = Math.floor(Number(cfg.countdownSeconds));
+            if (!isFinite(cd) || cd < 15 || cd > 30) cd = d ? d.countdownSeconds : 30;
+            uiConfirm("Start the draft now? Your settings will be saved first, then a " + cd + "-second pre-draft countdown begins immediately and the first team goes on the clock.", { title: "Start Draft", okText: "Start Countdown", cancelText: "Cancel" }).then(function(ok) {
+                if (ok) saveDraftConfig(true);
+            });
+        }
+
+        function draftStartRequest() {
+            if (draftUi.busy) return;
+            draftUi.busy = true;
+            draftJsonFetch("league/draft/start", {}).then(function(res) {
+                draftUi.busy = false;
+                if (res.draft) state.draft = res.draft;
+                draftUi.cfgDraft = null;
+                draftUi.orderDraft = null;
+                draftUi.prefsDraft = {};
+                if (state.draft && state.draft.status === "live") draftUi.notice = "The draft is live!";
+                else draftUi.notice = "Draft countdown started!";
+                if (draftRoomIsActive()) renderDraftRoomBody();
+                reloadLeagueData();
+            }).catch(function(e) {
+                draftUi.busy = false;
+                draftHandleDraftError(e, "Start Draft");
+            });
+        }
+
+        function resetDraft() {
+            if (draftUi.busy) return;
+            if (!isLeagueAdmin()) { uiAlert("Only the commissioner or co-commissioner can reset the draft.", { title: "Reset Draft" }); return; }
+            var d = state.draft;
+            if (!d) return;
+            var msg = "Reset this draft? This deletes the draft setup, clears all picks and auto-pick preferences, and removes every drafted player from team rosters. This cannot be undone.";
+            if (d.status !== "completed") msg += " Player additions and trades will be unlocked until a new draft is started.";
+            uiConfirm(msg, { title: "Reset Draft", okText: "Reset Draft", cancelText: "Keep Draft", danger: true }).then(function(ok) {
+                if (!ok) return;
+                draftUi.busy = true;
+                draftJsonFetch("league/draft/reset", {}).then(function() {
+                    draftUi.busy = false;
+                    state.draft = null;
+                    draftUi.cfgDraft = null;
+                    draftUi.orderDraft = null;
+                    draftUi.prefsTeam = "";
+                    draftUi.prefsDraft = {};
+                    draftUi.notice = "Draft reset. Drafted players were removed from rosters.";
+                    if (draftRoomIsActive()) renderDraftRoomBody();
+                    reloadLeagueData();
+                }).catch(function(e) {
+                    draftUi.busy = false;
+                    draftHandleDraftError(e, "Reset Draft");
+                });
+            });
+        }
+
+        function draftParseRankingsText(text) {
+            var trimmed = String(text || "").replace(/^\uFEFF/, "").trim();
+            if (!trimmed) throw new Error("The rankings file is empty.");
+            var raw = [];
+            if (trimmed.charAt(0) === "[" || trimmed.charAt(0) === "{") {
+                var parsed;
+                try { parsed = JSON.parse(trimmed); } catch (e) { throw new Error("Invalid JSON rankings file."); }
+                if (Array.isArray(parsed)) raw = parsed;
+                else if (parsed && Array.isArray(parsed.rankings)) raw = parsed.rankings;
+                else if (parsed && Array.isArray(parsed.players)) raw = parsed.players;
+                else throw new Error("JSON must be an array of players or an object with a rankings array.");
+            } else {
+                var lines = trimmed.split(/\r?\n/);
+                lines.forEach(function(line, i) {
+                    line = line.trim();
+                    if (!line) return;
+                    var parts = line.split(/\s*,\s*|\t/);
+                    if (parts.length === 1) {
+                        var only = parts[0].replace(/^"|"$/g, "").trim();
+                        if (!only) return;
+                        if (i === 0 && /^name$/i.test(only)) return;
+                        raw.push(only);
+                        return;
+                    }
+                    var name = String(parts[0] || "").replace(/^"|"$/g, "").trim();
+                    var pos = String(parts[1] || "").replace(/^"|"$/g, "").trim();
+                    var pid = String(parts[2] || "").replace(/^"|"$/g, "").trim();
+                    if (i === 0 && /^name$/i.test(name)) return;
+                    if (name) raw.push({ name: name, pos: pos, playerId: pid });
+                });
+            }
+            var out = [];
+            raw.forEach(function(item) {
+                if (typeof item === "string") {
+                    var s = item.trim();
+                    if (s) out.push({ name: s, pos: "", playerId: "" });
+                    return;
+                }
+                if (!item || typeof item !== "object") return;
+                var nm = item.name || item.player || item.fullName || item.full_name || "";
+                nm = String(nm).trim();
+                if (!nm) return;
+                out.push({
+                    name: nm,
+                    pos: String(item.pos || item.position || "").trim(),
+                    playerId: String(item.playerId || item.player_id || item.pid || item.id || "").trim()
+                });
+            });
+            if (!out.length) throw new Error("No usable players were found in the rankings file.");
+            if (out.length > 1500) out = out.slice(0, 1500);
+            return out;
+        }
+
+        function handleDraftRankingsFile(input) {
+            if (!input || !input.files || !input.files[0]) return;
+            if (draftUi.busy) { input.value = ""; return; }
+            if (!isLeagueAdmin()) {
+                input.value = "";
+                uiAlert("Only the commissioner or co-commissioner can update draft rankings.", { title: "Draft Rankings" });
+                return;
+            }
+            if (!state.draft) {
+                input.value = "";
+                uiAlert("Configure the draft first.", { title: "Draft Rankings" });
+                return;
+            }
+            var file = input.files[0];
+            var reader = new FileReader();
+            reader.onload = function() {
+                var rankings;
+                try {
+                    rankings = draftParseRankingsText(String(reader.result || ""));
+                } catch (e) {
+                    input.value = "";
+                    uiAlert((e && e.message) || "Could not read rankings file.", { title: "Draft Rankings" });
+                    return;
+                }
+                draftUi.busy = true;
+                draftJsonFetch("league/draft/rankings", { rankings: rankings }).then(function(res) {
+                    draftUi.busy = false;
+                    input.value = "";
+                    if (res.draft) state.draft = res.draft;
+                    draftUi.notice = "Uploaded " + rankings.length + " auto-pick rankings.";
+                    if (draftRoomIsActive()) renderDraftRoomBody();
+                }).catch(function(e) {
+                    draftUi.busy = false;
+                    input.value = "";
+                    draftHandleDraftError(e, "Draft Rankings");
+                });
+            };
+            reader.onerror = function() {
+                input.value = "";
+                uiAlert("Could not read that file.", { title: "Draft Rankings" });
+            };
+            reader.readAsText(file);
+        }
+
+        function clearDraftRankings() {
+            if (draftUi.busy) return;
+            if (!isLeagueAdmin()) { uiAlert("Only the commissioner or co-commissioner can update draft rankings.", { title: "Draft Rankings" }); return; }
+            if (!state.draft) return;
+            draftUi.busy = true;
+            draftJsonFetch("league/draft/rankings", { clear: true }).then(function(res) {
+                draftUi.busy = false;
+                if (res.draft) state.draft = res.draft;
+                draftUi.notice = "Auto-pick rankings cleared. Sleeper season projections will be used as fallback.";
+                if (draftRoomIsActive()) renderDraftRoomBody();
+            }).catch(function(e) {
+                draftUi.busy = false;
+                draftHandleDraftError(e, "Draft Rankings");
+            });
+        }
+
+        function renderDraftLivePanel(body) {
+            if (!state.leagueCode) {
+                body.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to use the draft room.</div></div>';
+                return;
+            }
+            var d = state.draft;
+            var me = localStorage.getItem("ffTeamName") || "";
+            var admin = isLeagueAdmin();
+            var h = "";
+            if (draftUi.notice) h += '<div style="font-size:12px;color:#4f4;background:rgba(68,255,68,0.07);border:1px solid rgba(68,255,68,0.28);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.4">' + addFlowEsc(draftUi.notice) + '</div>';
+            if (!d) {
+                h += '<div class="gameCard" style="margin-bottom:12px"><div style="font-size:15px;font-weight:700;color:#00e5ff;margin-bottom:4px">Live Draft</div><div style="font-size:13px;color:#aaa;line-height:1.5">No live draft has been configured for this league yet. ' + (admin ? 'Use the commissioner controls below to configure and start the draft.' : 'The commissioner has not set up the live draft yet.') + '</div></div>';
+                h += renderDraftConfigSection(null, admin);
+                body.innerHTML = h;
+                return;
+            }
+            var status = ["scheduled", "countdown", "live", "completed"].indexOf(d.status) >= 0 ? d.status : "scheduled";
+            var order = Array.isArray(d.order) ? d.order : [];
+            var total = draftTotalPicks(d);
+            var borderColors = { scheduled: "rgba(0,229,255,0.35)", countdown: "rgba(255,201,51,0.4)", live: "rgba(255,68,68,0.35)", completed: "rgba(68,255,68,0.35)" };
+            h += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">';
+            h += '<span style="font-size:17px;font-weight:700;color:#00e5ff">League Draft</span>';
+            h += '<span class="draftBadge ' + status + '">' + addFlowEsc(draftStatusLabel(status)) + '</span>';
+            h += '<span style="font-size:11px;color:#888">' + addFlowEsc(draftTypeLabel(d.type)) + ' &middot; ' + (Number(d.rounds) || 0) + ' rounds &middot; ' + order.length + ' teams &middot; ' + (Number(d.clockSeconds) || 0) + 's clock</span>';
+            h += '</div>';
+            if (status !== "completed") {
+                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Player additions and trades are locked until this draft is completed. Lineup moves and drops are still allowed.</div>';
+            }
+            h += '<div class="draftCard" style="border-color:' + borderColors[status] + '">';
+            if (status === "scheduled") {
+                h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">';
+                h += '<div style="min-width:0;flex:1">';
+                h += '<div style="font-size:12px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Scheduled Draft</div>';
+                if (d.scheduledStart) {
+                    var smsNow = d.scheduledStart - Date.now();
+                    h += '<div style="font-size:14px;color:#fff;font-weight:700">' + addFlowEsc(draftFormatDateTime(d.scheduledStart)) + '</div>';
+                    h += '<div style="font-size:12px;color:#aaa;margin-top:4px">Starts in <span id="draftCountdownClock" class="draftClock" style="font-size:18px">' + addFlowEsc(smsNow > 0 ? draftFormatDuration(smsNow) : "Starting...") + '</span> &middot; ' + (Number(d.countdownSeconds) || 30) + 's pre-draft countdown</div>';
+                } else {
+                    h += '<div style="font-size:14px;color:#fff;font-weight:700">Waiting for commissioner to start</div>';
+                    h += '<div style="font-size:12px;color:#888;margin-top:4px">No scheduled start time set. ' + (admin ? 'Use Start Draft below when ready.' : 'The commissioner will start the draft.') + '</div>';
+                }
+                h += '</div>';
+                h += '<div style="text-align:right;font-size:12px;color:#aaa;flex:0 0 auto"><div>First pick: <b style="color:#00e5ff">' + addFlowEsc(order[0] || "—") + '</b></div><div style="color:#888;margin-top:2px">' + addFlowEsc(draftTypeLabel(d.type)) + ' &middot; ' + (Number(d.rounds) || 0) + ' rounds</div></div>';
+                h += '</div>';
+            } else if (status === "countdown") {
+                var cmsNow = Math.max(0, (d.countdownEnds || 0) - Date.now());
+                h += '<div style="text-align:center;padding:6px 0 2px">';
+                h += '<div style="font-size:12px;color:#fc3;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px">Draft Begins In</div>';
+                h += '<div id="draftCountdownClock" class="draftClock' + (cmsNow <= 10000 ? ' warn' : '') + '" style="font-size:40px">' + addFlowEsc(draftFormatPickClock(cmsNow)) + '</div>';
+                h += '<div style="font-size:12px;color:#aaa;margin-top:4px">Get ready! <b style="color:#00e5ff">' + addFlowEsc(order[0] || "—") + '</b> has the first pick. ' + (Number(d.clockSeconds) || 0) + 's pick clock &middot; ' + addFlowEsc(draftTypeLabel(d.type)) + ' order.</div>';
+                h += '</div>';
+            } else if (status === "live") {
+                var slot = d.onClock || draftSlotAt(d, d.currentPick);
+                var next = d.nextPick || ((Number(d.currentPick) || 0) + 1 < total ? draftSlotAt(d, (Number(d.currentPick) || 0) + 1) : null);
+                var isMe = !!(slot && slot.team === me);
+                var pmsNow = Math.max(0, (d.pickDeadline || 0) - Date.now());
+                h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">';
+                h += '<div style="min-width:0;flex:1">';
+                h += '<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px">Pick ' + (slot ? slot.overall : "—") + ' of ' + total + ' &middot; Round ' + (slot ? slot.round : "—") + ', Pick ' + (slot ? slot.pickInRound : "—") + '</div>';
+                h += '<div style="font-size:20px;font-weight:800;color:' + (isMe ? '#4f4' : '#00e5ff') + ';margin:2px 0">' + (isMe ? 'You are on the clock!' : addFlowEsc(slot ? slot.team : "—") + ' is on the clock') + '</div>';
+                if (next) h += '<div style="font-size:12px;color:#888">Next up: ' + addFlowEsc(next.team) + ' (Round ' + next.round + ', Pick ' + next.pickInRound + ')</div>';
+                else h += '<div style="font-size:12px;color:#888">Final pick of the draft</div>';
+                h += '</div>';
+                h += '<div style="text-align:center;flex:0 0 auto"><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px">Pick Clock</div><div id="draftPickClock" class="draftClock' + (pmsNow <= 10000 ? ' warn' : '') + '">' + addFlowEsc(draftFormatPickClock(pmsNow)) + '</div></div>';
+                h += '</div>';
+                if (Number(d.clockSeconds) !== 0) h += '<div style="font-size:11px;color:#889;margin-top:6px">When the pick clock expires, the best available player matching the team\'s auto-pick preferences is selected automatically (or best available overall).</div>';
+            } else {
+                h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">';
+                h += '<div><div style="font-size:20px;font-weight:800;color:#4f4">Draft Complete</div>';
+                h += '<div style="font-size:12px;color:#aaa;margin-top:3px">' + ((d.picks && d.picks.length) || 0) + ' picks made' + (d.completedAt ? ' &middot; completed ' + addFlowEsc(draftFormatDateTime(d.completedAt)) : '') + '. Player additions and trades are unlocked.</div></div>';
+                h += '<button type="button" class="btn teamSolidCyan" style="padding:8px 12px;font-size:12px;border-radius:4px" onclick="setDraftSubView(\'recap\')">View Roster Recap</button>';
+                h += '</div>';
+            }
+            h += '</div>';
+            if (status === "live") h += renderDraftAvailableSection(d, me);
+            if (status === "scheduled" || status === "countdown") {
+                if (!admin || status === "countdown") h += renderDraftOrderSummary(d, me);
+                h += renderDraftPrefsSection(d, me, admin);
+            }
+            if ((d.picks && d.picks.length) || status === "live" || status === "completed") h += renderDraftBoardHtml(d);
+            h += renderDraftConfigSection(d, admin);
+            body.innerHTML = h;
+            if (status === "live") renderDraftAvailableList();
+        }
+
         var draftRecapData = null;
 
         function renderLeagueDraftRecap(el) {
@@ -11883,7 +13289,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var teamName = localStorage.getItem("ffTeamName") || "";
                 if (members.indexOf(teamName) < 0) teamName = members[0];
                 var h = '<div style="font-size:17px;font-weight:600;color:#00e5ff;margin-bottom:6px">Roster Recap</div>';
-                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Draft picks are not recorded. Showing each team\'s current roster with actual ADP, value, and projections (ADP diff compares actual ADP to projected points rank; positive = value).</div>';
+                var recapPicksCount = (data.draft && Array.isArray(data.draft.picks)) ? data.draft.picks.length : 0;
+                if (recapPicksCount) {
+                    h += '<div style="font-size:11px;color:#00e5ff;background:rgba(0,229,255,0.05);border:1px solid rgba(0,229,255,0.22);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">' + recapPicksCount + ' draft pick' + (recapPicksCount === 1 ? '' : 's') + ' recorded. Showing each team\'s current roster with actual ADP, value, and projections (ADP diff compares actual ADP to projected points rank; positive = value). See the Live Draft tab for the full draft board and pick history.</div>';
+                } else {
+                    h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Draft picks are not recorded. Showing each team\'s current roster with actual ADP, value, and projections (ADP diff compares actual ADP to projected points rank; positive = value).</div>';
+                }
                 h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">Team:</span><select id="draftRecapTeam" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderDraftRecapTeam(this.value)">';
                 members.forEach(function(m) {
                     h += '<option value="' + m.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '"' + (m === teamName ? ' selected' : '') + '>' + m + '</option>';
@@ -12527,6 +13938,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.tradeBlock = [];
             state.trades = [];
             state.dynastyLedger = null;
+            state.draft = null;
+            draftUi.notice = "";
+            draftUi.pendingRender = false;
+            draftUi.cfgDraft = null;
+            draftUi.orderDraft = null;
+            draftUi.prefsTeam = "";
+            draftUi.availSearch = "";
+            draftUi.availPos = "All";
+            draftUi.submittingPick = false;
+            draftUi.busy = false;
+            draftUi.refreshQueued = false;
+            draftUi.refreshForceQueued = false;
             localStorage.removeItem("ffLeagueCode");
             localStorage.removeItem("ffLeagueName");
             localStorage.removeItem("ffIsCommissioner");
@@ -13535,6 +14958,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                         if (state.leagueCode === code && state.leagueData && state.leagueData.rosters && (localStorage.getItem("ffTeamName") || "") === team) {
                             state.leagueData.rosters[team] = d.roster;
                         }
+                        if (d.draftLocked && !rosterSyncState.dirty && state.leagueCode === code && (localStorage.getItem("ffTeamName") || "") === team && typeof draftAdoptServerRoster === "function") {
+                            draftAdoptServerRoster(team, d.roster);
+                        }
                     }
                     if (rosterSyncState.dirty) {
                         attemptRosterSync();
@@ -13775,6 +15201,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
             if (myGamesEl) myGamesEl.style.display = "";
             var h = "";
+            if (isDraftLocked()) {
+                var draftPhase = state.draft && state.draft.status === "live" ? "The live draft is in progress." : "The league draft has not been completed yet.";
+                h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:160px">' + draftPhase + ' Player additions and trades are locked until the draft is completed. Lineup moves and drops are still allowed.</span><button type="button" class="btn teamSolidCyan" style="padding:4px 9px;font-size:11px;border-radius:4px;white-space:nowrap" onclick="openDraftRoomFromRoster()">Open Draft</button></div>';
+            }
             var sel = state.selectedRoster;
             var validDests = {};
             if (sel) {
@@ -13855,8 +15285,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 }
             });
             var benchSize = getBenchSize();
+            var benchRows = Math.max(benchSize, rs.bench.length);
             h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Bench (' + rs.bench.length + '/' + benchSize + ')</div>';
-            for (var b = 0; b < benchSize; b++) {
+            for (var b = 0; b < benchRows; b++) {
                 var bn = rs.bench[b] || "";
                 var bId = "bench_" + b;
                 var bSel = sel && sel.slot === "bench" && sel.idx === b;
@@ -14096,7 +15527,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 }
             });
             var benchSize = getBenchSize();
-            for (var b = 0; b < benchSize; b++) {
+            var benchRows = Math.max(benchSize, rs.bench.length);
+            for (var b = 0; b < benchRows; b++) {
                 if (rs.bench[b] !== name) dests.push({ slot: "bench", idx: b, label: "Bench " + (b + 1) });
             }
             return dests;
@@ -14924,10 +16356,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             maybeRefreshWaiverClear();
             refreshLeagueFromPoll();
         }, 15000);
+        setInterval(function() { if (typeof draftClockTick === "function") draftClockTick(); }, 250);
+        setInterval(function() { if (typeof draftPollTick === "function") draftPollTick(); }, 2000);
         document.addEventListener("visibilitychange", function() {
             if (document.hidden) return;
             if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
             refreshLeagueFromPoll();
+            if (typeof draftPollTick === "function") draftPollTick();
         });
         document.body.insertAdjacentHTML("beforeend", '<button id="scrollTopBtn" onclick="scrollPageTop()" title="Scroll to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18.5 15.5 12 9 5.5 15.5"></polyline></svg></button><button id="refreshBtn" onclick="loadAll()" title="Refresh" aria-label="Refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></button>');
         function scrollPageTop() {
