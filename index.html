@@ -7961,14 +7961,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function isRosterFullForSlots(slots) {
             var count = getAddRosterNames(slots).length;
-            var size = addFlowInt(state.rosterSize);
+            var size = addFlowInt(getEffectiveRosterSize());
             return size > 0 && count >= size;
         }
 
         function isRosterFull() {
             var count = getAddRosterNames(state.rosterSlots).length;
             if (!count && state.roster && state.roster.length) count = state.roster.length;
-            var size = addFlowInt(state.rosterSize);
+            var size = addFlowInt(getEffectiveRosterSize());
             return size > 0 && count >= size;
         }
 
@@ -8143,6 +8143,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
                 return;
             }
+            var faStatus = getFreeAgencyWindowStatus();
+            if (!faStatus.open) {
+                uiAlert(faStatus.message, { title: "Free Agency" });
+                return;
+            }
             if (state.roster && state.roster.indexOf(name) >= 0) return;
             if (findPlayerSlotInSlots(state.rosterSlots || {}, name)) return;
             state.modalPid = null;
@@ -8249,7 +8254,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var sim = simulateAddTransaction(flow.name, flow.dropName, flow.preferred, state.rosterSlots || {});
             var dest = sim.ok ? sim.dest : null;
             var rosterNames = getAddRosterNames(state.rosterSlots || {});
-            var rosterSize = addFlowInt(state.rosterSize);
+            var rosterSize = addFlowInt(getEffectiveRosterSize());
             var dropName = flow.dropName || "";
             var h = '<button class="closeBtn" onclick="hideModals()" aria-label="Close">&times;</button>';
             h += '<div data-add-player-flow="1">';
@@ -8333,6 +8338,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (isDraftLocked()) {
                 flow.submitting = false;
                 flow.error = DRAFT_LOCK_MSG;
+                renderAddPlayerPopup();
+                return;
+            }
+            var faStatus = getFreeAgencyWindowStatus();
+            if (!faStatus.open) {
+                flow.submitting = false;
+                flow.error = faStatus.message;
                 renderAddPlayerPopup();
                 return;
             }
@@ -9925,6 +9937,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 else uiAlert(DRAFT_LOCK_MSG, { title: "Draft Lock" });
                 return;
             }
+            var faStatus = action === "add" ? getFreeAgencyWindowStatus() : { open: true, week: 0 };
+            if (action === "add" && !faStatus.open) {
+                if (typeof opts.onError === "function") opts.onError(faStatus.message);
+                else uiAlert(faStatus.message, { title: "Free Agency" });
+                return;
+            }
             function done(claims) {
                 if (claims) state.claims = claims;
                 if (typeof opts.onSuccess === "function") opts.onSuccess();
@@ -9956,6 +9974,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 idx: idx !== undefined ? idx : null,
                 pos: getPlayerPos(name)
             };
+            if (action === "add" && faStatus && faStatus.week) payload.week = faStatus.week;
             if (dropName) {
                 payload.dropName = dropName;
                 if (typeof getRosterPositionsMap === "function") {
@@ -11523,6 +11542,21 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return state.vetoPeriod !== undefined && isFinite(Number(state.vetoPeriod)) ? Number(state.vetoPeriod) : 24;
         }
 
+        function isTradeSalaryCapEnabled(d, dyn) {
+            if (!dyn || !(Number(dyn.cap) > 0)) return false;
+            if (d && d.settings === null) return false;
+            var s = d && (d.settings || (d.league && d.league.settings));
+            if (s && typeof s === "object") return !!s.salaryEnabled;
+            if (state.leagueCode && state.leagueData && !state.leagueData.settings &&
+                !(state.leagueData.league && state.leagueData.league.settings)) return false;
+            return !!state.salaryEnabled;
+        }
+
+        function isDynastyPickTradingEnabled(d, dyn) {
+            if (!dyn || !dyn.draftPickTrading) return false;
+            return !(d && d.settings && d.settings.draftPickTrading === false);
+        }
+
         function renderLeagueTrading(el) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to trade.</div></div>';
@@ -11603,11 +11637,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
 
                 if (isLeagueAdmin() && dyn) {
-                    h += '<div class="pmSec"><h4>Commissioner Ledger</h4>';
-                    h += '<div style="display:flex;gap:8px;align-items:center;font-size:12px;color:#aaa;margin-bottom:6px"><span>Salary Cap ($)</span><input id="dynCap" type="number" value="' + dyn.cap + '" style="width:80px;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"><label style="display:flex;align-items:center;gap:6px"><input id="dynPickTrade" type="checkbox" style="width:auto"' + (dyn.draftPickTrading ? ' checked' : '') + '> Allow Pick Trading</label></div>';
-                    h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Picks: ' + (dyn.years || []).map(function(y) { return y + ' R' + (dyn.rounds || []).join('/R'); }).join(' · ') + '</div>';
+                    var dynSalaryOn = !!(d.settings ? d.settings.salaryEnabled : state.salaryEnabled);
+                    h += '<div class="pmSec" data-dynasty-ledger="1"><h4>Commissioner Ledger</h4>';
+                    h += '<div style="font-size:11px;color:#889;line-height:1.5;margin-bottom:8px">Dynasty Year ' + dynastyYearNumber() + ' (started ' + addFlowEsc(state.leagueStartYear) + ') &middot; Rookie Draft Year: <b style="color:#bbb">' + addFlowEsc(state.rookieDraftYear) + '</b> &middot; Keeper Count: <b style="color:#bbb">' + addFlowEsc(state.keeperCount) + '</b></div>';
+                    h += '<div style="display:flex;gap:8px;align-items:center;font-size:12px;color:#aaa;margin-bottom:6px"><span>Salary Cap ($)</span><input id="dynCap" type="number" value="' + addFlowEsc(dyn.cap) + '" style="width:80px;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"><label style="display:flex;align-items:center;gap:6px"><input id="dynPickTrade" type="checkbox" style="width:auto"' + (dyn.draftPickTrading ? ' checked' : '') + '> Allow Pick Trading</label></div>';
+                    if (!dynSalaryOn) h += '<div style="font-size:11px;color:#fa0;margin-bottom:6px;line-height:1.4">Salary cap enforcement is off. Enable "Use Salary Cap" in League Rules to enforce the cap and salary updates on trades.</div>';
+                    h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Rookie Draft ' + addFlowEsc(state.rookieDraftYear) + ' &middot; Picks: ' + (dyn.years || []).map(function(y) { return addFlowEsc(y) + ' R' + (dyn.rounds || []).join('/R'); }).join(' · ') + '</div>';
                     Object.keys(dyn.salaries || {}).forEach(function(t) {
-                        h += '<div class="scoreRow"><label>' + t + ' salary ($)</label><input id="dynSal_' + t.replace(/\W/g, '_') + '" data-dynteam="' + t + '" class="dynSalInput" type="number" value="' + dyn.salaries[t] + '" style="width:80px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"></div>';
+                        h += '<div class="scoreRow"><label>' + addFlowEsc(t) + ' salary ($)</label><input id="dynSal_' + t.replace(/\W/g, '_') + '" data-dynteam="' + addFlowEsc(t) + '" class="dynSalInput" type="number" value="' + addFlowEsc(dyn.salaries[t]) + '" style="width:80px;text-align:center;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:5px;color:#fff"></div>';
                     });
                     h += '<button class="btn teamSolidCyan" style="padding:8px 14px;font-size:12px;margin-top:8px;border-radius:4px" onclick="saveDynastyLedger()">Save Ledger</button></div>';
                 }
@@ -11631,9 +11668,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     draftPickTrading: document.getElementById("dynPickTrade").checked,
                     salaries: salaries
                 })
-            }).then(function(r) { return r.json(); }).then(function(d) {
-                if (d.ok) renderLeagueTrading(document.getElementById("leagueContent"));
-                else uiAlert(d.error || "Failed", { title: "Dynasty Ledger" });
+            }).then(function(r) {
+                return r.json().catch(function() { return null; }).then(function(d) {
+                    return { ok: r.ok, data: d };
+                });
+            }).then(function(res) {
+                var d = res && res.data;
+                if (res && res.ok && d && d.ok) {
+                    if (d.dynasty) {
+                        state.dynastyLedger = d.dynasty;
+                        if (state.leagueData) state.leagueData.dynasty = d.dynasty;
+                    }
+                    if (d.settings && typeof d.settings === "object") {
+                        applyLeagueSettings(d.settings);
+                        if (state.leagueData) state.leagueData.settings = d.settings;
+                    }
+                    renderLeagueTrading(document.getElementById("leagueContent"));
+                } else {
+                    uiAlert((d && d.error) || "Failed", { title: "Dynasty Ledger" });
+                }
+            }).catch(function() {
+                uiAlert("Network error.", { title: "Dynasty Ledger" });
             });
         }
 
@@ -11722,12 +11777,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 getLeagueRosterNames(owner).forEach(function(n) {
                     h += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;padding:3px 0"><input type="checkbox" class="tpRequestPlayer" value="' + n + '" style="width:auto"' + (n === targetName ? ' checked' : '') + '> ' + shortName(n) + '</label>';
                 });
-                if (dyn && dyn.draftPickTrading) {
+                var tpPicksOn = isDynastyPickTradingEnabled(d, dyn);
+                var tpSalaryOn = isTradeSalaryCapEnabled(d, dyn);
+                if (tpPicksOn) {
                     h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Draft Picks</div>';
                     h += '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><select id="tpPickYear" style="flex:1;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.years || []).map(function(y) { return '<option value="' + y + '">' + y + '</option>'; }).join('') + '</select><select id="tpPickRound" style="width:60px;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:12px">' + (dyn.rounds || [1, 2, 3, 4]).map(function(r) { return '<option value="' + r + '">R' + r + '</option>'; }).join('') + '</select><button class="btn teamSolidCyan" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="tpAddPick(\'offer\')">Send</button><button class="btn teamSolidBlue" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="tpAddPick(\'request\')">Ask</button></div>';
                     h += '<div id="tpOfferPicks" style="font-size:12px;color:#fa0"></div><div id="tpRequestPicks" style="font-size:12px;color:#88f"></div>';
                 }
-                if (dyn && dyn.cap > 0) {
+                if (tpSalaryOn) {
                     h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;margin:10px 0 4px">Salary ($)</div>';
                     h += '<div style="display:flex;gap:8px"><div style="flex:1"><label style="font-size:11px;color:#888">You absorb from ' + owner + '</label><input id="tpOfferSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div><div style="flex:1"><label style="font-size:11px;color:#888">' + owner + ' absorbs from you</label><input id="tpRequestSalary" type="number" min="0" value="0" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:4px;padding:6px;color:#fff;font-size:13px;box-sizing:border-box"></div></div>';
                 }
@@ -12077,7 +12134,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var meRoster = tradeRosterNames(d, me);
             var oppRoster = tradeRosterNames(d, other);
             var dyn = d.dynasty || null;
-            var pickTradingOn = !!(dyn && dyn.draftPickTrading && (!d.settings || d.settings.draftPickTrading !== false));
+            var pickTradingOn = isDynastyPickTradingEnabled(d, dyn);
+            var tradeSalaryOn = isTradeSalaryCapEnabled(d, dyn);
             var myPicks = pickTradingOn ? tradeOwnedPicks(dyn, me) : [];
             var oppPicks = pickTradingOn ? tradeOwnedPicks(dyn, other) : [];
             var offerPlayerSel = {};
@@ -12105,7 +12163,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div class="dtSubHead" style="margin-top:10px">Your Draft Picks</div>';
                 h += renderTradePickList(myPicks, "dtOfferPick", offerPickSel);
             }
-            if (dyn && Number(dyn.cap) > 0) {
+            if (tradeSalaryOn) {
                 h += '<label class="dtFieldLabel">You absorb from ' + addFlowEsc(other) + ' ($)</label>';
                 h += '<input id="dtOfferSalary" type="number" min="0" step="1" value="' + (Number(prefillOffer.salary) || 0) + '">';
             }
@@ -12116,7 +12174,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '<div class="dtSubHead" style="margin-top:10px">' + addFlowEsc(other) + '\'s Draft Picks</div>';
                 h += renderTradePickList(oppPicks, "dtRequestPick", requestPickSel);
             }
-            if (dyn && Number(dyn.cap) > 0) {
+            if (tradeSalaryOn) {
                 h += '<label class="dtFieldLabel">' + addFlowEsc(other) + ' absorbs from you ($)</label>';
                 h += '<input id="dtRequestSalary" type="number" min="0" step="1" value="' + (Number(prefillRequest.salary) || 0) + '">';
             }
@@ -13475,7 +13533,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (canEdit) {
                 var cfg = (draftUi.cfgDraft && typeof draftUi.cfgDraft === "object") ? draftUi.cfgDraft : null;
                 var type = cfg ? cfg.type : (d && d.type ? d.type : (state.draftType === "straight" ? "straight" : "snake"));
-                var defaultRounds = Math.max(1, (Number(state.rosterSize) || 16) - (Number(state.irSize) || 0));
+                var defaultRounds = Math.max(1, (Number(getEffectiveRosterSize()) || 16) - (Number(state.irSize) || 0));
                 var rounds = cfg ? cfg.rounds : (d ? d.rounds : defaultRounds);
                 var clockSeconds = cfg ? cfg.clockSeconds : (d ? d.clockSeconds : 90);
                 var countdownSeconds = cfg ? cfg.countdownSeconds : (d ? d.countdownSeconds : 30);
@@ -13987,6 +14045,74 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             h += '</table></div>';
             el.innerHTML = h;
+        }
+
+        function settingsYearOptionsHtml(minYear, maxYear, selected) {
+            var sel = parseInt(selected, 10);
+            minYear = parseInt(minYear, 10);
+            maxYear = parseInt(maxYear, 10);
+            if (!isFinite(minYear)) minYear = getSeason() - 2;
+            if (!isFinite(maxYear)) maxYear = getSeason() + 8;
+            if (isFinite(sel)) {
+                if (sel < minYear) minYear = sel;
+                if (sel > maxYear) maxYear = sel;
+            }
+            var html = "";
+            for (var y = minYear; y <= maxYear; y++) {
+                html += '<option value="' + y + '"' + (y === sel ? ' selected' : '') + '>' + y + '</option>';
+            }
+            return html;
+        }
+
+        function dynastyYearNumber() {
+            var season = getSeason();
+            try { season = getNflSeasonContext().season; } catch (e) {}
+            var start = parseInt(state.leagueStartYear, 10);
+            if (!isFinite(start)) return 1;
+            return Math.max(1, season - start + 1);
+        }
+
+        function dynastyDraftYearsLabel() {
+            var dyn = state.dynastyLedger || (state.leagueData && state.leagueData.dynasty) || null;
+            if (dyn && Array.isArray(dyn.years) && dyn.years.length) return dyn.years.join(", ");
+            var ry = parseInt(state.rookieDraftYear, 10);
+            if (!isFinite(ry)) return "—";
+            return [ry, ry + 1, ry + 2].join(", ");
+        }
+
+        function settingsDynastyInfoHtml() {
+            var season = getSeason();
+            try { season = getNflSeasonContext().season; } catch (e) {}
+            var start = parseInt(state.leagueStartYear, 10);
+            if (!isFinite(start)) start = season;
+            var yearNum = Math.max(1, season - start + 1);
+            var effectiveSize = getEffectiveRosterSize();
+            var baseSize = Number(state.rosterSize) || 0;
+            var dynMax = Number(state.maxDynastyRoster) || 0;
+            var openWk = clampFreeAgencyWeek(state.freeAgencyOpenWeek === undefined ? 1 : state.freeAgencyOpenWeek);
+            var closeWk = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined ? 4 : state.freeAgencyCloseWeek);
+            var faRange = openWk <= closeWk ? ("Week " + openWk + "–" + closeWk) : ("Week " + openWk + " through Week " + closeWk);
+            var faNow = getFreeAgencyWindowStatus();
+            var faState = faNow.open ? "Open" : "Closed";
+            var salaryTxt = state.salaryEnabled ? ("On · $" + addFlowEsc(state.salaryCap)) : "Off";
+            var pickTxt = state.draftPickTrading ? "Allowed" : "Disabled";
+            var effectiveNote = state.dynasty && dynMax > 0 && dynMax !== baseSize
+                ? ("using Max Dynasty Roster; base Roster Size " + baseSize)
+                : ("base Roster Size " + baseSize);
+            function row(label, value) {
+                return '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid rgba(0,229,255,0.08)"><span style="color:#889">' + label + '</span><span style="color:#ddd;text-align:right">' + value + '</span></div>';
+            }
+            var h = '<div id="dynastyInfoPanel" data-dynasty-info="1" style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.22);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px">';
+            h += '<div style="font-size:11px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;margin-bottom:6px">Dynasty Summary</div>';
+            h += row("Dynasty Year", "Year " + yearNum + " · started " + addFlowEsc(start));
+            h += row("Keeper Count", addFlowEsc(state.keeperCount));
+            h += row("Rookie Draft Year", addFlowEsc(state.rookieDraftYear) + ' <span style="color:#777">(pick years: ' + addFlowEsc(dynastyDraftYearsLabel()) + ')</span>');
+            h += row("Free Agency", addFlowEsc(faRange) + ' <span style="color:' + (faNow.open ? '#4f4' : '#fa0') + '">(' + faState + ')</span>');
+            h += row("Effective Roster Limit", addFlowEsc(effectiveSize) + ' <span style="color:#777">(' + addFlowEsc(effectiveNote) + ')</span>');
+            h += row("Salary Cap", addFlowEsc(salaryTxt));
+            h += row("Future Draft Pick Trading", pickTxt);
+            h += '</div>';
+            return h;
         }
 
         function populateLeagueSettingsForm() {
@@ -16436,8 +16562,60 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return t;
         }
 
+        function isLegacyLeagueClient() {
+            if (!state.leagueCode || !state.leagueData) return false;
+            var d = state.leagueData;
+            return !(d.settings && typeof d.settings === "object") &&
+                !(d.league && d.league.settings && typeof d.league.settings === "object");
+        }
+
+        function getEffectiveRosterSize() {
+            var base = Number(state.rosterSize) || 0;
+            var dynMax = Number(state.maxDynastyRoster) || 0;
+            if (state.dynasty && !isLegacyLeagueClient() && dynMax > 0) return dynMax;
+            return base;
+        }
+
+        function clampFreeAgencyWeek(v) {
+            var n = Math.floor(Number(v));
+            if (!isFinite(n) || n < 1) return 1;
+            return Math.min(18, n);
+        }
+
+        function getFreeAgencyWindowStatus() {
+            if (!state.dynasty || isLegacyLeagueClient()) {
+                return { open: true, message: "", openWeek: 0, closeWeek: 0, week: 0 };
+            }
+            var openWeek = clampFreeAgencyWeek(state.freeAgencyOpenWeek === undefined || state.freeAgencyOpenWeek === null ? 1 : state.freeAgencyOpenWeek);
+            var closeWeek = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined || state.freeAgencyCloseWeek === null ? 4 : state.freeAgencyCloseWeek);
+            var ctxWeek = getWeek();
+            try { ctxWeek = getNflSeasonContext().week; } catch (e) {}
+            var wk = clampFreeAgencyWeek(ctxWeek);
+            var open;
+            if (openWeek <= closeWeek) open = wk >= openWeek && wk <= closeWeek;
+            else open = wk >= openWeek || wk <= closeWeek;
+            if (open) return { open: true, message: "", openWeek: openWeek, closeWeek: closeWeek, week: wk };
+            var base;
+            if (openWeek <= closeWeek) {
+                base = wk < openWeek
+                    ? "Free agency opens in Week " + openWeek + " (currently Week " + wk + ")."
+                    : "Free agency closed after Week " + closeWeek + " (currently Week " + wk + ").";
+            } else if (wk > closeWeek && wk < openWeek) {
+                base = "Free agency is closed until Week " + openWeek + " (currently Week " + wk + ").";
+            } else {
+                base = "Free agency is closed after Week " + closeWeek + " until Week " + openWeek + ".";
+            }
+            return {
+                open: false,
+                message: base + " Free agent adds are locked; drops and lineup moves are still allowed.",
+                openWeek: openWeek,
+                closeWeek: closeWeek,
+                week: wk
+            };
+        }
+
         function getBenchSize() {
-            return Math.max(0, state.rosterSize - getTotalStarters() - state.irSize);
+            return Math.max(0, getEffectiveRosterSize() - getTotalStarters() - (Number(state.irSize) || 0));
         }
 
         function getPlayerPos(name) {
@@ -16629,23 +16807,31 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     : (draftPhase + ' Player additions are locked until the draft is completed. Dynasty pre-draft trading is open. Lineup moves and drops are still allowed.');
                 h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:160px">' + rosterLockTxt + '</span><button type="button" class="btn teamSolidCyan" style="padding:4px 9px;font-size:11px;border-radius:4px;white-space:nowrap" onclick="openDraftRoomFromRoster()">Open Draft</button></div>';
             }
+            if (state.dynasty) {
+                var faBanner = getFreeAgencyWindowStatus();
+                if (!faBanner.open) {
+                    h += '<div data-free-agency-banner="1" style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45">' + addFlowEsc(faBanner.message) + '</div>';
+                }
+            }
             var sel = state.selectedRoster;
             var validDests = {};
             if (sel) {
                 var dests = getRosterDestinations(sel.name);
                 dests.forEach(function(d) { validDests[d.slot + "_" + d.idx] = true; });
             }
-            if (state.dynasty) {
+            if (state.dynasty && state.salaryEnabled) {
                 var totalSalary = 0;
                 state.roster.forEach(function(name) {
                     var pd = state.playerData[name];
                     if (pd && pd.salary) totalSalary += pd.salary;
                 });
-                var cap = state.salaryCap;
-                var pct = Math.min(100, (totalSalary / cap) * 100);
-                var barColor = pct < 80 ? "#4a4" : pct < 100 ? "#fa0" : "#f44";
-                var remaining = cap - totalSalary;
-                h += '<div class="capBarWrap"><div class="capBarOuter"><div class="capBarInner" style="width:' + pct + '%;background:' + barColor + '"></div></div><div class="capBarText">$' + totalSalary.toFixed(0) + ' / $' + cap.toFixed(0) + ' · $' + remaining.toFixed(0) + ' remaining</div></div>';
+                var cap = Number(state.salaryCap) || 0;
+                if (cap > 0) {
+                    var pct = Math.min(100, (totalSalary / cap) * 100);
+                    var barColor = pct < 80 ? "#4a4" : pct < 100 ? "#fa0" : "#f44";
+                    var remaining = cap - totalSalary;
+                    h += '<div class="capBarWrap"><div class="capBarOuter"><div class="capBarInner" style="width:' + pct + '%;background:' + barColor + '"></div></div><div class="capBarText">$' + totalSalary.toFixed(0) + ' / $' + cap.toFixed(0) + ' · $' + remaining.toFixed(0) + ' remaining</div></div>';
+                }
             }
             var rs = state.rosterSlots;
             ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "bench", "ir"].forEach(function(k) {
