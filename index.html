@@ -2765,27 +2765,12 @@
             cursor: grab
         }
 
-        .adjRangeRow {
-            display: flex;
-            align-items: center;
-            gap: 8px
+        .filterAdjGrid .adjRangeLabels {
+            margin-top: 2px
         }
 
-        .adjRangeRow .filterRange {
-            flex: 1 1 auto;
-            width: auto;
-            min-width: 0
-        }
-
-        .adjEnd {
-            flex: 0 0 auto;
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 0.3px;
-            text-transform: uppercase;
-            color: #788;
-            line-height: 1;
-            user-select: none
+        .filterAdjGrid .adjRangeWrap {
+            margin-top: 0
         }
 
         .filterAdjGrid .filterSliderHead .adjOn {
@@ -4223,17 +4208,37 @@
         var FILTER_AGE_MAX = 45;
         var FILTER_GAMES_MAX = 18;
         var FILTER_METRIC_ADJ_DEFS = [
-            { key: "proj", label: "WKP" },
-            { key: "last", label: "Pts" },
-            { key: "avg", label: "Avg" },
-            { key: "total", label: "Total" },
-            { key: "vs", label: "vs %" },
-            { key: "eff", label: "Eff" },
-            { key: "fpo", label: "FPOE" },
-            { key: "tdr", label: "TD%" },
-            { key: "pick", label: "$/Pick" },
-            { key: "inj", label: "INJ" }
+            { key: "proj", label: "WKP", step: 0.5, decimals: 1, domainMin: 0, domainMax: 40 },
+            { key: "last", label: "Pts", step: 0.5, decimals: 1, domainMin: 0, domainMax: 50 },
+            { key: "avg", label: "Avg", step: 0.5, decimals: 1, domainMin: -5, domainMax: 40 },
+            { key: "total", label: "Total", step: 1, decimals: 0, domainMin: -10, domainMax: 450 },
+            { key: "vs", label: "vs %", step: 1, decimals: 0, domainMin: -100, domainMax: 300 },
+            { key: "eff", label: "Eff", step: 0.5, decimals: 1, domainMin: -25, domainMax: 25 },
+            { key: "fpo", label: "FPOE", step: 1, decimals: 0, domainMin: -150, domainMax: 150 },
+            { key: "tdr", label: "TD%", step: 0.5, decimals: 1, domainMin: 0, domainMax: 25 },
+            { key: "pick", label: "$/Pick", step: 0.5, decimals: 1, domainMin: -25, domainMax: 25 },
+            { key: "inj", label: "INJ", step: 1, decimals: 0, domainMin: 0, domainMax: 40 }
         ];
+        function getMetricAdjDef(key) {
+            for (var i = 0; i < FILTER_METRIC_ADJ_DEFS.length; i++) {
+                if (FILTER_METRIC_ADJ_DEFS[i].key === key) return FILTER_METRIC_ADJ_DEFS[i];
+            }
+            return null;
+        }
+        function roundMetricRangeValue(def, v) {
+            var step = def && def.step ? def.step : 1;
+            var dec = def && def.decimals ? def.decimals : 0;
+            return Number((Math.round(v / step) * step).toFixed(dec));
+        }
+        function formatMetricRangeValue(def, v) {
+            var dec = def && def.decimals ? def.decimals : 0;
+            return String(Number(Number(v).toFixed(dec)));
+        }
+        function defaultMetricRangeMap() {
+            var m = {};
+            FILTER_METRIC_ADJ_DEFS.forEach(function(c) { m[c.key] = { min: null, max: null }; });
+            return m;
+        }
         var FILTER_COLUMN_DEFS = [
             { key: "name", label: "Player (Age)", locked: true },
             { key: "pos", label: "Pos" },
@@ -4262,8 +4267,6 @@
         ];
 
         function defaultPlayerFilters() {
-            var metricAdj = {};
-            FILTER_METRIC_ADJ_DEFS.forEach(function(c) { metricAdj[c.key] = 0; });
             return {
                 showAllPlayers: false,
                 startersOnly: false,
@@ -4273,7 +4276,7 @@
                 ageMin: FILTER_AGE_MIN,
                 ageMax: FILTER_AGE_MAX,
                 hiddenCols: [],
-                metricAdj: metricAdj
+                metricRange: defaultMetricRangeMap()
             };
         }
 
@@ -4309,10 +4312,28 @@
                         return typeof k === "string" && k !== "name" && a.indexOf(k) === i;
                     });
                 }
-                if (raw.metricAdj && typeof raw.metricAdj === "object") {
+                if (raw.metricRange && typeof raw.metricRange === "object") {
                     FILTER_METRIC_ADJ_DEFS.forEach(function(c) {
-                        var v = Number(raw.metricAdj[c.key]);
-                        if (isFinite(v)) f.metricAdj[c.key] = Math.max(-50, Math.min(50, Math.round(v)));
+                        var r = raw.metricRange[c.key];
+                        if (!r || typeof r !== "object") return;
+                        var mn = (r.min === null || r.min === undefined || r.min === "") ? null : Number(r.min);
+                        var mx = (r.max === null || r.max === undefined || r.max === "") ? null : Number(r.max);
+                        if (mn !== null) {
+                            if (!isFinite(mn)) mn = null;
+                            else mn = Math.max(c.domainMin, Math.min(c.domainMax, roundMetricRangeValue(c, mn)));
+                        }
+                        if (mx !== null) {
+                            if (!isFinite(mx)) mx = null;
+                            else mx = Math.max(c.domainMin, Math.min(c.domainMax, roundMetricRangeValue(c, mx)));
+                        }
+                        if (mn !== null && mx !== null && mn > mx) {
+                            var tmp = mn;
+                            mn = mx;
+                            mx = tmp;
+                        }
+                        if (mn !== null && mn <= c.domainMin) mn = null;
+                        if (mx !== null && mx >= c.domainMax) mx = null;
+                        f.metricRange[c.key] = { min: mn, max: mx };
                     });
                 }
             } catch (e) {}
@@ -6106,34 +6127,47 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return !!(f && f.hiddenCols && f.hiddenCols.indexOf(key) >= 0);
         }
 
-        function getMetricAdj(key) {
+        function getMetricRange(key) {
             var f = state.playerFilters;
-            return f && f.metricAdj ? Number(f.metricAdj[key]) || 0 : 0;
+            var r = f && f.metricRange ? f.metricRange[key] : null;
+            if (!r || typeof r !== "object") return { min: null, max: null };
+            var mn = (r.min === null || r.min === undefined) ? null : Number(r.min);
+            var mx = (r.max === null || r.max === undefined) ? null : Number(r.max);
+            return {
+                min: (mn !== null && isFinite(mn)) ? mn : null,
+                max: (mx !== null && isFinite(mx)) ? mx : null
+            };
         }
 
-        function applyMetricAdj(key, val) {
+        function isMetricRangeActive(key) {
+            var r = getMetricRange(key);
+            return r.min !== null || r.max !== null;
+        }
+
+        function applyMetricRange(key, val) {
             if (val === null || val === undefined || !isFinite(val)) return val;
-            var pct = getMetricAdj(key);
-            if (!pct) return val;
-            return val * (1 + pct / 100);
+            var r = getMetricRange(key);
+            if (r.min !== null && val < r.min) val = r.min;
+            if (r.max !== null && val > r.max) val = r.max;
+            return val;
         }
 
-        function metricAdjMarkup(key, html, baseText, label) {
-            if (!getMetricAdj(key)) return html;
-            return '<span class="adjProj" title="Base ' + (label ? label + ' ' : '') + baseText + ' — slider adjustment applied">' + html + '<sup>*</sup></span>';
+        function metricRangeMarkup(key, html, baseText, label, baseVal) {
+            var changed = false;
+            if (baseVal !== undefined && baseVal !== null && isFinite(baseVal)) {
+                changed = Math.abs(applyMetricRange(key, baseVal) - baseVal) > 1e-9;
+            } else {
+                changed = isMetricRangeActive(key);
+            }
+            if (!changed) return html;
+            return '<span class="adjProj" title="Base ' + (label ? label + ' ' : '') + baseText + ' — range adjustment applied">' + html + '<sup>*</sup></span>';
         }
 
         function getAdjustedProj(pid, pos, baseOverride) {
             var s = state.projections[pid];
             if (!s) return 0;
             var base = baseOverride !== undefined ? baseOverride : scorePlayer(s);
-            var pct = getMetricAdj("proj");
-            if (!pct) return base;
-            var sc = state.score;
-            var adj = base * (1 + pct / 100);
-            if (sc.maxPtsPerWeek > 0 && adj > sc.maxPtsPerWeek) adj = sc.maxPtsPerWeek;
-            if (adj < 0) adj = 0;
-            return adj;
+            return applyMetricRange("proj", base);
         }
 
         function isFilterStarter(pid, p) {
@@ -6200,7 +6234,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (f.teams && f.teams.length) n++;
             if (f.ageMin > FILTER_AGE_MIN || f.ageMax < FILTER_AGE_MAX) n++;
             if (f.hiddenCols && f.hiddenCols.length) n++;
-            if (f.metricAdj) FILTER_METRIC_ADJ_DEFS.forEach(function(c) { if (Number(f.metricAdj[c.key])) n++; });
+            if (f.metricRange) FILTER_METRIC_ADJ_DEFS.forEach(function(c) { if (isMetricRangeActive(c.key)) n++; });
             return n;
         }
 
@@ -6406,21 +6440,66 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             scheduleFilterRender();
         }
 
-        function setMetricAdj(key, val) {
-            var v = parseInt(val, 10);
-            if (!isFinite(v)) v = 0;
-            v = Math.max(-50, Math.min(50, v));
-            if (!state.playerFilters.metricAdj) state.playerFilters.metricAdj = {};
-            state.playerFilters.metricAdj[key] = v;
+        function updateMetricRangeUI(key) {
+            var def = getMetricAdjDef(key);
+            if (!def) return;
+            var r = getMetricRange(key);
+            var minVal = r.min === null ? def.domainMin : r.min;
+            var maxVal = r.max === null ? def.domainMax : r.max;
+            var minEl = document.getElementById("adjMin_" + key);
+            var maxEl = document.getElementById("adjMax_" + key);
+            if (minEl) minEl.value = String(minVal);
+            if (maxEl) maxEl.value = String(maxVal);
+            var minLab = document.getElementById("adjMinVal_" + key);
+            var maxLab = document.getElementById("adjMaxVal_" + key);
+            if (minLab) minLab.textContent = formatMetricRangeValue(def, minVal);
+            if (maxLab) maxLab.textContent = formatMetricRangeValue(def, maxVal);
+            var span = def.domainMax - def.domainMin;
+            var fill = document.getElementById("adjFill_" + key);
+            if (fill) {
+                var lo = span > 0 ? (minVal - def.domainMin) / span * 100 : 0;
+                var hi = span > 0 ? (maxVal - def.domainMin) / span * 100 : 100;
+                lo = Math.max(0, Math.min(100, lo));
+                hi = Math.max(0, Math.min(100, hi));
+                fill.style.left = lo + "%";
+                fill.style.width = Math.max(0, hi - lo) + "%";
+            }
             var label = document.querySelector('[data-metric-adj-key="' + key + '"]');
-            if (label) label.classList.toggle("adjOn", v !== 0);
+            if (label) label.classList.toggle("adjOn", isMetricRangeActive(key));
+        }
+
+        function updateAllMetricRangeUI() {
+            FILTER_METRIC_ADJ_DEFS.forEach(function(c) { updateMetricRangeUI(c.key); });
+        }
+
+        function setMetricRange(key, bound, val) {
+            var def = getMetricAdjDef(key);
+            if (!def) return;
+            var f = state.playerFilters;
+            if (!f.metricRange) f.metricRange = defaultMetricRangeMap();
+            var r = f.metricRange[key];
+            if (!r || typeof r !== "object") r = f.metricRange[key] = { min: null, max: null };
+            var v = Number(val);
+            if (!isFinite(v)) return;
+            v = Math.max(def.domainMin, Math.min(def.domainMax, roundMetricRangeValue(def, v)));
+            if (bound === "min") {
+                var effMax = (r.max === null || r.max === undefined) ? def.domainMax : Number(r.max);
+                r.min = v;
+                if (v > effMax) r.max = v;
+            } else {
+                var effMin = (r.min === null || r.min === undefined) ? def.domainMin : Number(r.min);
+                r.max = v;
+                if (v < effMin) r.min = v;
+            }
+            if (r.min !== null && r.min <= def.domainMin) r.min = null;
+            if (r.max !== null && r.max >= def.domainMax) r.max = null;
+            updateMetricRangeUI(key);
             persistPlayerFilterChange();
         }
 
         function resetFilterAdjustments() {
             var f = state.playerFilters;
-            if (!f.metricAdj) f.metricAdj = {};
-            FILTER_METRIC_ADJ_DEFS.forEach(function(c) { f.metricAdj[c.key] = 0; });
+            f.metricRange = defaultMetricRangeMap();
             savePlayerFilters();
             rerenderFilterPanelIfOpen();
             updateFilterButton();
@@ -6522,12 +6601,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             // Adjustments pane
             h += '<div class="filterPane' + (paneOpen("adjustments") ? ' active' : '') + '" data-filter-pane="adjustments" role="tabpanel">';
             h += '<div class="filterSection first"><div class="filterSectionTitle"><span>Category Adjustments</span><button type="button" class="fMiniBtn" onclick="resetFilterAdjustments()">Reset Adjustments</button></div>';
-            h += '<div class="filterHint" style="margin-bottom:10px;line-height:1.4">What-if only: adjusts the displayed values and sorting for these columns on this device. League scoring is unchanged.</div>';
+            h += '<div class="filterHint" style="margin-bottom:10px;line-height:1.4">Drag the Min and Max handles to clamp displayed values and sorting for these columns on this device. Leave a handle at its end for no limit. League scoring is unchanged.</div>';
             h += '<div class="filterAdjGrid">';
             FILTER_METRIC_ADJ_DEFS.forEach(function(c) {
-                var v = f.metricAdj && f.metricAdj[c.key] ? f.metricAdj[c.key] : 0;
-                h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span data-metric-adj-key="' + c.key + '"' + (v ? ' class="adjOn"' : '') + '>' + c.label + '</span></div>';
-                h += '<div class="adjRangeRow"><span class="adjEnd">Min</span><input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" aria-label="' + c.label + ' adjustment" oninput="setMetricAdj(\'' + c.key + '\',this.value)"><span class="adjEnd">Max</span></div></div>';
+                var r = getMetricRange(c.key);
+                var active = r.min !== null || r.max !== null;
+                var minVal = r.min === null ? c.domainMin : r.min;
+                var maxVal = r.max === null ? c.domainMax : r.max;
+                h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span data-metric-adj-key="' + c.key + '"' + (active ? ' class="adjOn"' : '') + '>' + c.label + '</span></div>';
+                h += '<div class="ageRangeLabels adjRangeLabels"><div class="ageRangeSide"><span class="ageRangeCaption">Min</span><span class="filterVal" id="adjMinVal_' + c.key + '">' + formatMetricRangeValue(c, minVal) + '</span></div>';
+                h += '<div class="ageRangeSide right"><span class="ageRangeCaption">Max</span><span class="filterVal" id="adjMaxVal_' + c.key + '">' + formatMetricRangeValue(c, maxVal) + '</span></div></div>';
+                h += '<div class="ageRangeWrap adjRangeWrap" id="adjRange_' + c.key + '"><div class="ageRangeTrack"><div class="ageRangeFill" id="adjFill_' + c.key + '"></div></div>';
+                h += '<input type="range" id="adjMin_' + c.key + '" min="' + c.domainMin + '" max="' + c.domainMax + '" step="' + c.step + '" value="' + minVal + '" aria-label="' + c.label + ' minimum" oninput="setMetricRange(\'' + c.key + '\',\'min\',this.value)">';
+                h += '<input type="range" id="adjMax_' + c.key + '" min="' + c.domainMin + '" max="' + c.domainMax + '" step="' + c.step + '" value="' + maxVal + '" aria-label="' + c.label + ' maximum" oninput="setMetricRange(\'' + c.key + '\',\'max\',this.value)">';
+                h += '</div></div>';
             });
             h += '</div></div></div>';
 
@@ -6535,6 +6622,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div class="filterFooter"><button type="button" class="btn filterResetBtn" onclick="resetPlayerFilters()">Reset Filters</button><button type="button" class="btn teamSolidCyan" onclick="hideModals()">Done</button></div>';
             box.innerHTML = h;
             updateFilterAgeUI();
+            updateAllMetricRangeUI();
         }
 
         function openFilterPanel() {
@@ -7144,11 +7232,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (col === "avg") {
                 var ss = state.seasonStats[p.pid];
                 var avgVal = ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
-                return applyMetricAdj("avg", avgVal);
+                return applyMetricRange("avg", avgVal);
             }
             if (col === "total") {
                 var ss = state.seasonStats[p.pid];
-                return applyMetricAdj("total", ss ? ss.total : 0);
+                return applyMetricRange("total", ss ? ss.total : 0);
             }
             if (col === "prev") {
                 var ps = state.prevSeasonStats[p.pid];
@@ -7171,7 +7259,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "last") {
                 var w = state.seasonWeekly[p.pid];
-                return (w && w.isCurrent) ? applyMetricAdj("last", w.curr) : -9999;
+                return (w && w.isCurrent) ? applyMetricRange("last", w.curr) : -9999;
             }
             if (col === "trend") {
                 var t = getTrend(p.pid);
@@ -7201,7 +7289,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var sp = state.seasonProjections[p.pid];
                 if (ss && sp && ss.weeks > 0 && sp.total > 0) {
                     var fairProj = (sp.total / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
-                    return fairProj > 0 ? applyMetricAdj("vs", (ss.total / fairProj) * 100) : 0;
+                    return fairProj > 0 ? applyMetricRange("vs", (ss.total / fairProj) * 100) : 0;
                 }
                 return 0;
             }
@@ -7226,7 +7314,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "inj") {
                 var s = getInjuryScore(p.pid);
-                return s !== null ? applyMetricAdj("inj", s) : 0;
+                return s !== null ? applyMetricRange("inj", s) : 0;
             }
             if (col === "adp") {
                 return getAdpSortVal(p.pid);
@@ -7239,19 +7327,19 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "eff") {
                 var e = getEffScore(p.pid);
-                return e !== null ? applyMetricAdj("eff", e) : 0;
+                return e !== null ? applyMetricRange("eff", e) : 0;
             }
             if (col === "fpo") {
                 var f = getFPOEScore(p.pid);
-                return f !== null ? applyMetricAdj("fpo", f) : 0;
+                return f !== null ? applyMetricRange("fpo", f) : 0;
             }
             if (col === "tdr") {
                 var t = getTDRatioScore(p.pid);
-                return t !== null ? applyMetricAdj("tdr", t) : 0;
+                return t !== null ? applyMetricRange("tdr", t) : 0;
             }
             if (col === "pick") {
                 var pk = getPickScore(p.pid);
-                return pk !== null ? applyMetricAdj("pick", pk) : 0;
+                return pk !== null ? applyMetricRange("pick", pk) : 0;
             }
             return 0;
         }
@@ -8531,13 +8619,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
                     var fairProj = (seasonProj / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
                     var rawRatio = seasonTotal / fairProj;
-                    var adjRatio = applyMetricAdj("vs", rawRatio);
-                    var pct = Math.round(adjRatio * 1000) / 10;
+                    var rawPct = rawRatio * 100;
+                    var adjPct = applyMetricRange("vs", rawPct);
+                    var adjRatio = adjPct / 100;
+                    var pct = Math.round(adjPct * 10) / 10;
                     var seasonEstimate = seasonProj * adjRatio;
                     var pctColor = pct > 100 ? "#4f4" : pct < 100 ? "#f44" : "#888";
                     var pctArrow = pct > 100 ? "▲" : pct < 100 ? "▼" : "–";
                     vsHtml = '<span style="color:#fc3;font-weight:600">' + seasonEstimate.toFixed(1) + '</span><br><span style="color:' + pctColor + ';font-size:11px">' + pctArrow + pct.toFixed(1) + '%</span>';
-                    vsHtml = metricAdjMarkup("vs", vsHtml, (rawRatio * 100).toFixed(1) + "%");
+                    vsHtml = metricRangeMarkup("vs", vsHtml, rawPct.toFixed(1) + "%", "vs %", rawPct);
                 }
                 var posDisplay = displayPos(p.fp ? p.fp.join("/") : p.pos);
                 var posCol = posColor(pos);
@@ -8563,25 +8653,25 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var effHtml = "–";
                 var effVal = getEffScore(p.pid);
                 if (effVal !== null) {
-                    effHtml = metricAdjMarkup("eff", applyMetricAdj("eff", effVal).toFixed(2), effVal.toFixed(2));
+                    effHtml = metricRangeMarkup("eff", applyMetricRange("eff", effVal).toFixed(2), effVal.toFixed(2), "Eff", effVal);
                 }
                 var fpoHtml = "–";
                 var fpoVal = getFPOEScore(p.pid);
                 if (fpoVal !== null) {
-                    fpoHtml = metricAdjMarkup("fpo", applyMetricAdj("fpo", fpoVal).toFixed(2), fpoVal.toFixed(2));
+                    fpoHtml = metricRangeMarkup("fpo", applyMetricRange("fpo", fpoVal).toFixed(2), fpoVal.toFixed(2), "FPOE", fpoVal);
                 }
                 var tdrHtml = "–";
                 var tdrVal = getTDRatioScore(p.pid);
                 if (tdrVal !== null) {
-                    var tdrAdj = applyMetricAdj("tdr", tdrVal);
+                    var tdrAdj = applyMetricRange("tdr", tdrVal);
                     var tdrColor = tdrAdj >= 4 ? "#4f4" : tdrAdj >= 2 ? "#fc3" : "#f44";
-                    tdrHtml = metricAdjMarkup("tdr", '<span style="color:' + tdrColor + '">' + tdrAdj.toFixed(1) + '%</span>', tdrVal.toFixed(1) + "%");
+                    tdrHtml = metricRangeMarkup("tdr", '<span style="color:' + tdrColor + '">' + tdrAdj.toFixed(1) + '%</span>', tdrVal.toFixed(1) + "%", "TD%", tdrVal);
                 }
                 var pickHtml = "–";
                 if (state.dynasty) {
                     var pickVal = getPickScore(p.pid);
                     if (pickVal !== null) {
-                        pickHtml = metricAdjMarkup("pick", applyMetricAdj("pick", pickVal).toFixed(1), pickVal.toFixed(1));
+                        pickHtml = metricRangeMarkup("pick", applyMetricRange("pick", pickVal).toFixed(1), pickVal.toFixed(1), "$/Pick", pickVal);
                     }
                 }
                 var adpHtml = getAdpDisplay(p.pid);
@@ -8601,13 +8691,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var wxSub = (hasGame || baseProj > 0) && wxPct > 0 ? '<br><span class="wxAdj" style="font-size:11px">' + adjProj.toFixed(1) + '</span>' : '';
                 var projCell = (hasGame || baseProj > 0 || proj > 0) ? proj.toFixed(1) : 'BYE';
                 if (Math.abs(proj - baseProj) > 0.05) {
-                    projCell = metricAdjMarkup("proj", proj.toFixed(1), baseProj.toFixed(1), "WKP");
+                    projCell = metricRangeMarkup("proj", proj.toFixed(1), baseProj.toFixed(1), "WKP", baseProj);
                 }
                 if (vis.proj) h += '<td class="proj">' + projCell + wxSub + '</td>';
                 var lastW = state.seasonWeekly[p.pid];
                 var lastHtml = "–";
                 if (lastW && lastW.isCurrent) {
-                    lastHtml = metricAdjMarkup("last", applyMetricAdj("last", lastW.curr).toFixed(1), lastW.curr.toFixed(1));
+                    lastHtml = metricRangeMarkup("last", applyMetricRange("last", lastW.curr).toFixed(1), lastW.curr.toFixed(1), "Pts", lastW.curr);
                 }
                 if (vis.last) h += '<td class="actual">' + lastHtml + '</td>';
                 if (vis.trend) h += '<td class="trendCol"' + (trendTitle ? ' title="' + trendTitle + '"' : '') + '>' + trendHtml + '</td>';
@@ -8616,12 +8706,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (vis.olRun) h += '<td class="olCol">' + olRunHtml + '</td>';
                 var avgHtml = "–";
                 if (seasonAvg) {
-                    avgHtml = metricAdjMarkup("avg", applyMetricAdj("avg", seasonAvg).toFixed(1), seasonAvg.toFixed(1));
+                    avgHtml = metricRangeMarkup("avg", applyMetricRange("avg", seasonAvg).toFixed(1), seasonAvg.toFixed(1), "Avg", seasonAvg);
                 }
                 if (vis.avg) h += '<td class="actual">' + avgHtml + '</td>';
                 var totalHtml = "–";
                 if (seasonTotal) {
-                    totalHtml = metricAdjMarkup("total", applyMetricAdj("total", seasonTotal).toFixed(1), seasonTotal.toFixed(1));
+                    totalHtml = metricRangeMarkup("total", applyMetricRange("total", seasonTotal).toFixed(1), seasonTotal.toFixed(1), "Total", seasonTotal);
                 }
                 if (vis.total) h += '<td class="actual">' + totalHtml + '</td>';
                 if (vis.vs) h += '<td class="vsProj">' + vsHtml + '</td>';
@@ -8643,10 +8733,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var injScore = getInjuryScore(p.pid);
                 var injHtml = "–";
                 if (injScore !== null) {
-                    var injAdj = applyMetricAdj("inj", injScore);
+                    var injAdj = applyMetricRange("inj", injScore);
+                    var injChanged = Math.abs(injAdj - injScore) > 1e-9;
                     var injColor = injAdj >= 4 ? "#f44" : injAdj >= 2 ? "#fa0" : "#4f4";
-                    var injText = getMetricAdj("inj") ? injAdj.toFixed(1) : String(injScore);
-                    injHtml = metricAdjMarkup("inj", '<span style="color:' + injColor + ';font-weight:600">' + injText + '</span>', String(injScore), "INJ");
+                    var injText = injChanged ? injAdj.toFixed(1) : String(injScore);
+                    injHtml = metricRangeMarkup("inj", '<span style="color:' + injColor + ';font-weight:600">' + injText + '</span>', String(injScore), "INJ", injScore);
                 }
                 if (vis.inj) h += '<td class="injCol">' + injHtml + '</td>';
                 if (vis.adp) h += '<td class="adpCol">' + adpHtml + '</td>';
