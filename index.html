@@ -6595,7 +6595,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div class="filterPane' + (paneOpen("display") ? ' active' : '') + '" data-filter-pane="display" role="tabpanel">';
             h += '<div class="filterSection first"><div class="filterSectionTitle"><span>Roster &amp; Depth</span></div>';
             h += '<label class="fCheck"><input type="checkbox" id="filterRosterOnly" ' + (f.rosterOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'rosterOnly\',this.checked)"> My roster only <span class="filterHint">players on your team</span></label>';
-            h += '<label class="fCheck"><input type="checkbox" id="filterShowAllPlayers" ' + (f.showAllPlayers ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'showAllPlayers\',this.checked)"> Show all players <span class="filterHint">includes players on your team</span></label>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterShowAllPlayers" ' + (f.showAllPlayers ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'showAllPlayers\',this.checked)"> Show all players <span class="filterHint">includes players from all teams</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
             h += '</div>';
             h += '<div class="filterSection"><div class="filterSectionTitle"><span>Player Info</span></div>';
