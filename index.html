@@ -4270,6 +4270,7 @@
         function defaultPlayerFilters() {
             return {
                 showAllPlayers: false,
+                rosterOnly: false,
                 startersOnly: false,
                 gamesMin: 0,
                 oneTimers: "include",
@@ -4287,6 +4288,8 @@
                 var raw = JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "null");
                 if (!raw || typeof raw !== "object") return f;
                 if (typeof raw.showAllPlayers === "boolean") f.showAllPlayers = raw.showAllPlayers;
+                if (typeof raw.rosterOnly === "boolean") f.rosterOnly = raw.rosterOnly;
+                if (f.rosterOnly) f.showAllPlayers = false;
                 if (typeof raw.startersOnly === "boolean") f.startersOnly = raw.startersOnly;
                 if (raw.gamesMin !== undefined && raw.gamesMin !== null && !isNaN(Number(raw.gamesMin))) {
                     f.gamesMin = Math.max(0, Math.min(FILTER_GAMES_MAX, Math.round(Number(raw.gamesMin))));
@@ -6229,6 +6232,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!f) return 0;
             var n = 0;
             if (f.showAllPlayers) n++;
+            if (f.rosterOnly) n++;
             if (f.startersOnly) n++;
             if (f.gamesMin > 0) n++;
             if (f.oneTimers !== "include") n++;
@@ -6268,8 +6272,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function setFilterCheckbox(key, checked) {
-            if (key === "showAllPlayers") state.playerFilters.showAllPlayers = !!checked;
-            else if (key === "startersOnly") state.playerFilters.startersOnly = !!checked;
+            var f = state.playerFilters;
+            if (key === "showAllPlayers") {
+                f.showAllPlayers = !!checked;
+                if (checked) f.rosterOnly = false;
+            } else if (key === "rosterOnly") {
+                f.rosterOnly = !!checked;
+                if (checked) f.showAllPlayers = false;
+            } else if (key === "startersOnly") {
+                f.startersOnly = !!checked;
+            }
+            var showAllEl = document.getElementById("filterShowAllPlayers");
+            if (showAllEl) showAllEl.checked = !!f.showAllPlayers;
+            var rosterOnlyEl = document.getElementById("filterRosterOnly");
+            if (rosterOnlyEl) rosterOnlyEl.checked = !!f.rosterOnly;
             persistPlayerFilterChange();
         }
 
@@ -6578,6 +6594,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             // Display pane
             h += '<div class="filterPane' + (paneOpen("display") ? ' active' : '') + '" data-filter-pane="display" role="tabpanel">';
             h += '<div class="filterSection first"><div class="filterSectionTitle"><span>Roster &amp; Depth</span></div>';
+            h += '<label class="fCheck"><input type="checkbox" id="filterRosterOnly" ' + (f.rosterOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'rosterOnly\',this.checked)"> My roster only <span class="filterHint">players on your team</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterShowAllPlayers" ' + (f.showAllPlayers ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'showAllPlayers\',this.checked)"> Show all players <span class="filterHint">includes players on your team</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
             h += '</div>';
@@ -8386,7 +8403,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             var filtered = playerArr.filter(function(p) {
                 var name = (p.first + " " + p.last).toLowerCase();
-                if (!(state.playerFilters && state.playerFilters.showAllPlayers) && state.roster.indexOf(p.first + " " + p.last) >= 0) return false;
+                var isRosterPlayer = state.roster.indexOf(p.first + " " + p.last) >= 0;
+                if (state.playerFilters && state.playerFilters.rosterOnly) {
+                    if (!isRosterPlayer) return false;
+                } else if (!(state.playerFilters && state.playerFilters.showAllPlayers) && isRosterPlayer) {
+                    return false;
+                }
                 if (state.tab !== "All") {
                     var fp = p.fp || [];
                     if (state.tab === "D/ST") {
