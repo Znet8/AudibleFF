@@ -295,13 +295,18 @@
         }
 
         .seasonSel {
-            background: #1a2a2a;
+            background: #0a1a1a;
             color: #fff;
-            border: 1px solid rgba(0, 229, 255, 0.4);
-            border-radius: 2px 8px 2px 8px;
-            padding: 8px 12px;
+            border: 1px solid #334;
+            border-radius: 6px;
+            padding: 8px 10px;
             font-size: 14px;
-            box-shadow: 0 0 8px rgba(0, 229, 255, 0.15), inset 0 0 6px rgba(0, 229, 255, 0.05)
+            box-sizing: border-box
+        }
+
+        .seasonSel:focus {
+            outline: none;
+            border-color: #00e5ff
         }
 
         .tabs {
@@ -904,6 +909,13 @@
             color: #00e5ff;
             font-weight: 600;
             flex: 0 0 38px
+        }
+
+        .legendToggleBtn {
+            padding: 3px 9px !important;
+            font-size: 10px !important;
+            line-height: 1.2;
+            border-radius: 4px
         }
 
         @media(max-width:768px) {
@@ -2417,7 +2429,7 @@
 
         .searchRow {
             display: flex;
-            gap: 6px;
+            gap: 8px;
             align-items: center;
             margin-bottom: 10px;
             position: relative;
@@ -2432,7 +2444,8 @@
             width: 40px;
             height: 40px;
             padding: 0;
-            line-height: 1
+            line-height: 1;
+            border-radius: 6px
         }
 
         .psResult {
@@ -2465,17 +2478,19 @@
         }
 
         .searchRow .seasonSel {
-            flex: 0 0 auto;
-            padding: 8px 4px;
-            font-size: 12px
+            flex: 0 1 auto;
+            min-width: 0;
+            height: 40px;
+            padding: 0 8px;
+            font-size: 13px
         }
 
         .searchRow #seasonSel {
-            max-width: 110px
+            max-width: 156px
         }
 
         .searchRow #weekSel {
-            max-width: 84px
+            max-width: 116px
         }
 
         @media(max-width:768px) {
@@ -2491,16 +2506,17 @@
             }
 
             .searchRow .seasonSel {
-                padding: 8px 3px;
+                height: 40px;
+                padding: 0 5px;
                 font-size: 11px
             }
 
             .searchRow #seasonSel {
-                max-width: 92px
+                max-width: 128px
             }
 
             .searchRow #weekSel {
-                max-width: 72px
+                max-width: 104px
             }
         }
 
@@ -2509,38 +2525,108 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 5px;
-            height: 33px;
-            padding: 0 11px;
-            font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap
+            gap: 6px;
+            height: 40px;
+            padding: 0 13px;
+            font-size: 13px;
+            white-space: nowrap;
+            border-radius: 6px
         }
 
         #filterBtn.filterActive {
-            border-color: #00e5ff;
-            box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), inset 0 0 8px rgba(0, 229, 255, 0.1);
-            color: #fff
+            background: #ffc933 !important;
+            color: #201400 !important;
+            box-shadow: 0 0 10px rgba(255, 201, 51, 0.3) !important
         }
 
         .filterBtnCount {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 16px;
-            height: 16px;
+            min-width: 17px;
+            height: 17px;
             padding: 0 4px;
-            border-radius: 8px;
-            background: #00e5ff;
-            color: #0a1515;
+            border-radius: 9px;
+            background: #201400;
+            color: #ffc933;
             font-size: 10px;
-            font-weight: 700;
+            font-weight: 800;
             line-height: 1;
             box-sizing: border-box
         }
 
         .modalBox.filterModalBox {
-            max-width: 560px
+            max-width: 560px;
+            max-height: 85vh;
+            max-height: 85dvh;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column
+        }
+
+        #filterModalBox > .closeBtn {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            float: none;
+            line-height: 1;
+            z-index: 5
+        }
+
+        .filterModalHead {
+            flex: 0 0 auto;
+            padding: 18px 20px 0;
+            background: #1a2a2a
+        }
+
+        .filterModalHead h2 {
+            margin-bottom: 4px;
+            padding-right: 28px
+        }
+
+        .filterModalDesc {
+            font-size: 11px;
+            color: #888;
+            line-height: 1.4
+        }
+
+        .filterSubTabsWrap {
+            margin: 12px -20px 0;
+            background: rgba(15, 38, 38, 0.96);
+            border-top: 1px solid rgba(0, 229, 255, 0.12);
+            border-bottom: 1px solid rgba(0, 229, 255, 0.12)
+        }
+
+        .filterSubTabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 8px 20px 9px;
+            scrollbar-width: none
+        }
+
+        .filterSubTabs::-webkit-scrollbar {
+            display: none
+        }
+
+        .filterModalBody {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px 20px 20px
+        }
+
+        .filterPane {
+            display: none
+        }
+
+        .filterPane.active {
+            display: block
         }
 
         .filterSection {
@@ -2553,6 +2639,36 @@
             margin-top: 0;
             padding-top: 0;
             border-top: none
+        }
+
+        .filterAgeGrid,
+        .filterAdjGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 16px
+        }
+
+        .filterAgeGrid .filterSliderBlock,
+        .filterAdjGrid .filterSliderBlock {
+            margin: 0
+        }
+
+        @media(max-width:480px) {
+            .filterAgeGrid,
+            .filterAdjGrid {
+                grid-template-columns: 1fr
+            }
+
+            .filterSubTabs {
+                gap: 4px;
+                padding: 8px 16px 9px
+            }
+
+            #filterModalBox .filterSubTab {
+                padding: 3px 9px;
+                font-size: 10px;
+                letter-spacing: 0.2px
+            }
         }
 
         .filterSectionTitle {
@@ -2757,17 +2873,22 @@
         }
 
         .filterFooter {
-            position: sticky;
-            bottom: -20px;
+            flex: 0 0 auto;
             z-index: 3;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin: 18px -20px -20px;
-            padding: 10px 20px 12px;
+            margin: 0;
+            padding: 10px 20px 14px;
             background: #1a2a2a;
             border-top: 1px solid rgba(0, 229, 255, 0.15)
+        }
+
+        .filterFooter .btn {
+            padding: 9px 16px;
+            font-size: 13px;
+            border-radius: 4px
         }
 
         .filterResetBtn {
@@ -2781,10 +2902,10 @@
 
         @media(max-width:768px) {
             #filterBtn {
-                height: 31.5px;
-                padding: 0 8px;
-                font-size: 11px;
-                gap: 3px
+                height: 40px;
+                padding: 0 9px;
+                font-size: 12px;
+                gap: 4px
             }
 
             .fColGrid {
@@ -2904,7 +3025,8 @@
             display: none
         }
 
-        .leagueSubTab {
+        .leagueSubTab,
+        .filterSubTab {
             flex: 0 0 auto;
             background: rgba(0, 229, 255, 0.05);
             border: 1px solid rgba(0, 229, 255, 0.2);
@@ -2920,7 +3042,8 @@
             line-height: 1.5
         }
 
-        .leagueSubTab.active {
+        .leagueSubTab.active,
+        .filterSubTab.active {
             background: rgba(0, 229, 255, 0.18);
             border-color: #00e5ff;
             color: #00e5ff
@@ -3582,7 +3705,7 @@
     <div id="topBarSpacer" aria-hidden="true"></div>
     <div id="mainScroll"><div id="mainInner">
     <div id="legendWrap">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button class="btn" style="padding:2px 8px;font-size:10px" onclick="toggleLegend()">▾</button></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;font-weight:600">Column Legend</span><button type="button" class="btn teamSolidNeutral legendToggleBtn" onclick="toggleLegend()" aria-label="Toggle column legend">▾</button></div>
         <div class="colLegend" id="legendBody">
             <span><b>WKP</b> = Proj (wx-adj. below)</span>
             <span><b>PTS</b> = This week's actual</span>
@@ -3605,10 +3728,10 @@
         </div>
     </div>
     <div class="searchRow">
-        <button id="playerSearchBtn" class="btn" type="button" onclick="openPlayerSearch()" aria-label="Search players" title="Search players"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
-        <select class="seasonSel" id="seasonSel" onchange="changeSeason()"></select>
-        <select class="seasonSel" id="weekSel" onchange="loadAll()"></select>
-        <button id="filterBtn" class="btn" type="button" onclick="openFilterPanel()" aria-label="Filter players" title="Filter and adjust players"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg><span>Filter</span><span id="filterBtnCount" class="filterBtnCount" style="display:none"></span></button>
+        <button id="playerSearchBtn" class="btn teamSolidCyan" type="button" onclick="openPlayerSearch()" aria-label="Search players" title="Search players"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button>
+        <select class="seasonSel" id="seasonSel" onchange="changeSeason()" aria-label="Season"></select>
+        <select class="seasonSel" id="weekSel" onchange="loadAll()" aria-label="Week"></select>
+        <button id="filterBtn" class="btn teamSolidCyan" type="button" onclick="openFilterPanel()" aria-label="Filter players" title="Filter and adjust players"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg><span>Filter</span><span id="filterBtnCount" class="filterBtnCount" style="display:none"></span></button>
     </div>
     <div class="tabs" id="tabs"></div>
     <div class="tableWrap" id="tableWrap">
@@ -6090,13 +6213,43 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             persistPlayerFilterChange();
         }
 
+        var filterPanelSection = "filters";
+
+        function getFilterPanelSections() {
+            return [
+                { id: "filters", label: "Filters" },
+                { id: "display", label: "Display" },
+                { id: "columns", label: "Columns" },
+                { id: "adjustments", label: "Adjustments" }
+            ];
+        }
+
+        function setFilterPanelSection(id) {
+            if (!id || id === filterPanelSection) return;
+            var valid = false;
+            getFilterPanelSections().forEach(function(s) { if (s.id === id) valid = true; });
+            if (!valid) return;
+            filterPanelSection = id;
+            document.querySelectorAll("#filterModalBox .filterPane").forEach(function(pane) {
+                pane.classList.toggle("active", pane.getAttribute("data-filter-pane") === id);
+            });
+            document.querySelectorAll("#filterModalBox .filterSubTab").forEach(function(btn) {
+                var on = btn.getAttribute("data-filter-tab") === id;
+                btn.classList.toggle("active", on);
+                btn.setAttribute("aria-selected", on ? "true" : "false");
+            });
+            var body = document.getElementById("filterModalBody");
+            if (body) body.scrollTop = 0;
+        }
+
         function rerenderFilterPanelIfOpen() {
             var m = document.getElementById("filterModal");
             if (m && m.classList.contains("show")) {
-                var box = document.getElementById("filterModalBox");
-                var st = box ? box.scrollTop : 0;
+                var body = document.getElementById("filterModalBody");
+                var st = body ? body.scrollTop : 0;
                 renderFilterPanel();
-                if (box) box.scrollTop = st;
+                body = document.getElementById("filterModalBody");
+                if (body) body.scrollTop = st;
             }
         }
 
@@ -6141,29 +6294,51 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var box = document.getElementById("filterModalBox");
             if (!box) return;
             var f = state.playerFilters;
-            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
-            h += '<h2 style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg> Filter &amp; Adjustments</h2>';
-            h += '<div style="font-size:11px;color:#888;line-height:1.4">Filter players, customize table columns, and run what-if projection adjustments.</div>';
+            var sections = getFilterPanelSections();
+            var active = filterPanelSection;
+            var activeValid = false;
+            sections.forEach(function(s) { if (s.id === active) activeValid = true; });
+            if (!activeValid) {
+                active = "filters";
+                filterPanelSection = active;
+            }
+            function paneOpen(id) { return active === id; }
 
+            var tabsHtml = '';
+            sections.forEach(function(s) {
+                var on = s.id === active;
+                tabsHtml += '<button type="button" class="filterSubTab' + (on ? ' active' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-filter-tab="' + s.id + '" onclick="setFilterPanelSection(\'' + s.id + '\')">' + s.label + '</button>';
+            });
+
+            var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
+            h += '<div class="filterModalHead">';
+            h += '<h2 style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg> Filter &amp; Adjustments</h2>';
+            h += '<div class="filterModalDesc">Filter players, customize table columns, and run what-if projection adjustments.</div>';
+            h += '<div class="filterSubTabsWrap"><div class="filterSubTabs" role="tablist" aria-label="Filter sections">' + tabsHtml + '</div></div>';
+            h += '</div>';
+            h += '<div class="filterModalBody" id="filterModalBody">';
+
+            // Filters pane
+            h += '<div class="filterPane' + (paneOpen("filters") ? ' active' : '') + '" data-filter-pane="filters" role="tabpanel">';
             h += '<div class="filterSection first">';
-            h += '<div class="filterSectionTitle"><span>Filters</span></div>';
+            h += '<div class="filterSectionTitle"><span>Playing Time</span></div>';
             h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Games min <span class="filterHint">games with stats</span></span><span class="filterVal" id="filterGamesMinVal">' + (f.gamesMin > 0 ? f.gamesMin + "+" : "Any") + '</span></div>';
             h += '<input type="range" class="filterRange" id="filterGamesMin" min="0" max="' + FILTER_GAMES_MAX + '" step="1" value="' + f.gamesMin + '" oninput="setFilterGamesMin(this.value)"></div>';
-
-            h += '<div class="filterSliderBlock" style="margin-bottom:8px"><div class="filterSliderHead"><span>One-timers <span class="filterHint">exactly 1 game played</span></span></div><div class="filterSeg">';
+            h += '<div class="filterSliderBlock" style="margin-bottom:0"><div class="filterSliderHead"><span>One-timers <span class="filterHint">exactly 1 game played</span></span></div><div class="filterSeg">';
             [["include", "Include"], ["exclude", "Exclude"], ["only", "Only"]].forEach(function(opt) {
                 h += '<button type="button" class="' + (f.oneTimers === opt[0] ? "active" : "") + '" data-onetimer="' + opt[0] + '" onclick="setFilterOneTimers(\'' + opt[0] + '\')">' + opt[1] + '</button>';
             });
+            h += '</div></div></div>';
+
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Age Range</span></div><div class="filterAgeGrid">';
+            h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Min age</span><span class="filterVal" id="filterAgeMinVal">' + (f.ageMin <= FILTER_AGE_MIN ? "Any" : f.ageMin) + '</span></div>';
+            h += '<input type="range" class="filterRange" id="filterAgeMin" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMin + '" oninput="setFilterAge(\'min\',this.value)"></div>';
+            h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Max age</span><span class="filterVal" id="filterAgeMaxVal">' + (f.ageMax >= FILTER_AGE_MAX ? "Any" : f.ageMax) + '</span></div>';
+            h += '<input type="range" class="filterRange" id="filterAgeMax" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMax + '" oninput="setFilterAge(\'max\',this.value)"></div>';
             h += '</div></div>';
 
-            h += '<div class="filterSubTitle">Age Range</div>';
-            h += '<div class="filterSliderBlock" style="margin:4px 0 8px"><div class="filterSliderHead"><span>Min age</span><span class="filterVal" id="filterAgeMinVal">' + (f.ageMin <= FILTER_AGE_MIN ? "Any" : f.ageMin) + '</span></div>';
-            h += '<input type="range" class="filterRange" id="filterAgeMin" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMin + '" oninput="setFilterAge(\'min\',this.value)"></div>';
-            h += '<div class="filterSliderBlock" style="margin:4px 0 8px"><div class="filterSliderHead"><span>Max age</span><span class="filterVal" id="filterAgeMaxVal">' + (f.ageMax >= FILTER_AGE_MAX ? "Any" : f.ageMax) + '</span></div>';
-            h += '<input type="range" class="filterRange" id="filterAgeMax" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMax + '" oninput="setFilterAge(\'max\',this.value)"></div>';
-
             var teams = getFilterTeamsList();
-            h += '<div class="filterSubTitle" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Teams</span><span class="filterVal" id="filterTeamsVal">' + (!f.teams.length ? "All teams" : f.teams.length + " selected") + '</span></div>';
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Teams</span><span class="filterVal" id="filterTeamsVal">' + (!f.teams.length ? "All teams" : f.teams.length + " selected") + '</span></div>';
             h += '<div class="fTeamGrid" id="filterTeamGrid">';
             h += '<button type="button" class="fTeamChip' + (!f.teams.length ? " active" : "") + '" data-team="__all__" onclick="toggleFilterTeam(\'__all__\')">All</button>';
             teams.forEach(function(t) {
@@ -6171,45 +6346,57 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             h += '</div>';
             if (!teams.length) h += '<div class="filterHint">Team list appears once player data loads.</div>';
-            h += '</div>';
+            h += '</div></div>';
 
-            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Display Options</span></div>';
+            // Display pane
+            h += '<div class="filterPane' + (paneOpen("display") ? ' active' : '') + '" data-filter-pane="display" role="tabpanel">';
+            h += '<div class="filterSection first"><div class="filterSectionTitle"><span>Roster &amp; Depth</span></div>';
             h += '<label class="fCheck"><input type="checkbox" id="filterShowAllPlayers" ' + (f.showAllPlayers ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'showAllPlayers\',this.checked)"> Show all players <span class="filterHint">includes players on your team</span></label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterStartersOnly" ' + (f.startersOnly ? 'checked ' : '') + 'onchange="setFilterCheckbox(\'startersOnly\',this.checked)"> Starters only <span class="filterHint">NFL depth chart</span></label>';
+            h += '</div>';
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Player Info</span></div>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetRookieFlag" ' + (state.rookieFlag ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'rookieFlag\',this.checked)"> Show Rookie Flag</label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetMultiTrend" ' + (state.multiTrend ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'multiTrend\',this.checked)"> 3-Year Trend (3YRT column)</label>';
             h += '<label class="fCheck"><input type="checkbox" id="filterSetSellSignal" ' + (state.sellSignal ? 'checked ' : '') + 'onchange="saveDisplaySetting(\'sellSignal\',this.checked)"> Sell Signal</label>';
-            h += '</div>';
+            h += '</div></div>';
 
-            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Table Columns</span><button type="button" class="fMiniBtn" onclick="showAllFilterColumns()">Show All</button></div>';
+            // Columns pane
+            h += '<div class="filterPane' + (paneOpen("columns") ? ' active' : '') + '" data-filter-pane="columns" role="tabpanel">';
+            h += '<div class="filterSection first"><div class="filterSectionTitle"><span>Table Columns</span><button type="button" class="fMiniBtn" onclick="showAllFilterColumns()">Show All</button></div>';
+            h += '<div class="filterHint" style="margin-bottom:8px;line-height:1.4">Player (Age) is locked and always shown.</div>';
             h += '<div class="fColGrid">';
             FILTER_COLUMN_DEFS.forEach(function(def) {
                 if (def.key === "trend3" && !state.multiTrend) return;
                 var checked = !isHiddenPlayerCol(def.key);
                 h += '<label class="fCheck"' + (def.locked ? ' style="opacity:0.65"' : '') + '><input type="checkbox" data-filter-col="' + def.key + '" ' + (checked ? 'checked ' : '') + (def.locked ? 'disabled ' : '') + 'onchange="toggleFilterColumn(\'' + def.key + '\',this.checked)"> ' + getFilterColumnLabel(def) + '</label>';
             });
-            h += '</div></div>';
+            h += '</div></div></div>';
 
-            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Category Adjustments</span><button type="button" class="fMiniBtn" onclick="resetFilterAdjustments()">Reset Adjustments</button></div>';
-            h += '<div class="filterHint" style="margin-bottom:6px;line-height:1.4">What-if only: adjusts the displayed values and sorting for these columns on this device. League scoring is unchanged.</div>';
+            // Adjustments pane
+            h += '<div class="filterPane' + (paneOpen("adjustments") ? ' active' : '') + '" data-filter-pane="adjustments" role="tabpanel">';
+            h += '<div class="filterSection first"><div class="filterSectionTitle"><span>Category Adjustments</span><button type="button" class="fMiniBtn" onclick="resetFilterAdjustments()">Reset Adjustments</button></div>';
+            h += '<div class="filterHint" style="margin-bottom:10px;line-height:1.4">What-if only: adjusts the displayed values and sorting for these columns on this device. League scoring is unchanged.</div>';
+            h += '<div class="filterAdjGrid">';
             FILTER_METRIC_ADJ_DEFS.forEach(function(c) {
                 var v = f.metricAdj && f.metricAdj[c.key] ? f.metricAdj[c.key] : 0;
-                h += '<div class="filterSliderBlock" style="margin:5px 0 7px"><div class="filterSliderHead"><span>' + c.label + '</span><span class="filterVal" data-metric-adj-val="' + c.key + '">' + formatAdjValue(v) + '</span></div>';
+                h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>' + c.label + '</span><span class="filterVal" data-metric-adj-val="' + c.key + '">' + formatAdjValue(v) + '</span></div>';
                 h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setMetricAdj(\'' + c.key + '\',this.value)"></div>';
             });
-            h += '</div>';
+            h += '</div></div></div>';
 
+            h += '</div>';
             h += '<div class="filterFooter"><button type="button" class="btn filterResetBtn" onclick="resetPlayerFilters()">Reset Filters</button><button type="button" class="btn teamSolidCyan" onclick="hideModals()">Done</button></div>';
             box.innerHTML = h;
         }
 
         function openFilterPanel() {
+            filterPanelSection = "filters";
             renderFilterPanel();
             var m = document.getElementById("filterModal");
             if (m) {
                 m.classList.add("show");
-                var box = document.getElementById("filterModalBox");
-                if (box) box.scrollTop = 0;
+                var body = document.getElementById("filterModalBody");
+                if (body) body.scrollTop = 0;
             }
         }
 
