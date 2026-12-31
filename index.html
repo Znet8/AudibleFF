@@ -2641,20 +2641,158 @@
             border-top: none
         }
 
-        .filterAgeGrid,
         .filterAdjGrid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px 16px
         }
 
-        .filterAgeGrid .filterSliderBlock,
         .filterAdjGrid .filterSliderBlock {
             margin: 0
         }
 
+        .ageRangeLabels {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 6px 0 0
+        }
+
+        .ageRangeSide {
+            display: flex;
+            align-items: baseline;
+            gap: 5px
+        }
+
+        .ageRangeSide.right {
+            justify-content: flex-end
+        }
+
+        .ageRangeCaption {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: #8ab
+        }
+
+        .ageRangeWrap {
+            position: relative;
+            height: 28px;
+            margin-top: 2px
+        }
+
+        .ageRangeTrack {
+            position: absolute;
+            left: 9px;
+            right: 9px;
+            top: 12px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(0, 229, 255, 0.22)
+        }
+
+        .ageRangeFill {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            border-radius: 2px;
+            background: #00e5ff;
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.45)
+        }
+
+        .ageRangeWrap input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 28px;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            pointer-events: none;
+            accent-color: #00e5ff
+        }
+
+        .ageRangeWrap input[type="range"]::-webkit-slider-runnable-track {
+            height: 4px;
+            background: transparent;
+            border: none
+        }
+
+        .ageRangeWrap input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            pointer-events: auto;
+            width: 18px;
+            height: 18px;
+            margin-top: -7px;
+            border-radius: 50%;
+            background: #00e5ff;
+            border: 2px solid #0a1a1a;
+            box-shadow: 0 0 6px rgba(0, 229, 255, 0.55);
+            cursor: grab
+        }
+
+        .ageRangeWrap input[type="range"]:active::-webkit-slider-thumb {
+            cursor: grabbing
+        }
+
+        .ageRangeWrap input[type="range"]:focus-visible::-webkit-slider-thumb {
+            box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.35), 0 0 6px rgba(0, 229, 255, 0.55)
+        }
+
+        .ageRangeWrap input[type="range"]::-moz-range-track {
+            height: 4px;
+            background: transparent;
+            border: none
+        }
+
+        .ageRangeWrap input[type="range"]::-moz-range-thumb {
+            pointer-events: auto;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00e5ff;
+            border: 2px solid #0a1a1a;
+            box-shadow: 0 0 6px rgba(0, 229, 255, 0.55);
+            cursor: grab
+        }
+
+        .adjRangeRow {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .adjRangeRow .filterRange {
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0
+        }
+
+        .adjEnd {
+            flex: 0 0 auto;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: #788;
+            line-height: 1;
+            user-select: none
+        }
+
+        .filterAdjGrid .filterSliderHead .adjOn {
+            color: #00e5ff
+        }
+
         @media(max-width:480px) {
-            .filterAgeGrid,
             .filterAdjGrid {
                 grid-template-columns: 1fr
             }
@@ -4093,7 +4231,8 @@
             { key: "eff", label: "Eff" },
             { key: "fpo", label: "FPOE" },
             { key: "tdr", label: "TD%" },
-            { key: "pick", label: "$/Pick" }
+            { key: "pick", label: "$/Pick" },
+            { key: "inj", label: "INJ" }
         ];
         var FILTER_COLUMN_DEFS = [
             { key: "name", label: "Player (Age)", locked: true },
@@ -6093,10 +6232,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             scheduleFilterRender();
         }
 
-        function formatAdjValue(v) {
-            return (v > 0 ? "+" : "") + v + "%";
-        }
-
         function setFilterCheckbox(key, checked) {
             if (key === "showAllPlayers") state.playerFilters.showAllPlayers = !!checked;
             else if (key === "startersOnly") state.playerFilters.startersOnly = !!checked;
@@ -6130,8 +6265,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (maxEl) maxEl.value = String(f.ageMax);
             var minVal = document.getElementById("filterAgeMinVal");
             var maxVal = document.getElementById("filterAgeMaxVal");
-            if (minVal) minVal.textContent = f.ageMin <= FILTER_AGE_MIN ? "Any" : String(f.ageMin);
-            if (maxVal) maxVal.textContent = f.ageMax >= FILTER_AGE_MAX ? "Any" : String(f.ageMax);
+            if (minVal) minVal.textContent = String(f.ageMin);
+            if (maxVal) maxVal.textContent = String(f.ageMax);
+            var fill = document.getElementById("filterAgeFill");
+            if (fill) {
+                var span = FILTER_AGE_MAX - FILTER_AGE_MIN;
+                var lo = span > 0 ? (f.ageMin - FILTER_AGE_MIN) / span * 100 : 0;
+                var hi = span > 0 ? (f.ageMax - FILTER_AGE_MIN) / span * 100 : 100;
+                lo = Math.max(0, Math.min(100, lo));
+                hi = Math.max(0, Math.min(100, hi));
+                fill.style.left = lo + "%";
+                fill.style.width = Math.max(0, hi - lo) + "%";
+            }
         }
 
         function setFilterAge(bound, val) {
@@ -6267,8 +6412,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             v = Math.max(-50, Math.min(50, v));
             if (!state.playerFilters.metricAdj) state.playerFilters.metricAdj = {};
             state.playerFilters.metricAdj[key] = v;
-            var el = document.querySelector('[data-metric-adj-val="' + key + '"]');
-            if (el) el.textContent = formatAdjValue(v);
+            var label = document.querySelector('[data-metric-adj-key="' + key + '"]');
+            if (label) label.classList.toggle("adjOn", v !== 0);
             persistPlayerFilterChange();
         }
 
@@ -6330,11 +6475,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             h += '</div></div></div>';
 
-            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Age Range</span></div><div class="filterAgeGrid">';
-            h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Min age</span><span class="filterVal" id="filterAgeMinVal">' + (f.ageMin <= FILTER_AGE_MIN ? "Any" : f.ageMin) + '</span></div>';
-            h += '<input type="range" class="filterRange" id="filterAgeMin" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMin + '" oninput="setFilterAge(\'min\',this.value)"></div>';
-            h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>Max age</span><span class="filterVal" id="filterAgeMaxVal">' + (f.ageMax >= FILTER_AGE_MAX ? "Any" : f.ageMax) + '</span></div>';
-            h += '<input type="range" class="filterRange" id="filterAgeMax" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMax + '" oninput="setFilterAge(\'max\',this.value)"></div>';
+            h += '<div class="filterSection"><div class="filterSectionTitle"><span>Age Range</span></div>';
+            h += '<div class="ageRangeLabels"><div class="ageRangeSide"><span class="ageRangeCaption">Min age</span><span class="filterVal" id="filterAgeMinVal">' + f.ageMin + '</span></div>';
+            h += '<div class="ageRangeSide right"><span class="ageRangeCaption">Max age</span><span class="filterVal" id="filterAgeMaxVal">' + f.ageMax + '</span></div></div>';
+            h += '<div class="ageRangeWrap" id="filterAgeRange">';
+            h += '<div class="ageRangeTrack"><div class="ageRangeFill" id="filterAgeFill"></div></div>';
+            h += '<input type="range" id="filterAgeMin" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMin + '" aria-label="Minimum age" oninput="setFilterAge(\'min\',this.value)">';
+            h += '<input type="range" id="filterAgeMax" min="' + FILTER_AGE_MIN + '" max="' + FILTER_AGE_MAX + '" step="1" value="' + f.ageMax + '" aria-label="Maximum age" oninput="setFilterAge(\'max\',this.value)">';
             h += '</div></div>';
 
             var teams = getFilterTeamsList();
@@ -6379,14 +6526,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += '<div class="filterAdjGrid">';
             FILTER_METRIC_ADJ_DEFS.forEach(function(c) {
                 var v = f.metricAdj && f.metricAdj[c.key] ? f.metricAdj[c.key] : 0;
-                h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span>' + c.label + '</span><span class="filterVal" data-metric-adj-val="' + c.key + '">' + formatAdjValue(v) + '</span></div>';
-                h += '<input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" oninput="setMetricAdj(\'' + c.key + '\',this.value)"></div>';
+                h += '<div class="filterSliderBlock"><div class="filterSliderHead"><span data-metric-adj-key="' + c.key + '"' + (v ? ' class="adjOn"' : '') + '>' + c.label + '</span></div>';
+                h += '<div class="adjRangeRow"><span class="adjEnd">Min</span><input type="range" class="filterRange" min="-50" max="50" step="5" value="' + v + '" aria-label="' + c.label + ' adjustment" oninput="setMetricAdj(\'' + c.key + '\',this.value)"><span class="adjEnd">Max</span></div></div>';
             });
             h += '</div></div></div>';
 
             h += '</div>';
             h += '<div class="filterFooter"><button type="button" class="btn filterResetBtn" onclick="resetPlayerFilters()">Reset Filters</button><button type="button" class="btn teamSolidCyan" onclick="hideModals()">Done</button></div>';
             box.innerHTML = h;
+            updateFilterAgeUI();
         }
 
         function openFilterPanel() {
@@ -7078,7 +7226,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             if (col === "inj") {
                 var s = getInjuryScore(p.pid);
-                return s !== null ? s : 0;
+                return s !== null ? applyMetricAdj("inj", s) : 0;
             }
             if (col === "adp") {
                 return getAdpSortVal(p.pid);
@@ -8495,8 +8643,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var injScore = getInjuryScore(p.pid);
                 var injHtml = "–";
                 if (injScore !== null) {
-                    var injColor = injScore >= 4 ? "#f44" : injScore >= 2 ? "#fa0" : "#4f4";
-                    injHtml = '<span style="color:' + injColor + ';font-weight:600">' + injScore + '</span>';
+                    var injAdj = applyMetricAdj("inj", injScore);
+                    var injColor = injAdj >= 4 ? "#f44" : injAdj >= 2 ? "#fa0" : "#4f4";
+                    var injText = getMetricAdj("inj") ? injAdj.toFixed(1) : String(injScore);
+                    injHtml = metricAdjMarkup("inj", '<span style="color:' + injColor + ';font-weight:600">' + injText + '</span>', String(injScore), "INJ");
                 }
                 if (vis.inj) h += '<td class="injCol">' + injHtml + '</td>';
                 if (vis.adp) h += '<td class="adpCol">' + adpHtml + '</td>';
