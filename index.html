@@ -9778,6 +9778,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                             localStorage.setItem("ffCoCommissioner", state.coCommissioner);
                         }
                     }
+                    if (d.dynasty && typeof d.dynasty === "object") {
+                        state.dynastyLedger = d.dynasty;
+                        if (state.leagueData) state.leagueData.dynasty = d.dynasty;
+                    }
                     if (d.tradeWindow !== undefined) state.tradeWindow = (d.tradeWindow && typeof d.tradeWindow === "object") ? d.tradeWindow : null;
                     if (cb) cb(true);
                     return true;
@@ -9857,7 +9861,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (opts.hydrateRoster !== false) rosterChanged = hydrateLeagueRoster(d);
             var nameEditWrap = document.getElementById("teamNameInputWrap");
             var editingTeamNameInline = !!(nameEditWrap && nameEditWrap.style.display && nameEditWrap.style.display !== "none");
-            if (!editingTeamNameInline && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
+            var adminSearchFocused = !!(adminRosterEdit && document.activeElement && document.activeElement.id === "adminRosterSearch");
+            if (!editingTeamNameInline && !adminSearchFocused && document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
                 try { renderRosterList(); } catch (e) {}
             }
             if (logosChanged && document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) {
@@ -13857,6 +13862,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var me = localStorage.getItem("ffTeamName") || "";
             var admin = isLeagueAdmin();
             var h = "";
+            if (state.dynasty) {
+                var dynLimit = getEffectiveRosterSize();
+                var dynSalary = state.salaryEnabled ? ("Salary Cap $" + addFlowEsc(state.salaryCap)) : "No Salary Cap";
+                h += '<div id="draftDynastyInfo" data-dynasty-info="1" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:#aaa;background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.2);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.4">';
+                h += '<span><b style="color:#00e5ff">Dynasty</b> Year ' + addFlowEsc(dynastyYearNumber()) + '</span>';
+                h += '<span>Keepers: <b style="color:#ddd">' + addFlowEsc(state.keeperCount) + '</b></span>';
+                h += '<span>Rookie Draft: <b style="color:#ddd">' + addFlowEsc(state.rookieDraftYear) + '</b></span>';
+                h += '<span>Pick Years: <b style="color:#ddd">' + addFlowEsc(dynastyDraftYearsLabel()) + '</b></span>';
+                h += '<span>Roster Limit: <b style="color:#ddd">' + addFlowEsc(dynLimit) + '</b></span>';
+                h += '<span>' + dynSalary + '</span>';
+                h += '</div>';
+            }
             if (draftUi.notice) h += '<div style="font-size:12px;color:#4f4;background:rgba(68,255,68,0.07);border:1px solid rgba(68,255,68,0.28);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.4">' + addFlowEsc(draftUi.notice) + '</div>';
             if (!d) {
                 h += '<div class="gameCard" style="margin-bottom:12px"><div style="font-size:15px;font-weight:700;color:#00e5ff;margin-bottom:4px">Live Draft</div><div style="font-size:13px;color:#aaa;line-height:1.5">No live draft has been configured for this league yet. ' + (admin ? 'Use the commissioner controls below to configure and start the draft.' : 'The commissioner has not set up the live draft yet.') + '</div></div>';
@@ -14115,6 +14132,23 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return h;
         }
 
+        function setSettingsYearSelect(id, value) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            var target = String(value);
+            var found = false;
+            for (var i = 0; i < el.options.length; i++) {
+                if (el.options[i].value === target) { found = true; break; }
+            }
+            if (!found && /^\d{4}$/.test(target)) {
+                var opt = document.createElement("option");
+                opt.value = target;
+                opt.textContent = target;
+                el.appendChild(opt);
+            }
+            el.value = target;
+        }
+
         function populateLeagueSettingsForm() {
             document.getElementById("pprSelect").value = state.ppr;
             document.getElementById("flexSelect").value = state.superflex;
@@ -14164,9 +14198,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (dtsWrapPop) dtsWrapPop.style.display = normalizeDynastyTradeTiming(state.dynastyTradeTiming) === "date" ? "block" : "none";
             document.getElementById("salaryEnabled").checked = state.salaryEnabled;
             document.getElementById("salaryCapWrap").style.display = state.salaryEnabled ? "block" : "none";
-            document.getElementById("leagueStartYear").value = String(state.leagueStartYear);
+            setSettingsYearSelect("leagueStartYear", state.leagueStartYear);
             document.getElementById("salaryCap").value = state.salaryCap;
-            document.getElementById("draftYear").value = String(state.draftYear);
+            setSettingsYearSelect("draftYear", state.draftYear);
             document.getElementById("leagueSize").value = String(state.leagueSize);
             document.getElementById("lineupQB").value = state.lineupQB;
             document.getElementById("lineupRB").value = state.lineupRB;
@@ -14216,10 +14250,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("maxTradesPerWeek").value = state.maxTradesPerWeek;
             document.getElementById("maxTradesPerSeason").value = state.maxTradesPerSeason;
             document.getElementById("keeperCount").value = state.keeperCount;
-            document.getElementById("rookieDraftYear").value = String(state.rookieDraftYear);
-            document.getElementById("freeAgencyOpenWeek").value = state.freeAgencyOpenWeek;
-            document.getElementById("freeAgencyCloseWeek").value = state.freeAgencyCloseWeek;
-            document.getElementById("maxDynastyRoster").value = state.maxDynastyRoster;
+            setSettingsYearSelect("rookieDraftYear", state.rookieDraftYear);
+            document.getElementById("freeAgencyOpenWeek").value = clampFreeAgencyWeek(state.freeAgencyOpenWeek === undefined ? 1 : state.freeAgencyOpenWeek);
+            document.getElementById("freeAgencyCloseWeek").value = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined ? 4 : state.freeAgencyCloseWeek);
+            document.getElementById("maxDynastyRoster").value = (state.maxDynastyRoster === undefined || state.maxDynastyRoster === null) ? 0 : state.maxDynastyRoster;
             document.getElementById("forfeitRule").value = state.forfeitRule;
             document.getElementById("commissionerOverride").checked = state.commissionerOverride;
             document.getElementById("draftPickTrading").checked = state.draftPickTrading;
@@ -14326,6 +14360,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueHtml += '<select id="leagueSize" onchange="saveSettings()" ' + inp + '>';
             for (var li = 6; li <= 20; li++) leagueHtml += '<option value="' + li + '">' + li + '</option>';
             leagueHtml += '</select>';
+            leagueHtml += '<label ' + lbl + '>Draft Year</label>';
+            leagueHtml += '<select id="draftYear" onchange="saveSettings()" ' + inp + '>' + settingsYearOptionsHtml(getSeason() - 2, getSeason() + 8, state.draftYear) + '</select>';
+            leagueHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">The league season used for the draft and season views.</div>';
             leagueHtml += '<h3 ' + sec + '>Draft & Format</h3>';
             leagueHtml += '<label ' + lbl + '>Draft Type</label>';
             leagueHtml += '<select id="draftType" onchange="document.getElementById(\'auctionBudgetWrap\').style.display=this.value===\'auction\'?\'block\':\'none\';saveSettings()" ' + inp + '><option value="snake">Snake (ABCD...DCBA)</option><option value="straight">Straight (ABCD...ABCD)</option><option value="auction">Auction</option></select>';
@@ -14402,14 +14439,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             dynastyHtml += '<h3 ' + sec + '>Dynasty</h3>';
             dynastyHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888"><input type="checkbox" id="dynastyMode" style="width:auto" onchange="saveSettings()"> Dynasty Mode</label>';
             dynastyHtml += '<div id="dynastyOpts" style="display:none">';
+            dynastyHtml += settingsDynastyInfoHtml();
             dynastyHtml += '<label ' + lbl + '>League Start Year</label>';
-            dynastyHtml += '<select id="leagueStartYear" onchange="saveSettings()" ' + inp + '>';
-            for (var ys = 2024; ys <= 2030; ys++) dynastyHtml += '<option value="' + ys + '">' + ys + '</option>';
-            dynastyHtml += '</select>';
-            dynastyHtml += '<label ' + lbl + '>Draft Year</label>';
-            dynastyHtml += '<select id="draftYear" onchange="saveSettings()" ' + inp + '>';
-            for (var yd = 2024; yd <= 2030; yd++) dynastyHtml += '<option value="' + yd + '">' + yd + '</option>';
-            dynastyHtml += '</select>';
+            dynastyHtml += '<select id="leagueStartYear" onchange="saveSettings()" ' + inp + '>' + settingsYearOptionsHtml(getSeason() - 10, getSeason() + 5, state.leagueStartYear) + '</select>';
+            dynastyHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Used to calculate the current dynasty year.</div>';
             dynastyHtml += '<label ' + lbl + '>Pre-Draft Trading</label>';
             dynastyHtml += '<select id="dynastyTradeTiming" onchange="var w=document.getElementById(\'dynastyTradeStartDateWrap\');if(w)w.style.display=this.value===\'date\'?\'block\':\'none\';saveSettings()" ' + inp + '>';
             dynastyHtml += '<option value="after_draft">After the Draft (default)</option>';
@@ -14419,19 +14452,24 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             dynastyHtml += '<div id="dynastyTradeStartDateWrap" style="display:none"><label ' + lbl + '>Trading Start Date (ET)</label><input type="date" id="dynastyTradeStartDate" onchange="saveSettings()" ' + inp + '></div>';
             dynastyHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Dynasty leagues only. Trades stay locked during the draft unless the selected pre-draft window is open. Player additions and waiver claims remain locked until the draft is completed.</div>';
             dynastyHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="salaryEnabled" style="width:auto" onchange="document.getElementById(\'salaryCapWrap\').style.display=this.checked?\'block\':\'none\';if(this.checked&&document.getElementById(\'salaryCap\').value===\'\')document.getElementById(\'salaryCap\').value=\'200\';saveSettings()"> Use Salary Cap</label>';
-            dynastyHtml += '<div id="salaryCapWrap" style="display:none"><label ' + lbl + '>Salary Cap ($)</label><input type="number" id="salaryCap" min="100" max="10000" step="1" onchange="saveSettings()" ' + inp + '></div>';
+            dynastyHtml += '<div id="salaryCapWrap" style="display:none"><label ' + lbl + '>Salary Cap ($)</label><input type="number" id="salaryCap" min="0" max="100000" step="1" onchange="saveSettings()" ' + inp + '><div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Trades enforce the cap and salary updates when Salary Cap is enabled.</div></div>';
             dynastyHtml += '<label ' + lbl + '>Keeper Count</label>';
-            dynastyHtml += '<input type="number" id="keeperCount" min="0" max="10" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<input type="number" id="keeperCount" min="0" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
             dynastyHtml += '<label ' + lbl + '>Rookie Draft Year</label>';
-            dynastyHtml += '<select id="rookieDraftYear" onchange="saveSettings()" ' + inp + '>';
-            for (var yr = 2024; yr <= 2030; yr++) dynastyHtml += '<option value="' + yr + '">' + yr + '</option>';
-            dynastyHtml += '</select>';
+            dynastyHtml += '<select id="rookieDraftYear" onchange="saveSettings()" ' + inp + '>' + settingsYearOptionsHtml(getSeason() - 2, getSeason() + 10, state.rookieDraftYear) + '</select>';
+            dynastyHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Adds this year to future draft pick tracking and defaults new picks to it.</div>';
             dynastyHtml += '<label ' + lbl + '>Free Agency Opens (Week)</label>';
-            dynastyHtml += '<input type="number" id="freeAgencyOpenWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<select id="freeAgencyOpenWeek" onchange="saveSettings()" ' + inp + '>';
+            for (var fwOpen = 1; fwOpen <= 18; fwOpen++) dynastyHtml += '<option value="' + fwOpen + '">Week ' + fwOpen + '</option>';
+            dynastyHtml += '</select>';
             dynastyHtml += '<label ' + lbl + '>Free Agency Closes (Week)</label>';
-            dynastyHtml += '<input type="number" id="freeAgencyCloseWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<select id="freeAgencyCloseWeek" onchange="saveSettings()" ' + inp + '>';
+            for (var fwClose = 1; fwClose <= 18; fwClose++) dynastyHtml += '<option value="' + fwClose + '">Week ' + fwClose + '</option>';
+            dynastyHtml += '</select>';
+            dynastyHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">A closing week earlier than the opening week keeps free agency open across the season boundary (e.g. Week 15–4). Drops and lineup moves stay allowed while adds are locked.</div>';
             dynastyHtml += '<label ' + lbl + '>Max Dynasty Roster</label>';
-            dynastyHtml += '<input type="number" id="maxDynastyRoster" min="10" max="50" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<input type="number" id="maxDynastyRoster" min="0" max="100" step="1" onchange="saveSettings()" ' + inp + '>';
+            dynastyHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">Effective roster limit while Dynasty Mode is on. Set to 0 to use the Roster Size from the Roster tab.</div>';
             dynastyHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin:8px 0 4px"><input type="checkbox" id="draftPickTrading" style="width:auto" onchange="saveSettings()"> Allow Future Draft Pick Trading</label>';
             dynastyHtml += '</div>';
 
@@ -14748,6 +14786,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.coCommissioner = "";
             state.leagueData = null;
             state.rosterViewTeam = "";
+            adminRosterEdit = null;
+            adminRosterNotice = null;
             state.leagueLineups = {};
             state.teamLogos = {};
             state._localLogoSyncKey = "";
@@ -15759,7 +15799,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.salaryEnabled = document.getElementById("salaryEnabled").checked;
             document.getElementById("dynastyOpts").style.display = state.dynasty ? "block" : "none";
             state.leagueStartYear = parseInt(document.getElementById("leagueStartYear").value) || 2024;
-            state.salaryCap = parseFloat(document.getElementById("salaryCap").value) || 200;
+            var salaryCapRaw = parseFloat(document.getElementById("salaryCap").value);
+            state.salaryCap = isNaN(salaryCapRaw) ? 200 : Math.max(0, salaryCapRaw);
             state.legendVisible = document.getElementById("setLegendVisible") ? document.getElementById("setLegendVisible").checked : state.legendVisible;
             state.draftYear = parseInt(document.getElementById("draftYear").value) || getSeason();
             state.leagueSize = parseInt(document.getElementById("leagueSize").value) || 12;
@@ -15798,9 +15839,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.maxTradesPerSeason = intField("maxTradesPerSeason", 10);
             state.keeperCount = intField("keeperCount", 2);
             state.rookieDraftYear = parseInt(document.getElementById("rookieDraftYear").value) || 2027;
-            state.freeAgencyOpenWeek = parseInt(document.getElementById("freeAgencyOpenWeek").value) || 1;
-            state.freeAgencyCloseWeek = parseInt(document.getElementById("freeAgencyCloseWeek").value) || 4;
-            state.maxDynastyRoster = parseInt(document.getElementById("maxDynastyRoster").value) || 30;
+            state.freeAgencyOpenWeek = clampFreeAgencyWeek(parseInt(document.getElementById("freeAgencyOpenWeek").value) || 1);
+            state.freeAgencyCloseWeek = clampFreeAgencyWeek(parseInt(document.getElementById("freeAgencyCloseWeek").value) || 4);
+            var maxDynRaw = document.getElementById("maxDynastyRoster").value;
+            var maxDynNum = parseInt(maxDynRaw, 10);
+            state.maxDynastyRoster = isNaN(maxDynNum) ? 0 : Math.max(0, Math.min(100, maxDynNum));
             state.forfeitRule = document.getElementById("forfeitRule").value;
             state.commissionerOverride = document.getElementById("commissionerOverride").checked;
             state.draftPickTrading = document.getElementById("draftPickTrading").checked;
@@ -15886,7 +15929,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (ht) ht.textContent = newTeam;
                 var tt = document.getElementById("teamNameText");
                 if (tt) tt.textContent = newTeam;
-                if (state.rosterViewTeam === oldTeam) state.rosterViewTeam = "";
+                if (state.rosterViewTeam === oldTeam) {
+                    state.rosterViewTeam = "";
+                    adminRosterEdit = null;
+                    adminRosterNotice = null;
+                }
                 if (typeof chatState !== "undefined" && chatState) {
                     chatState.keyLeague = "__reset__";
                     if (typeof chatEnsureSession === "function") chatEnsureSession();
@@ -16317,6 +16364,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
             state.rosterViewTeam = "";
+            adminRosterEdit = null;
+            adminRosterNotice = null;
             syncRosterFlat();
             renderRosterList();
         }
@@ -16958,6 +17007,586 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return out;
         }
 
+        var adminRosterEdit = null;
+        var adminRosterNotice = null;
+
+        function adminNormPos(pos) {
+            var p = String(pos || "").trim().toUpperCase();
+            if (p === "DEF" || p === "DST" || p === "D/ST") return "D/ST";
+            if (p === "PK") return "K";
+            return p;
+        }
+
+        function adminSlotAllowsPos(slot, pos) {
+            if (!slot || slot === "bench") return true;
+            var p = adminNormPos(pos);
+            if (!p) return true;
+            if (slot === "flex") {
+                if (p === "D/ST" && state.flexDst) return true;
+                if (p === "K" && state.flexK) return true;
+                return ["RB", "WR", "TE"].indexOf(p) >= 0;
+            }
+            var map = {
+                qb: ["QB"],
+                rb: ["RB"],
+                wr: ["WR"],
+                te: ["TE"],
+                flex2: ["QB", "RB", "WR", "TE"],
+                dst: ["D/ST"],
+                k: ["K"],
+                ir: ["QB", "RB", "WR", "TE", "K"]
+            };
+            var allowed = map[slot];
+            if (!allowed) return true;
+            return allowed.indexOf(p) >= 0;
+        }
+
+        function adminStarterCount(key) {
+            if (key === "qb") return addFlowInt(state.lineupQB);
+            if (key === "rb") return addFlowInt(state.lineupRB);
+            if (key === "wr") return addFlowInt(state.lineupWR);
+            if (key === "te") return addFlowInt(state.lineupTE);
+            if (key === "flex") return addFlowInt(state.lineupFlex);
+            if (key === "flex2") return state.superflex === "yes" ? addFlowInt(state.superflexCount) : 0;
+            if (key === "dst") return addFlowInt(state.lineupDst);
+            if (key === "k") return addFlowInt(state.lineupK);
+            if (key === "ir") return addFlowInt(state.irSize);
+            return 0;
+        }
+
+        function adminRosterBenchLimit() {
+            var base = Math.max(0, getBenchSize());
+            if (adminRosterEdit && adminRosterEdit.initialBenchLen > base) return adminRosterEdit.initialBenchLen;
+            return base;
+        }
+
+        function adminRosterSlotCap(slot) {
+            if (slot === "bench") return adminRosterBenchLimit();
+            return adminStarterCount(slot);
+        }
+
+        function adminRosterLabel(slot, idx) {
+            if (slot === "bench") return "Bench " + (idx + 1);
+            if (slot === "ir") return "IR " + (idx + 1);
+            if (slot === "flex") return "Flex " + (idx + 1);
+            if (slot === "flex2") return "Wild Card " + (idx + 1);
+            return String(slot || "").toUpperCase() + " " + (idx + 1);
+        }
+
+        function adminRosterCollectNames(slots) {
+            var out = [];
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                var arr = slots && slots[k];
+                if (!Array.isArray(arr)) return;
+                arr.forEach(function(n) {
+                    if (n && out.indexOf(n) < 0) out.push(n);
+                });
+            });
+            return out;
+        }
+
+        function adminRosterCompact(slots) {
+            var out = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                var arr = Array.isArray(slots && slots[k]) ? slots[k] : [];
+                out[k] = arr.filter(function(n) { return n !== undefined && n !== null && n !== ""; });
+            });
+            return out;
+        }
+
+        function adminRosterPlayerPos(name) {
+            if (!name) return "";
+            if (adminRosterEdit && adminRosterEdit.positions && adminRosterEdit.positions[name]) {
+                return adminNormPos(adminRosterEdit.positions[name]);
+            }
+            var rec = null;
+            try {
+                rec = (adminRosterEdit && state.leagueData && state.leagueData.rosters) ? state.leagueData.rosters[adminRosterEdit.team] : null;
+            } catch (e) {}
+            if (rec && rec.positions && rec.positions[name]) return adminNormPos(rec.positions[name]);
+            return adminNormPos(getPlayerPos(name));
+        }
+
+        function adminRosterFindOtherTeam(name) {
+            if (!name || !adminRosterEdit) return "";
+            var key = String(name).trim().toLowerCase();
+            if (!key) return "";
+            var team = adminRosterEdit.team;
+            var rosters = (state.leagueData && state.leagueData.rosters && typeof state.leagueData.rosters === "object") ? state.leagueData.rosters : {};
+            var teams = Object.keys(rosters);
+            for (var i = 0; i < teams.length; i++) {
+                var t = teams[i];
+                if (!t || t === team) continue;
+                var r = rosters[t];
+                if (!r || !r.slots) continue;
+                var names = adminRosterCollectNames(r.slots);
+                for (var j = 0; j < names.length; j++) {
+                    if (String(names[j]).trim().toLowerCase() === key) return t;
+                }
+            }
+            return "";
+        }
+
+        function adminRosterValidate(slots) {
+            var seenNames = {};
+            for (var ki = 0; ki < LEAGUE_ALLOWED_SLOTS.length; ki++) {
+                var k = LEAGUE_ALLOWED_SLOTS[ki];
+                var arr = Array.isArray(slots[k]) ? slots[k] : [];
+                for (var di = 0; di < arr.length; di++) {
+                    var dupName = arr[di];
+                    if (!dupName) continue;
+                    if (seenNames[dupName]) return { ok: false, error: "Duplicate player: " + dupName };
+                    seenNames[dupName] = true;
+                }
+                if (isLegacyLeagueClient()) continue;
+                if (k !== "bench") {
+                    for (var i = 0; i < arr.length; i++) {
+                        var p = adminRosterPlayerPos(arr[i]);
+                        if (p && !adminSlotAllowsPos(k, p)) return { ok: false, error: arr[i] + " is not eligible for slot " + k };
+                    }
+                }
+                var cap = adminRosterSlotCap(k);
+                if (arr.length > cap) {
+                    if (k === "bench") return { ok: false, error: "Bench exceeds limit of " + cap };
+                    return { ok: false, error: "Slot " + k + " exceeds limit of " + cap };
+                }
+            }
+            if (isLegacyLeagueClient()) return { ok: true };
+            var names = adminRosterCollectNames(slots);
+            var eff = addFlowInt(getEffectiveRosterSize());
+            var maxTotal = eff;
+            if (adminRosterEdit && adminRosterEdit.initialTotal > maxTotal) maxTotal = adminRosterEdit.initialTotal;
+            if (eff > 0 && names.length > maxTotal) return { ok: false, error: "Roster exceeds size limit of " + maxTotal };
+            return { ok: true };
+        }
+
+        function adminRosterSlotEntries(slots) {
+            var entries = [];
+            var defs = [
+                { key: "qb", count: adminStarterCount("qb") },
+                { key: "rb", count: adminStarterCount("rb") },
+                { key: "wr", count: adminStarterCount("wr") },
+                { key: "te", count: adminStarterCount("te") },
+                { key: "flex", count: adminStarterCount("flex") }
+            ];
+            if (state.superflex === "yes" || (slots.flex2 && slots.flex2.length)) {
+                defs.push({ key: "flex2", count: adminStarterCount("flex2") });
+            }
+            defs.push({ key: "dst", count: adminStarterCount("dst") });
+            defs.push({ key: "k", count: adminStarterCount("k") });
+            defs.forEach(function(d) {
+                var arr = Array.isArray(slots[d.key]) ? slots[d.key] : [];
+                var rows = Math.max(d.count, arr.length);
+                for (var i = 0; i < rows; i++) {
+                    entries.push({ key: d.key, idx: i, label: adminRosterLabel(d.key, i), occupant: arr[i] || "" });
+                }
+            });
+            var benchRows = Math.max(adminRosterBenchLimit(), (slots.bench || []).length);
+            for (var b = 0; b < benchRows; b++) {
+                entries.push({ key: "bench", idx: b, label: adminRosterLabel("bench", b), occupant: (slots.bench || [])[b] || "" });
+            }
+            var irRows = Math.max(adminStarterCount("ir"), (slots.ir || []).length);
+            for (var r = 0; r < irRows; r++) {
+                entries.push({ key: "ir", idx: r, label: adminRosterLabel("ir", r), occupant: (slots.ir || [])[r] || "" });
+            }
+            return entries;
+        }
+
+        function adminRosterTargetSlotOptionsHtml(slots) {
+            var edit = adminRosterEdit;
+            var legacy = isLegacyLeagueClient();
+            var h = "";
+            adminRosterSlotEntries(slots).forEach(function(e) {
+                var cap = legacy ? 999 : adminRosterSlotCap(e.key);
+                if (cap <= 0 || e.idx >= cap) return;
+                var val = e.key + "|" + e.idx;
+                h += '<option value="' + val + '"' + (edit && edit.targetSlot === val ? ' selected' : '') + '>' + addFlowEsc(e.label + (e.occupant ? " — " + shortName(e.occupant) : " — Empty")) + '</option>';
+            });
+            return h;
+        }
+
+        function adminRosterMoveSelectHtml(name, curSlot, curIdx, entries) {
+            var pos = adminRosterPlayerPos(name);
+            var legacy = isLegacyLeagueClient();
+            var h = '<select class="seasonSel" style="padding:4px 6px;font-size:11px;max-width:160px;width:auto" data-admin-player="' + addFlowEsc(name) + '" onchange="adminRosterMovePlayer(this.getAttribute(\'data-admin-player\'),this.value)" aria-label="Move ' + addFlowEsc(name) + '">';
+            entries.forEach(function(e) {
+                var isCur = e.key === curSlot && e.idx === curIdx;
+                if (!isCur) {
+                    var cap = legacy ? 999 : adminRosterSlotCap(e.key);
+                    if (cap <= 0 || e.idx >= cap) return;
+                    if (!legacy && pos && !adminSlotAllowsPos(e.key, pos)) return;
+                }
+                var sel = isCur ? ' selected' : '';
+                var occTxt = (e.occupant && !isCur) ? ' \u2194 ' + shortName(e.occupant) : '';
+                h += '<option value="' + e.key + '|' + e.idx + '"' + sel + '>' + addFlowEsc(e.label + occTxt) + '</option>';
+            });
+            h += '</select>';
+            return h;
+        }
+
+        function adminRosterSearchResultsHtml() {
+            var edit = adminRosterEdit;
+            if (!edit) return "";
+            var q = String(edit.search || "").trim().toLowerCase();
+            if (!q) return '<div style="font-size:12px;color:#889;padding:8px 10px">Type a player name to search.</div>';
+            var matches = [];
+            Object.keys(state.players).forEach(function(pid) {
+                var pl = state.players[pid];
+                if (!pl) return;
+                var full = ((pl.first_name || "") + " " + (pl.last_name || "")).trim();
+                if (!full) return;
+                var lname = full.toLowerCase();
+                if (lname.indexOf(q) < 0) return;
+                var isOnEditTeam = !!findPlayerSlotInSlots(edit.slots, full);
+                var fp = pl.fantasy_positions || [];
+                if (!isOnEditTeam) {
+                    if (!pl.active || !pl.team) return;
+                    if (!fp.some(function(f) { return VALID_FP.indexOf(f) >= 0; })) return;
+                    if (NON_FANTASY_POS.indexOf(pl.position) >= 0) return;
+                }
+                var parts = lname.split(/\s+/);
+                var rank = lname.indexOf(q) === 0 ? 0 : (parts.length > 1 && parts[parts.length - 1].indexOf(q) === 0 ? 1 : 2);
+                matches.push({ pid: pid, name: full, pos: getPidPos(pid), team: pl.team || "", rank: rank, onEdit: isOnEditTeam });
+            });
+            matches.sort(function(a, b) {
+                if (a.rank !== b.rank) return a.rank - b.rank;
+                return a.name.localeCompare(b.name);
+            });
+            if (!matches.length) return '<div style="font-size:12px;color:#889;padding:8px 10px">No players found.</div>';
+            var h = "";
+            matches.slice(0, 40).forEach(function(m) {
+                var action = "";
+                if (m.onEdit) {
+                    action = '<span style="font-size:10px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;color:#889;border:1px solid rgba(255,255,255,0.12);border-radius:3px;padding:2px 6px">On roster</span>';
+                } else {
+                    var other = adminRosterFindOtherTeam(m.name);
+                    if (other) {
+                        action = '<span style="font-size:10px;font-weight:700;color:#fa0;border:1px solid rgba(255,201,51,0.3);border-radius:3px;padding:2px 6px">On ' + addFlowEsc(other) + '</span>';
+                    } else {
+                        action = '<button type="button" class="btn teamSolidGreen" style="padding:4px 10px;font-size:11px;border-radius:4px;white-space:nowrap" data-add-player="' + addFlowEsc(m.name) + '" data-add-pos="' + addFlowEsc(m.pos) + '" onclick="adminRosterAddPlayer(this.getAttribute(\'data-add-player\'),this.getAttribute(\'data-add-pos\'))">Add</button>';
+                    }
+                }
+                h += '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,0.04)">';
+                h += '<span style="flex:1;min-width:0;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(m.name) + '</span>';
+                h += '<span style="font-size:11px;font-weight:700;color:' + posColor(m.pos) + '">' + addFlowEsc(displayPos(m.pos)) + '</span>';
+                if (m.team) h += '<span style="font-size:11px;color:#888">' + addFlowEsc(m.team) + '</span>';
+                h += action + '</div>';
+            });
+            if (matches.length > 40) h += '<div style="font-size:11px;color:#667;padding:6px 8px">Showing first 40 matches — keep typing to narrow it down.</div>';
+            return h;
+        }
+
+        function adminRosterRefreshView() {
+            var rb = document.getElementById("rosterBtn");
+            if (rb && rb.classList.contains("active")) renderRosterList();
+        }
+
+        function adminRosterStartEdit(team) {
+            if (!isLeagueAdmin() || !team) return;
+            var rec = state.leagueData && state.leagueData.rosters ? state.leagueData.rosters[team] : null;
+            var slots = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                slots[k] = Array.isArray(rec && rec.slots && rec.slots[k])
+                    ? rec.slots[k].filter(function(n) { return n !== undefined && n !== null && n !== ""; })
+                    : [];
+            });
+            slots = adminRosterCompact(slots);
+            var positions = {};
+            if (rec && rec.positions && typeof rec.positions === "object") {
+                Object.keys(rec.positions).forEach(function(n) {
+                    var p = adminNormPos(rec.positions[n]);
+                    if (p) positions[n] = p;
+                });
+            }
+            var autoMap = {};
+            try { autoMap = getRosterPositionsMap(slots); } catch (e) {}
+            adminRosterCollectNames(slots).forEach(function(n) {
+                if (positions[n]) return;
+                var p = adminNormPos(autoMap[n] || getPlayerPos(n));
+                if (p) positions[n] = p;
+            });
+            adminRosterEdit = {
+                team: team,
+                slots: slots,
+                positions: positions,
+                initialTotal: adminRosterCollectNames(slots).length,
+                initialBenchLen: slots.bench ? slots.bench.length : 0,
+                search: "",
+                targetSlot: "auto",
+                error: "",
+                saving: false
+            };
+            adminRosterNotice = null;
+            renderRosterList();
+            setTimeout(function() {
+                var el = document.getElementById("adminRosterSearch");
+                if (el) el.focus();
+            }, 0);
+        }
+
+        function adminRosterCancelEdit(team) {
+            if (!adminRosterEdit) return;
+            if (team && adminRosterEdit.team !== team) return;
+            if (adminRosterEdit.saving) return;
+            adminRosterEdit = null;
+            renderRosterList();
+        }
+
+        function adminRosterSearchInput(value) {
+            var edit = adminRosterEdit;
+            if (!edit) return;
+            edit.search = String(value || "");
+            var box = document.getElementById("adminRosterSearchResults");
+            if (box) box.innerHTML = adminRosterSearchResultsHtml();
+        }
+
+        function adminRosterTargetSlotChange(value) {
+            var edit = adminRosterEdit;
+            if (!edit) return;
+            edit.targetSlot = String(value || "auto");
+            if (edit.error) {
+                edit.error = "";
+                var el = document.getElementById("adminRosterError");
+                if (el) { el.textContent = ""; el.style.display = "none"; }
+            }
+        }
+
+        function adminRosterMovePlayer(name, destValue) {
+            var edit = adminRosterEdit;
+            if (!edit || edit.saving || !name) return;
+            var parts = String(destValue || "").split("|");
+            var destSlot = parts[0];
+            var destIdx = parseInt(parts[1], 10);
+            if (!destSlot || LEAGUE_ALLOWED_SLOTS.indexOf(destSlot) < 0 || !isFinite(destIdx) || destIdx < 0) return;
+            var trial = adminRosterCompact(edit.slots);
+            var loc = findPlayerSlotInSlots(trial, name);
+            if (!loc) return;
+            if (loc.slot === destSlot && loc.idx === destIdx) return;
+            var occupant = (Array.isArray(trial[destSlot]) && trial[destSlot][destIdx]) ? trial[destSlot][destIdx] : "";
+            if (occupant === name) return;
+            var p = adminRosterPlayerPos(name);
+            var legacy = isLegacyLeagueClient();
+            if (!legacy && destSlot !== "bench" && p && !adminSlotAllowsPos(destSlot, p)) {
+                edit.error = name + " is not eligible for slot " + destSlot + ".";
+                renderRosterList();
+                return;
+            }
+            if (occupant) {
+                var op = adminRosterPlayerPos(occupant);
+                if (!legacy && loc.slot !== "bench" && op && !adminSlotAllowsPos(loc.slot, op)) {
+                    edit.error = shortName(occupant) + " cannot move into " + adminRosterLabel(loc.slot, loc.idx) + " in that swap.";
+                    renderRosterList();
+                    return;
+                }
+                trial[destSlot][destIdx] = name;
+                trial[loc.slot][loc.idx] = occupant;
+            } else {
+                trial[loc.slot].splice(loc.idx, 1);
+                if (!Array.isArray(trial[destSlot])) trial[destSlot] = [];
+                while (trial[destSlot].length < destIdx) trial[destSlot].push("");
+                if (trial[destSlot].length === destIdx) trial[destSlot].push(name);
+                else if (!trial[destSlot][destIdx]) trial[destSlot][destIdx] = name;
+                else { edit.error = adminRosterLabel(destSlot, destIdx) + " is already occupied."; renderRosterList(); return; }
+            }
+            trial = adminRosterCompact(trial);
+            var check = adminRosterValidate(trial);
+            if (!check.ok) {
+                edit.error = check.error;
+                renderRosterList();
+                return;
+            }
+            edit.slots = trial;
+            edit.error = "";
+            renderRosterList();
+        }
+
+        function adminRosterRemovePlayer(name) {
+            var edit = adminRosterEdit;
+            if (!edit || edit.saving || !name) return;
+            var trial = adminRosterCompact(edit.slots);
+            var loc = findPlayerSlotInSlots(trial, name);
+            if (!loc) return;
+            trial[loc.slot].splice(loc.idx, 1);
+            edit.slots = trial;
+            edit.error = "";
+            renderRosterList();
+        }
+
+        function adminRosterAddPlayer(name, pos) {
+            var edit = adminRosterEdit;
+            if (!edit || edit.saving || !name) return;
+            var playerName = String(name);
+            if (findPlayerSlotInSlots(edit.slots, playerName)) {
+                edit.error = playerName + " is already on this roster.";
+                renderRosterList();
+                return;
+            }
+            var other = adminRosterFindOtherTeam(playerName);
+            if (other) {
+                edit.error = playerName + " is already on " + other + "'s roster";
+                renderRosterList();
+                return;
+            }
+            var p = adminNormPos(pos) || adminRosterPlayerPos(playerName);
+            var trial = adminRosterCompact(edit.slots);
+            var legacy = isLegacyLeagueClient();
+            var eff = addFlowInt(getEffectiveRosterSize());
+            var maxTotal = Math.max(eff, edit.initialTotal || 0);
+            var total = adminRosterCollectNames(trial).length;
+            if (!legacy && eff > 0 && total >= maxTotal) {
+                edit.error = "Roster is full (" + maxTotal + " players). Remove a player first.";
+                renderRosterList();
+                return;
+            }
+            var placed = false;
+            if (edit.targetSlot && edit.targetSlot !== "auto") {
+                var parts = String(edit.targetSlot).split("|");
+                var ts = parts[0];
+                var ti = parseInt(parts[1], 10);
+                if (!ts || LEAGUE_ALLOWED_SLOTS.indexOf(ts) < 0 || !isFinite(ti) || ti < 0) {
+                    edit.error = "Choose a valid target slot.";
+                    renderRosterList();
+                    return;
+                }
+                var tcap = legacy ? 999 : adminRosterSlotCap(ts);
+                if (ti >= tcap) {
+                    edit.error = adminRosterLabel(ts, ti) + " is not available.";
+                    renderRosterList();
+                    return;
+                }
+                if (!legacy && p && !adminSlotAllowsPos(ts, p)) {
+                    edit.error = playerName + " is not eligible for " + adminRosterLabel(ts, ti) + ".";
+                    renderRosterList();
+                    return;
+                }
+                if (trial[ts] && trial[ts][ti]) {
+                    edit.error = adminRosterLabel(ts, ti) + " is already occupied. Move or remove that player first.";
+                    renderRosterList();
+                    return;
+                }
+                if (!Array.isArray(trial[ts])) trial[ts] = [];
+                while (trial[ts].length < ti) trial[ts].push("");
+                trial[ts][ti] = playerName;
+                placed = true;
+            } else {
+                var order = ["bench", "qb", "rb", "wr", "te", "dst", "k", "flex", "flex2"];
+                for (var oi = 0; oi < order.length && !placed; oi++) {
+                    var slotKey = order[oi];
+                    var cap = legacy ? 999 : adminRosterSlotCap(slotKey);
+                    if (cap <= 0) continue;
+                    if (!legacy && p && !adminSlotAllowsPos(slotKey, p)) continue;
+                    if (!Array.isArray(trial[slotKey])) trial[slotKey] = [];
+                    if (trial[slotKey].length >= cap) continue;
+                    trial[slotKey].push(playerName);
+                    placed = true;
+                }
+                if (!placed) {
+                    edit.error = "Roster is full or no eligible open slot for " + playerName + ".";
+                    renderRosterList();
+                    return;
+                }
+            }
+            trial = adminRosterCompact(trial);
+            var check = adminRosterValidate(trial);
+            if (!check.ok) {
+                edit.error = check.error;
+                renderRosterList();
+                return;
+            }
+            edit.slots = trial;
+            if (p) edit.positions[playerName] = p;
+            edit.search = "";
+            edit.targetSlot = "auto";
+            edit.error = "";
+            renderRosterList();
+            setTimeout(function() {
+                var el = document.getElementById("adminRosterSearch");
+                if (el) el.focus();
+            }, 0);
+        }
+
+        function adminRosterSaveEdit(team) {
+            var edit = adminRosterEdit;
+            if (!edit || edit.team !== team || edit.saving) return;
+            if (!isLeagueAdmin()) return;
+            var slots = adminRosterCompact(edit.slots);
+            var check = adminRosterValidate(slots);
+            if (!check.ok) {
+                edit.error = check.error;
+                renderRosterList();
+                uiAlert(check.error, { title: "Roster Not Saved" });
+                return;
+            }
+            var names = adminRosterCollectNames(slots);
+            for (var di = 0; di < names.length; di++) {
+                var other = adminRosterFindOtherTeam(names[di]);
+                if (other) {
+                    var dupMsg = names[di] + " is already on " + other + "'s roster";
+                    edit.error = dupMsg;
+                    renderRosterList();
+                    uiAlert(dupMsg, { title: "Roster Not Saved" });
+                    return;
+                }
+            }
+            var positions = {};
+            names.forEach(function(n) {
+                var p = adminRosterPlayerPos(n);
+                if (p) positions[n] = p;
+            });
+            var code = String(state.leagueCode || "").toUpperCase();
+            edit.saving = true;
+            edit.error = "";
+            renderRosterList();
+            ensureLeagueToken().then(function(ok) {
+                if (!ok) return { fail: "Could not authorize your team in this league. Check your connection and try again." };
+                var token = getLeagueToken(code);
+                if (!token) return { fail: "Missing league authorization token. Try reloading the league." };
+                return fetch(WORKER_URL + "league/roster", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: code,
+                        token: token,
+                        team: team,
+                        slots: slots,
+                        positions: positions
+                    })
+                }).then(function(r) {
+                    return r.json().catch(function() { return null; }).then(function(d) {
+                        return { ok: r.ok, status: r.status, data: d };
+                    });
+                }).catch(function() {
+                    return { fail: "Network error. Check your connection and try again." };
+                });
+            }).then(function(res) {
+                var active = (adminRosterEdit && adminRosterEdit.team === team) ? adminRosterEdit : null;
+                var d = res && res.data;
+                if (res && res.ok && d && d.ok) {
+                    if (state.leagueCode === code && state.leagueData) {
+                        if (!state.leagueData.rosters || typeof state.leagueData.rosters !== "object") state.leagueData.rosters = {};
+                        if (d.roster) state.leagueData.rosters[team] = d.roster;
+                    }
+                    if (active) adminRosterEdit = null;
+                    if (state.leagueCode === code) {
+                        adminRosterNotice = {
+                            team: team,
+                            message: "Roster saved for " + team + " (" + names.length + " player" + (names.length === 1 ? "" : "s") + ").",
+                            ts: Date.now()
+                        };
+                        adminRosterRefreshView();
+                    }
+                    return;
+                }
+                var msg = (res && res.fail) ? res.fail : ((d && d.error) || (res && res.status ? ("Could not save roster (HTTP " + res.status + ").") : "Could not save roster."));
+                if (active) {
+                    active.saving = false;
+                    active.error = msg;
+                }
+                adminRosterRefreshView();
+                uiAlert(msg, { title: "Roster Not Saved" });
+            });
+        }
+
         function getRosterViewTeam() {
             var me = localStorage.getItem("ffTeamName") || "";
             var vt = state.rosterViewTeam || "";
@@ -16973,6 +17602,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (team && getLeagueTeamNames().indexOf(team) < 0) team = "";
             state.rosterViewTeam = team;
             state.selectedRoster = null;
+            adminRosterEdit = null;
+            adminRosterNotice = null;
             renderRosterList();
             if (state.leagueCode) {
                 reloadLeagueData(function() {
@@ -16995,7 +17626,6 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 h += '<option value="' + addFlowEsc(t) + '"' + (viewTeam === t ? ' selected' : '') + '>' + addFlowEsc(t) + '</option>';
             });
             h += '</select>';
-            if (viewTeam) h += '<span class="rosterReadOnlyBadge">Read-only</span>';
             h += '</div>';
             return h;
         }
@@ -17021,12 +17651,130 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return h;
         }
 
+        function adminRosterActionButtonsHtml(team, edit) {
+            var h = '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">';
+            if (edit.saving) {
+                h += '<button type="button" class="btn teamSolidGreen" style="padding:8px 14px;font-size:12px;border-radius:5px" disabled>Saving...</button>';
+                h += '<button type="button" class="btn teamSolidNeutral" style="padding:8px 14px;font-size:12px;border-radius:5px" disabled>Cancel</button>';
+            } else {
+                h += '<button type="button" class="btn teamSolidGreen" style="padding:8px 14px;font-size:12px;border-radius:5px" data-admin-team="' + addFlowEsc(team) + '" onclick="adminRosterSaveEdit(this.getAttribute(\'data-admin-team\'))">Save Roster</button>';
+                h += '<button type="button" class="btn teamSolidNeutral" style="padding:8px 14px;font-size:12px;border-radius:5px" data-admin-team="' + addFlowEsc(team) + '" onclick="adminRosterCancelEdit(this.getAttribute(\'data-admin-team\'))">Cancel</button>';
+            }
+            h += '</div>';
+            return h;
+        }
+
+        function renderAdminRosterEditorHtml(team) {
+            var edit = adminRosterEdit;
+            if (!edit || edit.team !== team) return "";
+            var rs = edit.slots;
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                if (!Array.isArray(rs[k])) rs[k] = [];
+            });
+            var totalPlayers = adminRosterCollectNames(rs).length;
+            var effSize = addFlowInt(getEffectiveRosterSize());
+            var maxTotal = Math.max(effSize, edit.initialTotal || 0);
+            var benchLimit = adminRosterBenchLimit();
+            var irCap = addFlowInt(state.irSize);
+            var entries = adminRosterSlotEntries(rs);
+            var h = "";
+            h += '<div id="adminRosterError" style="' + (edit.error ? '' : 'display:none;') + 'font-size:12px;color:#f88;background:rgba(255,68,68,0.08);border:1px solid rgba(255,68,68,0.3);border-radius:6px;padding:8px 10px;margin-bottom:10px;line-height:1.4">' + addFlowEsc(edit.error || "") + '</div>';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">';
+            h += '<div style="font-size:12px;color:#aaa">' + totalPlayers + ' / ' + maxTotal + ' players' + (state.dynasty && state.maxDynastyRoster > 0 ? ' · Max Dynasty Roster ' + addFlowEsc(state.maxDynastyRoster) : '') + '</div>';
+            h += adminRosterActionButtonsHtml(team, edit);
+            h += '</div>';
+            h += '<div style="background:rgba(0,229,255,0.03);border:1px solid rgba(0,229,255,0.18);border-radius:8px;padding:10px;margin-bottom:12px">';
+            h += '<div style="font-size:12px;font-weight:700;color:#00e5ff;margin-bottom:6px">Add Player</div>';
+            h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">';
+            h += '<input type="text" id="adminRosterSearch" class="searchBar" style="flex:1 1 180px;min-width:0;margin:0;padding:7px 10px;font-size:13px" placeholder="Search players..." autocomplete="off" value="' + addFlowEsc(edit.search || "") + '" oninput="adminRosterSearchInput(this.value)">';
+            h += '<select id="adminRosterTargetSlot" class="seasonSel" style="flex:0 1 200px;min-width:120px;width:auto;padding:7px 8px;font-size:12px" onchange="adminRosterTargetSlotChange(this.value)" aria-label="Target slot">';
+            h += '<option value="auto"' + (edit.targetSlot === "auto" ? ' selected' : '') + '>Auto (best open slot)</option>';
+            h += adminRosterTargetSlotOptionsHtml(rs);
+            h += '</select></div>';
+            h += '<div id="adminRosterSearchResults" style="max-height:200px;overflow-y:auto;background:rgba(0,0,0,0.2);border-radius:5px">' + adminRosterSearchResultsHtml() + '</div>';
+            h += '<div style="font-size:10px;color:#778;margin-top:5px;line-height:1.4">Auto fills Bench, QB, RB, WR, TE, D/ST, K, Flex, then Wild Card. Changes are staged until you save.</div>';
+            h += '</div>';
+            function editRowHtml(slotKey, idx, label, isIR, slotStyle) {
+                var nm = (Array.isArray(rs[slotKey]) && rs[slotKey][idx]) ? rs[slotKey][idx] : "";
+                var slotClass = slotKey === "bench" ? "bench" : (slotKey === "ir" ? "amber" : "");
+                var row = '<div class="rosterItem rosterSlotRow' + (nm ? ' rosterPlayerRow' : '') + '">';
+                if (nm) {
+                    var pos = adminRosterPlayerPos(nm);
+                    row += '<span class="rosterName" title="' + addFlowEsc(nm) + '"><b style="color:' + (isIR ? '#fa0' : '#fff') + '">' + addFlowEsc(shortName(nm)) + '</b> <span class="rosterPos">' + addFlowEsc(displayPos(pos || "")) + '</span></span>';
+                    row += '<span class="rosterActions" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">';
+                    row += adminRosterMoveSelectHtml(nm, slotKey, idx, entries);
+                    row += '<button type="button" class="teamReleaseBtn" data-admin-remove="' + addFlowEsc(nm) + '" onclick="adminRosterRemovePlayer(this.getAttribute(\'data-admin-remove\'))" title="Remove player" aria-label="Remove ' + addFlowEsc(nm) + '">\u2715</button>';
+                    row += '</span>';
+                } else {
+                    row += '<span class="rosterEmptySlot">Empty</span><span class="rosterActions"><span class="teamSlotBtn' + (slotClass ? ' ' + slotClass : '') + '"' + (slotStyle || '') + '>' + addFlowEsc(label) + '</span></span>';
+                }
+                row += '</div>';
+                return row;
+            }
+            var slotDefs = [
+                { key: "qb", label: "QB", count: adminStarterCount("qb") },
+                { key: "rb", label: "RB", count: adminStarterCount("rb") },
+                { key: "wr", label: "WR", count: adminStarterCount("wr") },
+                { key: "te", label: "TE", count: adminStarterCount("te") },
+                { key: "flex", label: "Flex", count: adminStarterCount("flex") }
+            ];
+            if (state.superflex === "yes" || rs.flex2.length) {
+                slotDefs.push({ key: "flex2", label: "Wild Card", count: adminStarterCount("flex2") });
+            }
+            slotDefs.push({ key: "dst", label: "D/ST", count: adminStarterCount("dst") });
+            slotDefs.push({ key: "k", label: "K", count: adminStarterCount("k") });
+            var slotPosColorKeys = { qb: "QB", rb: "RB", wr: "WR", te: "TE", dst: "D/ST", k: "K" };
+            h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Starting Lineup</div>';
+            slotDefs.forEach(function(sd) {
+                var slotPosColorKey = slotPosColorKeys[sd.key];
+                var slotStyle = slotPosColorKey ? ' style="background:' + posColor(slotPosColorKey) + '"' : "";
+                var arr = rs[sd.key] || [];
+                var rowCount = Math.max(sd.count, arr.length);
+                for (var i = 0; i < rowCount; i++) {
+                    h += editRowHtml(sd.key, i, sd.label + " " + (i + 1), false, slotStyle);
+                }
+            });
+            h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Bench (' + rs.bench.length + '/' + benchLimit + ')</div>';
+            var benchRows = Math.max(benchLimit, rs.bench.length);
+            for (var b = 0; b < benchRows; b++) {
+                h += editRowHtml("bench", b, "Bench " + (b + 1), false, "");
+            }
+            h += '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:12px 0 6px;font-weight:700">Injured Reserve (' + rs.ir.length + '/' + irCap + ')</div>';
+            var irRows = Math.max(irCap, rs.ir.length);
+            for (var ir = 0; ir < irRows; ir++) {
+                h += editRowHtml("ir", ir, "IR " + (ir + 1), true, "");
+            }
+            h += '<div class="rosterReadOnlyHint">Commissioner editing: use the slot menu to move or swap players, \u2715 to remove, or add players above. Changes are not visible to the league until you click Save Roster.</div>';
+            h += '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px">' + adminRosterActionButtonsHtml(team, edit) + '</div>';
+            return h;
+        }
+
         function renderOtherTeamRoster(team) {
             var rec = state.leagueData && state.leagueData.rosters ? state.leagueData.rosters[team] : null;
+            var admin = isLeagueAdmin();
+            var editing = !!(admin && adminRosterEdit && adminRosterEdit.team === team);
             var h = renderRosterTeamSwitcherHtml(team);
-            h += '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><img class="teamLogo" src="' + teamLogoUrl(team) + '" alt=""><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(team) + '</span><span class="rosterReadOnlyBadge">Read-only</span></span></div>';
+            h += '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><img class="teamLogo" src="' + teamLogoUrl(team) + '" alt=""><span style="font-size:17px;font-weight:600;color:#00e5ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(team) + '</span>';
+            if (editing) {
+                h += '<span class="rosterReadOnlyBadge" style="color:#4f4;background:rgba(100,255,100,0.10);border-color:rgba(100,255,100,0.35)">Editing</span>';
+            } else if (admin) {
+                h += '<span class="rosterReadOnlyBadge" style="color:#00e5ff;background:rgba(0,229,255,0.10);border-color:rgba(0,229,255,0.35)">Commissioner Edit</span>';
+            } else {
+                h += '<span class="rosterReadOnlyBadge">Read-only</span>';
+            }
+            h += '</span>';
+            if (admin && !editing) {
+                h += '<button type="button" class="btn teamSolidCyan" style="padding:8px 12px;font-size:12px;border-radius:5px;white-space:nowrap" data-admin-team="' + addFlowEsc(team) + '" onclick="adminRosterStartEdit(this.getAttribute(\'data-admin-team\'))">Edit Roster</button>';
+            }
+            h += '</div>';
+            if (adminRosterNotice && adminRosterNotice.team === team && !editing) {
+                h += '<div data-admin-roster-notice="1" style="font-size:12px;color:#4f4;background:rgba(68,255,68,0.07);border:1px solid rgba(68,255,68,0.28);border-radius:6px;padding:8px 10px;margin-bottom:10px;line-height:1.4">' + addFlowEsc(adminRosterNotice.message) + '</div>';
+            }
+            if (editing) {
+                return h + renderAdminRosterEditorHtml(team);
+            }
             if (!rec || !rec.slots) {
-                h += '<div class="gameCard"><div style="color:#888;font-size:13px;line-height:1.5">This team has not synced a roster yet. Once they open the app with their team loaded, their roster will show up here.</div></div>';
+                h += '<div class="gameCard"><div style="color:#888;font-size:13px;line-height:1.5">' + (admin ? 'This team has not synced a roster yet. Use Edit Roster above to add players manually.' : 'This team has not synced a roster yet. Once they open the app with their team loaded, their roster will show up here.') + '</div></div>';
                 return h;
             }
             var rs = {};
@@ -17036,7 +17784,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var totalPlayers = 0;
             LEAGUE_ALLOWED_SLOTS.forEach(function(k) { totalPlayers += rs[k].length; });
             if (!totalPlayers) {
-                h += '<div class="gameCard"><div style="color:#888;font-size:13px">This team\'s roster is empty.</div></div>';
+                h += '<div class="gameCard"><div style="color:#888;font-size:13px">' + (admin ? 'This team\'s roster is empty. Use Edit Roster above to add players.' : 'This team\'s roster is empty.') + '</div></div>';
                 return h;
             }
             h += '<div class="rosterReadOnly">';
@@ -17113,7 +17861,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     h += '<div class="rosterItem rosterSlotRow"><span class="rosterEmptySlot">Empty</span><span class="rosterActions"><span class="teamSlotBtn amber">IR ' + (ir + 1) + '</span></span></div>';
                 }
             }
-            h += '<div class="rosterReadOnlyHint">This roster is read-only. Tap a player to view their card, or hit Trade to send ' + addFlowEsc(team) + ' an offer.</div>';
+            if (admin) {
+                h += '<div class="rosterReadOnlyHint">You can edit this roster as commissioner using Edit Roster above. Tap a player to view their card, or hit Trade to send ' + addFlowEsc(team) + ' an offer.</div>';
+            } else {
+                h += '<div class="rosterReadOnlyHint">This roster is read-only. Tap a player to view their card, or hit Trade to send ' + addFlowEsc(team) + ' an offer.</div>';
+            }
             h += '</div>';
             return h;
         }
