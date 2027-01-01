@@ -1031,6 +1031,44 @@
             letter-spacing: 0.5px
         }
 
+        .injNewsSec h4 {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px
+        }
+
+        .injNewsWeek {
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 0;
+            text-transform: none;
+            font-weight: 600
+        }
+
+        .injNewsHeadline {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.45;
+            margin: 2px 0 6px
+        }
+
+        .injNewsLine {
+            font-size: 12px;
+            line-height: 1.45;
+            color: var(--text-muted);
+            padding-left: 10px;
+            position: relative;
+            margin-top: 3px
+        }
+
+        .injNewsLine:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: var(--accent)
+        }
+
         .wxDetail {
             background: rgba(255, 100, 100, 0.08);
             border: 1px solid rgba(255, 100, 100, 0.2);
@@ -1564,6 +1602,33 @@
 
         .chatMsg.system.waiver .chatMeta {
             color: var(--gold)
+        }
+
+        .chatMsg.system.teamAlert {
+            background: rgba(255, 201, 51, 0.06);
+            border-color: rgba(255, 201, 51, 0.28)
+        }
+
+        .chatMsg.system.teamAlert .chatMeta {
+            color: var(--gold)
+        }
+
+        .chatMsg.system.teamAlert.cleared {
+            background: rgba(68, 255, 68, 0.06);
+            border-color: rgba(68, 255, 68, 0.35)
+        }
+
+        .chatMsg.system.teamAlert.cleared .chatMeta {
+            color: var(--pos)
+        }
+
+        .chatMsg.system.teamAlert.ir {
+            background: rgba(255, 68, 68, 0.07);
+            border-color: rgba(255, 68, 68, 0.35)
+        }
+
+        .chatMsg.system.teamAlert.ir .chatMeta {
+            color: var(--neg)
         }
 
         .chatMsg.system .chatMeta {
@@ -4560,7 +4625,7 @@
         <div class="modalBox">
             <button class="closeBtn" onclick="closeLeagueChat()">×</button>
             <div class="chatHeader"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent)"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> League Chat</div>
-            <div class="chatLock">🔒 End-to-end encrypted · only your league can read these messages</div>
+            <div class="chatLock" id="chatLock">🔒 End-to-end encrypted · only your league can read these messages</div>
             <div class="chatTabs" id="chatTabs"></div>
             <div class="chatMessages" id="chatMessages"></div>
             <div class="chatInputRow" id="chatInputRow">
@@ -5188,6 +5253,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             injuryData: {},
             injuryById: {},
             injuryByGsis: {},
+            injuryReports: { byGsis: {}, byName: {}, meta: null },
+            injuryLoaded: false,
             replacementLevels: {},
             touchAverages: null,
             teamLogos: {},
@@ -5461,12 +5528,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             "ffPrevStats_v2_",
             "ffAdpData_",
             "ffOLData_",
-            "ffInjuryData_v4_"
+            "ffInjuryData_v5_"
         ];
+        var FF_PLAYER_CACHE_VERSION = 2;
         var FF_PLAYER_CACHE_FIELDS = [
             "first_name", "last_name", "team", "position", "fantasy_positions",
             "age", "years_exp", "active", "injury_status", "gsis_id",
-            "depth_chart_order", "news_updated", "rookie", "is_rookie"
+            "depth_chart_order", "news_updated", "rookie", "is_rookie",
+            "injury_body_part", "injury_notes", "status"
         ];
         var WEEKLY_RAW_TTL_MS = 10 * 60 * 1000;
         var WEEKLY_RAW_OLD_TTL_MS = 6 * 60 * 60 * 1000;
@@ -5611,7 +5680,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                                 if (k.indexOf("ffSeasonProjTotal_v9_") === 0) return 5;
                                 if (k.indexOf("ffAdpData_") === 0) return 6;
                                 if (k.indexOf("ffOLData_") === 0) return 7;
-                                if (k.indexOf("ffInjuryData_v4_") === 0) return 8;
+                                if (k.indexOf("ffInjuryData_v5_") === 0) return 8;
                                 if (k.indexOf("ffPlayers_v2_") === 0) return 10;
                                 return 9;
                             }
@@ -5718,7 +5787,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v9_") !== 0) ||
                         k.indexOf("ffSeasonProj_") === 0 ||
                         k.indexOf("ffSeasonProjTs_") === 0 ||
-                        (k.indexOf("ffInjuryData_") === 0 && k.indexOf("ffInjuryData_v4_") !== 0);
+                        (k.indexOf("ffInjuryData_") === 0 && k.indexOf("ffInjuryData_v5_") !== 0);
                     if (obsolete) remove.push(k);
                 }
                 for (var j = 0; j < remove.length; j++) {
@@ -5763,7 +5832,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                             Object.keys(oldPd || {}).forEach(function(pid) {
                                 if (pid && oldPd[pid]) compact[pid] = compactPlayerForCache(oldPd[pid]);
                             });
-                            await cacheSet(newKey, { ts: oldTs, players: compact });
+                            await cacheSet(newKey, { v: FF_PLAYER_CACHE_VERSION, ts: oldTs, players: compact });
                         }
                     }
                     try {
@@ -6046,25 +6115,157 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             missed[key][wkKey] = 1;
         }
 
-        function parseInjuryOutText(text, fallbackSeason, missed, missedByGsis) {
+        function normalizeInjuryName(name) {
+            return String(name || "")
+                .toLowerCase()
+                .replace(/[.'’]/g, "")
+                .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, " ")
+                .replace(/[^a-z0-9 ]+/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function combineInjuryReportRow(a, b) {
+            if (!a) return b;
+            if (!b) return a;
+            var out = {};
+            var fields = ["name", "gsis", "team", "position", "season", "week", "reportStatus", "practiceStatus", "primaryInjury", "secondaryInjury", "practicePrimaryInjury", "practiceSecondaryInjury"];
+            fields.forEach(function(k) {
+                out[k] = (b[k] !== undefined && b[k] !== null && b[k] !== "") ? b[k] : a[k];
+            });
+            return out;
+        }
+
+        function buildInjuryReportIndex(rows) {
+            var entries = {};
+            var meta = null;
+            var teams = {};
+            (rows || []).forEach(function(row) {
+                if (!row || !row.week || !row.season) return;
+                if (!meta || row.season > meta.season || (row.season === meta.season && row.week > meta.week)) {
+                    meta = { season: row.season, week: row.week };
+                    teams = {};
+                }
+                if (row.season === meta.season && row.week === meta.week && row.team) {
+                    teams[row.team] = 1;
+                    var nt = normalizeTeamAbbr(row.team);
+                    if (nt) teams[nt] = 1;
+                }
+                var nameNorm = normalizeInjuryName(row.name);
+                var key = row.gsis ? ("g:" + row.gsis) : ("n:" + nameNorm);
+                if (!nameNorm && !row.gsis) return;
+                var entry = entries[key];
+                if (!entry) entry = entries[key] = { rowsByWeek: {} };
+                var wkKey = row.season + "|" + row.week;
+                entry.rowsByWeek[wkKey] = combineInjuryReportRow(entry.rowsByWeek[wkKey], row);
+            });
+            var byGsis = {};
+            var byName = {};
+            Object.keys(entries).forEach(function(key) {
+                var entry = entries[key];
+                var list = Object.keys(entry.rowsByWeek).map(function(k) { return entry.rowsByWeek[k]; });
+                list.sort(function(a, b) { return (a.season - b.season) || (a.week - b.week); });
+                if (!list.length) return;
+                var latest = list[list.length - 1];
+                var prev = null;
+                for (var j = list.length - 2; j >= 0; j--) {
+                    if (list[j].season === latest.season && list[j].week < latest.week) {
+                        prev = list[j];
+                        break;
+                    }
+                }
+                var weeksListed = 0;
+                var seenWeeks = {};
+                list.forEach(function(r) {
+                    if (r.season === latest.season) {
+                        var k = r.season + "|" + r.week;
+                        if (!seenWeeks[k]) { seenWeeks[k] = 1; weeksListed++; }
+                    }
+                });
+                var report = {
+                    name: latest.name,
+                    gsis: latest.gsis,
+                    team: latest.team,
+                    position: latest.position,
+                    season: latest.season,
+                    week: latest.week,
+                    reportStatus: latest.reportStatus,
+                    practiceStatus: latest.practiceStatus,
+                    primaryInjury: latest.primaryInjury,
+                    secondaryInjury: latest.secondaryInjury,
+                    practicePrimaryInjury: latest.practicePrimaryInjury,
+                    practiceSecondaryInjury: latest.practiceSecondaryInjury,
+                    prev: prev ? {
+                        season: prev.season,
+                        week: prev.week,
+                        reportStatus: prev.reportStatus,
+                        practiceStatus: prev.practiceStatus,
+                        primaryInjury: prev.primaryInjury,
+                        secondaryInjury: prev.secondaryInjury,
+                        practicePrimaryInjury: prev.practicePrimaryInjury,
+                        practiceSecondaryInjury: prev.practiceSecondaryInjury
+                    } : null,
+                    weeksListed: weeksListed
+                };
+                if (report.gsis) byGsis[report.gsis] = report;
+                var nm = normalizeInjuryName(report.name);
+                if (nm) {
+                    var existing = byName[nm];
+                    if (!existing || report.season > existing.season || (report.season === existing.season && report.week > existing.week)) {
+                        byName[nm] = report;
+                    }
+                }
+            });
+            return {
+                byGsis: byGsis,
+                byName: byName,
+                meta: meta ? { season: meta.season, week: meta.week, teams: teams } : null
+            };
+        }
+
+        function parseInjuryOutText(text, fallbackSeason, missed, missedByGsis, rowsOut) {
             var lines = text.split("\n");
             if (lines.length < 2) return false;
             var headers = parseCSVLine(lines[0].replace(/^\uFEFF/, "").replace(/\r$/, ""));
-            var colMap = buildCSVColMap(headers, ["full_name", "report_status", "season", "game_type", "week", "gsis_id"]);
+            var colMap = buildCSVColMap(headers, [
+                "full_name", "report_status", "season", "game_type", "week", "gsis_id",
+                "team", "position", "report_primary_injury", "report_secondary_injury",
+                "practice_primary_injury", "practice_secondary_injury", "practice_status"
+            ]);
             if (!colMap) return false;
             for (var i = 1; i < lines.length; i++) {
                 var line = lines[i];
                 if (!line || line === "\r") continue;
                 var cols = parseCSVCols(line, colMap);
-                if (cols[1] !== "Out" || !cols[0]) continue;
+                var nm = (cols[0] || "").trim();
+                if (!nm) continue;
                 var week = parseInt(cols[4], 10);
                 if (!week) continue;
-                var season = cols[2] || String(fallbackSeason);
+                var seasonStr = cols[2] || String(fallbackSeason);
                 var gameType = cols[3] || "REG";
                 if (gameType !== "REG") continue;
-                addMissedWeek(missed, cols[0], season, gameType, week);
+                var repStatus = (cols[1] || "").trim();
                 var gsis = (cols[5] || "").trim();
-                if (missedByGsis && gsis) addMissedWeek(missedByGsis, gsis, season, gameType, week);
+                if (repStatus === "Out") {
+                    addMissedWeek(missed, nm, seasonStr, gameType, week);
+                    if (missedByGsis && gsis) addMissedWeek(missedByGsis, gsis, seasonStr, gameType, week);
+                }
+                if (rowsOut) {
+                    rowsOut.push({
+                        name: nm,
+                        gsis: gsis,
+                        season: parseInt(seasonStr, 10) || fallbackSeason,
+                        week: week,
+                        reportStatus: repStatus,
+                        team: (cols[6] || "").trim().toUpperCase(),
+                        position: (cols[7] || "").trim(),
+                        primaryInjury: (cols[8] || "").trim(),
+                        secondaryInjury: (cols[9] || "").trim(),
+                        practicePrimaryInjury: (cols[10] || "").trim(),
+                        practiceSecondaryInjury: (cols[11] || "").trim(),
+                        practiceStatus: (cols[12] || "").trim()
+                    });
+                }
             }
             return true;
         }
@@ -6128,11 +6329,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
         async function fetchInjuryDataInner() {
             var curSeason = getSeason();
-            var cacheKey = "ffInjuryData_v4_" + curSeason;
+            var cacheKey = "ffInjuryData_v5_" + curSeason;
             var cacheTtl = 3600000;
             var cached = await cacheGet(cacheKey);
-            if (cached && cached.version === 4 && cached.lookup && cached.byId && cached.byGsis && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
-                return { lookup: cached.lookup, byId: cached.byId, byGsis: cached.byGsis };
+            if (cached && cached.version === 5 && cached.lookup && cached.byId && cached.byGsis && cached.reports && cached.reports.byGsis && cached.reports.byName && cached.ts && (Date.now() - cached.ts) < cacheTtl && Object.keys(cached.lookup).length > 0) {
+                return { lookup: cached.lookup, byId: cached.byId, byGsis: cached.byGsis, reports: cached.reports };
             }
             var years = [];
             for (var yr = 2024; yr <= curSeason; yr++) years.push(yr);
@@ -6151,14 +6352,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var rosterResponses = await rosterPromise;
             var missed = {};
             var missedByGsis = {};
+            var injuryRows = [];
             var identity = { knownSleeper: {}, gsisSleeper: {} };
             var injOk = 0;
             injResults.forEach(function(text, idx) {
                 if (!text) return;
                 try {
-                    if (parseInjuryOutText(text, years[idx], missed, missedByGsis)) injOk++;
+                    if (parseInjuryOutText(text, years[idx], missed, missedByGsis, injuryRows)) injOk++;
                 } catch (e) {}
             });
+            var reports = buildInjuryReportIndex(injuryRows);
             var rosterTexts = await Promise.all(rosterResponses.map(function(resp, ri) {
                 if (!resp || !resp.ok) return Promise.resolve(null);
                 return readRosterCsvText(resp, years[ri]).catch(function() { return null; });
@@ -6197,10 +6400,286 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     byGsis[gsis] = Object.keys(missedByGsis[gsis]).length;
                 });
             }
-            if (Object.keys(lookup).length > 0 && complete) {
-                await cacheSet(cacheKey, { version: 4, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis });
+            if (complete && reports && reports.meta) {
+                await cacheSet(cacheKey, { version: 5, ts: Date.now(), lookup: lookup, byId: byId, byGsis: byGsis, reports: reports });
             }
-            return { lookup: lookup, byId: byId, byGsis: byGsis };
+            return { lookup: lookup, byId: byId, byGsis: byGsis, reports: reports };
+        }
+
+        // ---- Custom injury news (generated locally from nflverse + Sleeper) ----
+        function injuryEsc(s) {
+            return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function injuryPracticeInfo(raw) {
+            var s = String(raw == null ? "" : raw).trim();
+            if (!s) return { key: "", label: "", short: "", raw: "" };
+            var low = s.toLowerCase();
+            var key = "";
+            if (low.indexOf("did not") >= 0 || low === "dnp" || low === "out" || low.indexOf("no participation") >= 0) key = "dnp";
+            else if (low.indexOf("limited") >= 0) key = "limited";
+            else if (low.indexOf("full") >= 0) key = "full";
+            else key = "other";
+            var label = key === "dnp" ? "Did Not Participate" : key === "limited" ? "Limited Participation" : key === "full" ? "Full Participation" : s;
+            var short = key === "dnp" ? "did not participate" : key === "limited" ? "limited" : key === "full" ? "full" : s.toLowerCase();
+            return { key: key, label: label, short: short, raw: s };
+        }
+
+        function injuryDesignationInfo(raw) {
+            var s = String(raw == null ? "" : raw).trim();
+            if (!s) return "";
+            var low = s.toLowerCase();
+            if (low === "out" || low === "o") return "Out";
+            if (low.indexOf("doubt") >= 0) return "Doubtful";
+            if (low.indexOf("question") >= 0) return "Questionable";
+            if (low.indexOf("probable") >= 0) return "Probable";
+            if (low === "ir" || low.indexOf("injured reserve") >= 0) return "IR";
+            if (low === "pup" || low.indexOf("physically unable") >= 0) return "PUP";
+            if (low === "sus" || low.indexOf("suspend") >= 0) return "Suspended";
+            if (low === "na" || low === "n/a") return "Not Active";
+            return s;
+        }
+
+        function injuryDescriptorText(report, pl) {
+            pl = pl || {};
+            var part = "", sec = "";
+            if (report) {
+                part = report.primaryInjury || report.practicePrimaryInjury || "";
+                sec = report.secondaryInjury || report.practiceSecondaryInjury || "";
+            }
+            var sleeperPart = pl.injury_body_part ? String(pl.injury_body_part).trim() : "";
+            if (!part && sleeperPart) part = sleeperPart;
+            else if (part && sleeperPart) {
+                var plow = part.toLowerCase();
+                var slow = sleeperPart.toLowerCase();
+                if (slow.length > plow.length && (slow.indexOf(plow) === 0 || slow.replace(/-/g, " ").indexOf(plow) === 0)) part = sleeperPart;
+            }
+            var notes = pl.injury_notes ? String(pl.injury_notes).trim() : "";
+            var text = "";
+            var m = part.match(/^([^-]+?)\s*-\s*(.+)$/);
+            if (m) {
+                var detail = m[2].trim();
+                if (notes) {
+                    var nl = notes.toLowerCase(), dl = detail.toLowerCase();
+                    if (dl.indexOf(nl) < 0) {
+                        if (nl.indexOf(dl) >= 0) detail = notes;
+                        else detail += " " + notes;
+                    }
+                }
+                text = m[1].trim().toLowerCase() + " (" + detail + ")";
+            } else if (part) {
+                text = part.toLowerCase();
+                if (notes && text.indexOf(notes.toLowerCase()) < 0) text += " (" + notes.toLowerCase() + ")";
+            } else if (notes) {
+                text = notes.toLowerCase();
+            }
+            if (sec) {
+                var secLow = String(sec).toLowerCase();
+                if (text.indexOf(secLow) < 0) {
+                    if (text && text.indexOf("(") < 0) text += " (" + secLow + ")";
+                    else text += (text ? " and " : "") + secLow;
+                }
+            }
+            return text;
+        }
+
+        function isPlayerOnIR(pl) {
+            if (!pl) return false;
+            var st = String(pl.status || "").toLowerCase();
+            var inj = String(pl.injury_status || "").toLowerCase();
+            return st.indexOf("injured reserve") >= 0 || st === "ir" || inj === "ir" || inj.indexOf("injured reserve") >= 0;
+        }
+
+        function getPlayerMissedGamesCount(pid, pl) {
+            if (!pl) return 0;
+            if (state.injuryById && Object.prototype.hasOwnProperty.call(state.injuryById, String(pid))) {
+                return state.injuryById[String(pid)] || 0;
+            }
+            var gsis = pl.gsis_id ? String(pl.gsis_id).trim() : "";
+            if (gsis && state.injuryByGsis && Object.prototype.hasOwnProperty.call(state.injuryByGsis, gsis)) {
+                return state.injuryByGsis[gsis] || 0;
+            }
+            var name = ((pl.first_name || "") + " " + (pl.last_name || "")).trim();
+            if (state.injuryData) {
+                if (Object.prototype.hasOwnProperty.call(state.injuryData, name)) return state.injuryData[name] || 0;
+                var base = name.replace(/\s+(II|III|IV|Jr\.?|Sr\.?)$/, "");
+                if (base !== name && Object.prototype.hasOwnProperty.call(state.injuryData, base)) return state.injuryData[base] || 0;
+            }
+            return 0;
+        }
+
+        function injuryAgeLabel(ms) {
+            var n = Number(ms);
+            if (!n || !isFinite(n)) return "";
+            var d = new Date(n);
+            if (isNaN(d.getTime())) return "";
+            return "updated " + d.toLocaleDateString([], { month: "short", day: "numeric" });
+        }
+
+        function getInjuryReportForPlayer(pid) {
+            var pl = state.players && state.players[pid];
+            if (!pl) return null;
+            var rep = state.injuryReports;
+            if (!rep) return null;
+            var gsis = pl.gsis_id ? String(pl.gsis_id).trim() : "";
+            if (gsis && rep.byGsis && rep.byGsis[gsis]) return rep.byGsis[gsis];
+            var nm = normalizeInjuryName((pl.first_name || "") + " " + (pl.last_name || ""));
+            if (nm && rep.byName && rep.byName[nm]) return rep.byName[nm];
+            return null;
+        }
+
+        function buildInjuryTrendLine(report, meta) {
+            if (!report) return "";
+            if (!report.prev) {
+                if (report.weeksListed <= 1) return "First appearance on the injury report this season.";
+                return "";
+            }
+            var prev = report.prev;
+            var pDes = injuryDesignationInfo(prev.reportStatus);
+            if (pDes === "Probable") pDes = "";
+            var cDes = injuryDesignationInfo(report.reportStatus);
+            if (cDes === "Probable") cDes = "";
+            var pp = injuryPracticeInfo(prev.practiceStatus);
+            var cp = injuryPracticeInfo(report.practiceStatus);
+            var bits = [];
+            if (pDes !== cDes) {
+                if (cDes && !pDes) bits.push("new " + cDes + " designation (was none)");
+                else if (!cDes && pDes) bits.push("no designation this week after " + pDes);
+                else bits.push("designation went from " + pDes + " to " + cDes);
+            }
+            if (pp.key !== cp.key) {
+                if (cp.key && !pp.key) bits.push("practice listed as " + cp.short);
+                else if (!cp.key && pp.key) bits.push("practice status not listed yet after " + pp.short);
+                else {
+                    var rank = { dnp: 0, limited: 1, full: 2 };
+                    var pr = rank[pp.key], cr = rank[cp.key];
+                    if (pr != null && cr != null && cr > pr) bits.push("practice upgraded from " + pp.short + " to " + cp.short);
+                    else if (pr != null && cr != null && cr < pr) bits.push("practice downgraded from " + pp.short + " to " + cp.short);
+                    else bits.push("practice status changed from " + pp.short + " to " + cp.short);
+                }
+            }
+            var prevInj = String(prev.primaryInjury || prev.practicePrimaryInjury || "").trim().toLowerCase();
+            var curInj = String(report.primaryInjury || report.practicePrimaryInjury || "").trim().toLowerCase();
+            if (prevInj && curInj && prevInj !== curInj) bits.push("injury listing changed from " + prevInj + " to " + curInj);
+            if (!bits.length) {
+                if (cDes || cp.short) {
+                    return "Unchanged from Week " + prev.week + ": " + (cDes ? cDes : "no designation") + (cp.short ? ", " + cp.short + " at practice" : "") + ".";
+                }
+                return "";
+            }
+            return "Since Week " + prev.week + ": " + bits.join("; ") + ".";
+        }
+
+        function buildSleeperInjuryLine(pl, report, reportThisWeek) {
+            if (!pl) return "";
+            var rawStatus = String(pl.injury_status || "").trim();
+            var des = injuryDesignationInfo(rawStatus);
+            var desc = injuryDescriptorText(null, pl);
+            var upd = injuryAgeLabel(pl.news_updated);
+            if (reportThisWeek) {
+                var repDes = report ? injuryDesignationInfo(report.reportStatus) : "";
+                if (repDes === "Probable") repDes = "";
+                var freshDes = resolveSleeperWeekDesignation(pl);
+                if (freshDes && freshDes !== repDes) {
+                    return "Sleeper roster lists a " + freshDes + " designation" + (desc ? " for " + desc : "") + (upd ? " · " + upd : "") + ".";
+                }
+                if (des === "IR" || des === "PUP" || des === "Suspended" || des === "Not Active") {
+                    return "Sleeper roster status: " + rawStatus + (upd ? " · " + upd : "") + ".";
+                }
+                return "";
+            }
+            var bits = [];
+            if (rawStatus) bits.push(rawStatus);
+            if (desc) bits.push(desc);
+            if (upd) bits.push(upd);
+            if (!bits.length) return "";
+            return "Sleeper profile: " + bits.join(" · ") + ".";
+        }
+
+        function buildInjuryNews(pid) {
+            var pl = state.players && state.players[pid];
+            if (!pl) return null;
+            var reports = state.injuryReports || {};
+            var meta = reports.meta || null;
+            var curSeason = String(state.nflSeason || getSeason());
+            var metaCurrent = !!(meta && meta.week && String(meta.season) === curSeason);
+            var report = getInjuryReportForPlayer(pid);
+            var reportThisWeek = !!(report && metaCurrent && report.season === meta.season && report.week === meta.week);
+            var injuryText = injuryDescriptorText(reportThisWeek ? report : (report && metaCurrent && report.season === meta.season ? report : null), pl);
+            var lines = [];
+            var headline = "";
+            var tone = "none";
+            var weekLabel = metaCurrent ? ("Week " + meta.week + " · " + meta.season) : (report ? ("Week " + report.week + " · " + report.season) : "");
+            if (reportThisWeek) {
+                var repDes = injuryDesignationInfo(report.reportStatus);
+                if (repDes === "Probable") repDes = "";
+                var sleeperActive = resolveSleeperWeekDesignation(pl);
+                var prac = injuryPracticeInfo(report.practiceStatus);
+                var des = repDes || sleeperActive;
+                if (des === "Out") tone = "out";
+                else if (des === "Questionable") tone = "questionable";
+                else if (des === "Doubtful") tone = "doubtful";
+                else if (prac.key === "full") tone = "clear";
+                if (repDes) {
+                    headline = repDes + " for Week " + meta.week + (injuryText ? " — " + injuryText : "") + ".";
+                } else if (sleeperActive) {
+                    headline = sleeperActive + " on Sleeper for Week " + meta.week + (injuryText ? " — " + injuryText : "") + "; no official game status yet.";
+                } else if (prac.key) {
+                    headline = "On the Week " + meta.week + " injury report" + (injuryText ? " — " + injuryText : "") + "; no game designation yet.";
+                } else {
+                    headline = "Listed on the Week " + meta.week + " injury report" + (injuryText ? " — " + injuryText : "") + ".";
+                }
+                if (prac.key) {
+                    if (prac.key === "dnp") lines.push("Did not participate in the latest practice (Week " + meta.week + ").");
+                    else if (prac.key === "limited") lines.push("Limited participant in the latest practice (Week " + meta.week + ").");
+                    else if (prac.key === "full") lines.push("Full participant in the latest practice (Week " + meta.week + ").");
+                    else lines.push("Latest practice status: " + prac.label + ".");
+                } else {
+                    lines.push("Practice participation not listed for Week " + meta.week + ".");
+                }
+                var trend = buildInjuryTrendLine(report, meta);
+                if (trend) lines.push(trend);
+                var sleeperLine = buildSleeperInjuryLine(pl, report, true);
+                if (sleeperLine) lines.push(sleeperLine);
+            } else {
+                headline = "No injury report this week.";
+                if (report && metaCurrent && report.season === meta.season) {
+                    var oldDes = injuryDesignationInfo(report.reportStatus);
+                    if (oldDes === "Probable") oldDes = "";
+                    var oldPrac = injuryPracticeInfo(report.practiceStatus);
+                    var oldBits = [];
+                    if (oldDes) oldBits.push(oldDes);
+                    if (oldPrac.short) oldBits.push(oldPrac.short + " at practice");
+                    var oldInj = injuryDescriptorText(report, null);
+                    if (oldInj) oldBits.push(oldInj);
+                    if (oldBits.length) lines.push("Last listed: Week " + report.week + " — " + oldBits.join(", ") + ".");
+                }
+                var sleeperLine2 = buildSleeperInjuryLine(pl, report, false);
+                if (sleeperLine2) lines.push(sleeperLine2);
+            }
+            if (isPlayerOnIR(pl)) lines.push("Currently on injured reserve (IR).");
+            var missed = getPlayerMissedGamesCount(pid, pl);
+            if (missed > 0) lines.push("Has missed " + missed + " game" + (missed === 1 ? "" : "s") + " due to injury/IR since 2024.");
+            var seenLines = {};
+            lines = lines.filter(function(l) {
+                if (!l || seenLines[l]) return false;
+                seenLines[l] = true;
+                return true;
+            });
+            return { headline: headline, lines: lines, tone: tone, weekLabel: weekLabel, hasReport: reportThisWeek };
+        }
+
+        function renderInjuryNewsHtml(pid) {
+            var news = buildInjuryNews(pid);
+            if (!news) return "";
+            var color = news.tone === "out" ? "var(--neg)" : (news.tone === "questionable" || news.tone === "doubtful") ? "var(--warn)" : news.tone === "clear" ? "var(--pos)" : "var(--text-strong)";
+            var h = '<div class="pmSec injNewsSec"><h4>Injury News' + (news.weekLabel ? ' <span class="injNewsWeek">' + injuryEsc(news.weekLabel) + '</span>' : '') + '</h4>';
+            h += '<div class="injNewsHeadline" style="color:' + color + '">' + injuryEsc(news.headline) + '</div>';
+            news.lines.forEach(function(l) {
+                h += '<div class="injNewsLine">' + injuryEsc(l) + '</div>';
+            });
+            h += '</div>';
+            return h;
         }
 
         async function fetchOLData(season) {
@@ -8090,11 +8569,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         async function loadPlayersForSeason(season) {
             var pc = "ffPlayers_v2_" + season;
             var pd = null,
-                cacheTs = 0;
+                cacheTs = 0,
+                stalePd = null;
             var pcRec = await cacheGet(pc);
             if (pcRec && pcRec.players && typeof pcRec.players === "object") {
-                pd = pcRec.players;
-                cacheTs = pcRec.ts || 0;
+                stalePd = pcRec.players;
+                if (pcRec.v === FF_PLAYER_CACHE_VERSION) {
+                    pd = pcRec.players;
+                    cacheTs = pcRec.ts || 0;
+                }
             }
             // Migrate the old full-size player cache if it is still present
             var legacyPd = null,
@@ -8121,7 +8604,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 } catch (e) {}
             }
             if (!pd || !Object.keys(pd).length || (Date.now() - cacheTs) > 86400000) {
-                var oldPd = pd || {};
+                var oldPd = pd || stalePd || {};
                 try {
                     var _posList = ["QB", "RB", "WR", "TE", "K", "DEF"];
                     var _posResults = await Promise.all(_posList.map(function(pos) {
@@ -8149,7 +8632,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 Object.keys(pd).forEach(function(k) {
                     if (k && pd[k]) compactPd[k] = compactPlayerForCache(pd[k]);
                 });
-                await cacheSet(pc, { ts: Date.now(), players: compactPd });
+                await cacheSet(pc, { v: FF_PLAYER_CACHE_VERSION, ts: Date.now(), players: compactPd });
             }
             Object.keys(pd).forEach(function(k) {
                 if (["QB", "RB", "WR", "TE", "K", "DEF", "D/ST"].indexOf(pd[k].position) < 0) delete pd[k];
@@ -8353,7 +8836,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     state.injuryData = (injResult && injResult.lookup) || {};
                     state.injuryById = (injResult && injResult.byId) || {};
                     state.injuryByGsis = (injResult && injResult.byGsis) || {};
+                    state.injuryReports = (injResult && injResult.reports) || { byGsis: {}, byName: {}, meta: null };
+                    state.injuryLoaded = !!(state.injuryReports && state.injuryReports.meta && state.injuryReports.meta.week);
                     rerenderProgress();
+                    if (typeof teamAlertsEvaluate === "function") teamAlertsEvaluate();
                 }).catch(function(e) { console.warn("Injury update failed", e); });
 
                 recentWeeksPromise.then(function(recent) {
@@ -8368,6 +8854,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     state.liveWeekStats = live || {};
                     state.liveWeekStatsKey = season + "|" + week;
                     rerenderProgress();
+                    if (typeof teamAlertsEvaluate === "function") teamAlertsEvaluate();
                 }).catch(function(e) { console.warn("Live week update failed", e); });
 
                 scoreboardPromise.then(function(sb) {
@@ -11285,7 +11772,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
             }
             var ageStr = age ? '<span style="color:' + ageColor + '">(' + age + ')</span>' : '';
-            var h = '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
+            var h = renderInjuryNewsHtml(pid);
+            h += '<div class="pmSec"><h4>This Season (' + curSeason + ')</h4>';
             var curWkActual = state.seasonWeekly[pid];
             var viewWk = getViewWeek();
             if (curWkActual && curWkActual.isCurrent) h += '<div class="pmRow"><span class="pmLabel">Week ' + viewWk + ' Pts</span><span class="pmVal" style="color:var(--warn)">' + curWkActual.curr.toFixed(1) + '</span></div>';
@@ -17278,6 +17766,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function notifMessageAllowed(m) {
             if (!m) return true;
+            if (m.teamAlert || m.channel === "team_alerts") return notifAlertAllowed({ type: "team_injury" });
             if (m.system || m.channel === "alerts") return notifAlertAllowed(m);
             if (m.trade || m.tradeId || String(m.type || "").toLowerCase() === "trade") return notifCategoryAllowed("trades");
             return notifCategoryAllowed("chat");
@@ -18793,6 +19282,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             });
             state.roster = all;
             localStorage.setItem("ffRoster", JSON.stringify(all));
+            if (typeof teamAlertsEvaluate === "function") teamAlertsEvaluate();
         }
 
         function saveRosterSlots() {
@@ -21533,6 +22023,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 }
                 var tsEl = document.getElementById("ts");
                 if (tsEl) tsEl.textContent = "Week " + week + " · " + season + " · Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                if (typeof teamAlertsEvaluate === "function") teamAlertsEvaluate();
             } catch (e) {}
         }
         function refreshStandingsOnTuesday() {
@@ -22202,6 +22693,374 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             });
         })();
 
+        /* ===== Team Injury Alerts (local, generated from injury data) ===== */
+        var TEAM_ALERTS_MAX = 150;
+        var TEAM_ALERTS_STORAGE_PREFIX = "ffTeamAlerts_v1_";
+        var teamAlertsState = {
+            key: "",
+            snapshot: {},
+            alerts: [],
+            loaded: false
+        };
+        var teamAlertsEvaluating = false;
+
+        function chatChannelReadOnly(ch) {
+            return ch === "alerts" || ch === "team_alerts";
+        }
+
+        function teamAlertsContextKey() {
+            var code = String(state.leagueCode || "local").trim().toUpperCase() || "LOCAL";
+            var team = String(chatMe() || "").trim().toLowerCase();
+            return code + "|" + team;
+        }
+
+        function teamAlertsStorageKey() {
+            return TEAM_ALERTS_STORAGE_PREFIX + encodeURIComponent(teamAlertsContextKey());
+        }
+
+        function teamAlertsLoad(force) {
+            var key = teamAlertsContextKey();
+            if (!force && teamAlertsState.loaded && teamAlertsState.key === key) return;
+            teamAlertsState.key = key;
+            teamAlertsState.snapshot = {};
+            teamAlertsState.alerts = [];
+            teamAlertsState.loaded = true;
+            try {
+                var raw = localStorage.getItem(teamAlertsStorageKey());
+                if (raw) {
+                    var d = JSON.parse(raw);
+                    if (d && typeof d === "object") {
+                        if (d.snapshot && typeof d.snapshot === "object") teamAlertsState.snapshot = d.snapshot;
+                        if (Array.isArray(d.alerts)) {
+                            teamAlertsState.alerts = d.alerts.filter(function(a) {
+                                return a && a.id && a.ts && a.text;
+                            }).slice(-TEAM_ALERTS_MAX);
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function teamAlertsSave() {
+            teamAlertsLoad();
+            try {
+                localStorage.setItem(teamAlertsStorageKey(), JSON.stringify({
+                    v: 1,
+                    ts: Date.now(),
+                    snapshot: teamAlertsState.snapshot,
+                    alerts: teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX)
+                }));
+            } catch (e) {}
+        }
+
+        function teamAlertsMessages() {
+            teamAlertsLoad();
+            var list = teamAlertsState.alerts.map(function(a) {
+                return {
+                    cid: a.id,
+                    from: "Team Alerts",
+                    text: a.text,
+                    ts: a.ts,
+                    channel: "team_alerts",
+                    system: true,
+                    teamAlert: true,
+                    type: "team_injury",
+                    player: a.player,
+                    pid: a.pid,
+                    outcome: a.outcome || ""
+                };
+            });
+            list.sort(function(a, b) { return a.ts - b.ts; });
+            return list;
+        }
+
+        function teamAlertsSeenTs() {
+            var username = typeof getLocalUsername === "function" ? getLocalUsername() : "";
+            var keyId = (state.leagueCode || "") + "|" + chatMe() + "|" + username;
+            if (chatState && chatState.keyLeague === keyId && chatState.seen && typeof chatState.seen === "object") {
+                return Number(chatState.seen["team_alerts"]) || 0;
+            }
+            try {
+                var raw = localStorage.getItem("ffChatSeen_" + (state.leagueCode || "") + "_" + chatMe());
+                var seen = JSON.parse(raw || "{}") || {};
+                return Number(seen["team_alerts"]) || 0;
+            } catch (e) { return 0; }
+        }
+
+        function teamAlertsUnread() {
+            teamAlertsLoad();
+            if (typeof notifAlertAllowed === "function" && !notifAlertAllowed({ type: "team_injury" })) return false;
+            var seenTs = teamAlertsSeenTs();
+            return teamAlertsState.alerts.some(function(a) {
+                return Number(a.ts) > seenTs;
+            });
+        }
+
+        function teamAlertsRosterKey(name) {
+            return String(name || "").trim().toLowerCase();
+        }
+
+        function teamAlertsLateWeekDay() {
+            var day = new Date().getUTCDay();
+            try {
+                var wd = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" });
+                var map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+                if (map[wd] != null) day = map[wd];
+            } catch (e) {}
+            return day === 0 || day === 1 || day >= 4;
+        }
+
+        function teamAlertsPlayerPlayed(pid, meta) {
+            if (!pid || !meta) return false;
+            var season = String(meta.season || "");
+            var week = Number(meta.week || 0);
+            if (!season || !week) return false;
+            if (season !== String(state.nflSeason || getSeason())) return false;
+            if (week !== Number(state.nflWeek || 0)) return false;
+            var key = season + "|" + week;
+            if (state.liveWeekStatsKey === key && state.liveWeekStats) {
+                var s = state.liveWeekStats[pid];
+                if (s && ((s.gp || 0) > 0 || (typeof playerPlayedInStats === "function" && playerPlayedInStats(s)))) return true;
+            }
+            if (state.seasonWeeklyKey === key && state.seasonWeekly) {
+                var wk = state.seasonWeekly[pid];
+                if (wk && wk.isCurrent) return true;
+            }
+            return false;
+        }
+
+        function resolveSleeperWeekDesignation(pl) {
+            if (!pl) return "";
+            var d = injuryDesignationInfo(pl.injury_status);
+            if (!(d === "Questionable" || d === "Out" || d === "Doubtful")) return "";
+            var upd = Number(pl.news_updated) || 0;
+            if (!upd) return "";
+            if (Date.now() - upd > 14 * 24 * 60 * 60 * 1000) return "";
+            return d;
+        }
+
+        function buildTeamAlertSnapshot(pid, pl, rosterName, prev, meta) {
+            var report = getInjuryReportForPlayer(pid);
+            var reportThis = !!(report && meta && report.season === meta.season && report.week === meta.week);
+            var team = normalizeTeamAbbr(pl.team || (report && report.team) || "");
+            var pos = getPidPos(pid) || (report && report.position) || "";
+            var sleeperDes = resolveSleeperWeekDesignation(pl);
+            var reportDes = "";
+            var pracKey = "";
+            var injuryPhrase = "";
+            if (reportThis) {
+                reportDes = injuryDesignationInfo(report.reportStatus);
+                if (reportDes === "Probable") reportDes = "";
+                var pinfo = injuryPracticeInfo(report.practiceStatus);
+                pracKey = pinfo.key;
+                injuryPhrase = injuryDescriptorText(report, pl);
+            }
+            var sleeperInjuryPhrase = injuryDescriptorText(null, pl);
+            var onIR = isPlayerOnIR(pl);
+            var designation = "", source = "", practice = "", injury = "";
+            if (reportThis) {
+                practice = pracKey;
+                injury = injuryPhrase;
+                if (reportDes) {
+                    designation = reportDes;
+                    source = "report";
+                } else if (sleeperDes) {
+                    designation = sleeperDes;
+                    source = "sleeper";
+                } else if (prev && prev.designation && pracKey && pracKey !== "full") {
+                    designation = prev.designation;
+                    source = "held";
+                } else {
+                    designation = "";
+                    source = "";
+                }
+            } else {
+                var teamCovered = !!(meta && meta.teams && team && meta.teams[team]);
+                if (!teamCovered && pl.team && meta && meta.teams) {
+                    teamCovered = !!meta.teams[String(pl.team).trim().toUpperCase()];
+                }
+                var prevSleeperActive = !!(prev && prev.sleeperDesignation);
+                if (sleeperDes) {
+                    designation = sleeperDes;
+                    source = "sleeper";
+                    practice = "";
+                    injury = sleeperInjuryPhrase;
+                } else if (prev && prev.designation && !teamCovered && !prevSleeperActive && !teamAlertsLateWeekDay()) {
+                    designation = prev.designation;
+                    source = prev.designationSource || "";
+                    practice = prev.practice || "";
+                    injury = prev.injury || "";
+                } else {
+                    designation = "";
+                    source = "";
+                    practice = "";
+                    injury = "";
+                }
+            }
+            var played = teamAlertsPlayerPlayed(pid, meta);
+            if (played) {
+                designation = "";
+                source = "";
+                practice = "";
+                injury = "";
+            }
+            return {
+                name: rosterName,
+                team: team || String(pl.team || ""),
+                pos: pos,
+                designation: designation,
+                designationSource: source,
+                practice: practice,
+                injury: injury,
+                onIR: !!onIR,
+                played: !!played,
+                sleeperDesignation: sleeperDes || "",
+                reportSeason: report ? report.season : 0,
+                reportWeek: report ? report.week : 0,
+                reportThisWeek: reportThis
+            };
+        }
+
+        function teamAlertsPracticeShort(key) {
+            if (key === "dnp") return "did not participate";
+            if (key === "limited") return "limited";
+            if (key === "full") return "full";
+            return key || "not listed";
+        }
+
+        function teamAlertsPracticeChange(prevKey, curKey) {
+            if (!prevKey) return "practice listed as " + teamAlertsPracticeShort(curKey);
+            var rank = { dnp: 0, limited: 1, full: 2 };
+            var pr = rank[prevKey], cr = rank[curKey];
+            if (pr != null && cr != null) {
+                if (cr > pr) return "practice upgraded from " + teamAlertsPracticeShort(prevKey) + " to " + teamAlertsPracticeShort(curKey);
+                if (cr < pr) return "practice downgraded from " + teamAlertsPracticeShort(prevKey) + " to " + teamAlertsPracticeShort(curKey);
+            }
+            return "practice changed from " + teamAlertsPracticeShort(prevKey) + " to " + teamAlertsPracticeShort(curKey);
+        }
+
+        function diffTeamAlertSnapshot(prev, cur) {
+            var parts = [];
+            var outcome = "update";
+            if (prev.designation !== cur.designation) {
+                if (prev.designation && cur.designation) {
+                    parts.push("designation changed from " + prev.designation + " to " + cur.designation + (cur.injury ? " (" + cur.injury + ")" : ""));
+                } else if (!prev.designation && cur.designation) {
+                    parts.push("new designation: " + cur.designation + (cur.injury ? " (" + cur.injury + ")" : ""));
+                } else if (prev.designation && !cur.designation) {
+                    parts.push("cleared: no designation (was " + prev.designation + (cur.played && !prev.played ? "; played" : "") + ")");
+                    outcome = "cleared";
+                }
+            }
+            if (cur.practice && prev.practice !== cur.practice) {
+                parts.push(teamAlertsPracticeChange(prev.practice, cur.practice));
+            }
+            if (!!prev.onIR !== !!cur.onIR) {
+                parts.push(cur.onIR ? "placed on injured reserve (IR)" : "removed from injured reserve (IR)");
+                if (cur.onIR && outcome === "update") outcome = "ir";
+            }
+            if (prev.designation === cur.designation) {
+                if (cur.injury && prev.injury && cur.injury !== prev.injury) {
+                    parts.push("injury listing changed from " + prev.injury + " to " + cur.injury);
+                } else if (cur.injury && !prev.injury) {
+                    parts.push("injury listed as " + cur.injury);
+                }
+            }
+            if (!parts.length) return { parts: parts, text: "", outcome: "" };
+            var label = cur.name || prev.name || "Player";
+            var metaBits = [];
+            if (cur.team) metaBits.push(cur.team);
+            if (cur.pos) metaBits.push(cur.pos);
+            if (metaBits.length) label += " (" + metaBits.join(" ") + ")";
+            return { parts: parts, text: label + ": " + parts.join("; ") + ".", outcome: outcome };
+        }
+
+        function teamAlertsEvaluate() {
+            if (teamAlertsEvaluating) return;
+            if (!state.players || !Object.keys(state.players).length) return;
+            if (!state.injuryLoaded) return;
+            var meta = state.injuryReports && state.injuryReports.meta;
+            var curSeason = String(state.nflSeason || getSeason());
+            if (!meta || !meta.week || String(meta.season) !== curSeason) return;
+            var roster = state.roster || [];
+            if (!roster.length) return;
+            teamAlertsLoad();
+            teamAlertsEvaluating = true;
+            try {
+                var pidIndex = buildPidIndex();
+                var rosterKeys = {};
+                roster.forEach(function(n) {
+                    var k = teamAlertsRosterKey(n);
+                    if (k) rosterKeys[k] = n;
+                });
+                var dirty = false;
+                Object.keys(teamAlertsState.snapshot).forEach(function(k) {
+                    if (!rosterKeys[k]) {
+                        delete teamAlertsState.snapshot[k];
+                        dirty = true;
+                    }
+                });
+                var newAlerts = [];
+                var now = Date.now();
+                roster.forEach(function(name, idx) {
+                    var key = teamAlertsRosterKey(name);
+                    if (!key) return;
+                    var pid = pidIndex[name] || getPlayerPidByName(name);
+                    var pl = pid ? state.players[pid] : null;
+                    if (!pl) return;
+                    var prev = teamAlertsState.snapshot[key] || null;
+                    var cur = buildTeamAlertSnapshot(pid, pl, name, prev, meta);
+                    if (!cur) return;
+                    if (!prev) {
+                        teamAlertsState.snapshot[key] = cur;
+                        dirty = true;
+                        return;
+                    }
+                    var changes = diffTeamAlertSnapshot(prev, cur);
+                    if (changes.parts.length) {
+                        var entry = {
+                            id: "ta_" + now.toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 7),
+                            ts: now + idx,
+                            player: name,
+                            pid: pid,
+                            text: changes.text,
+                            outcome: changes.outcome || "update"
+                        };
+                        teamAlertsState.alerts.push(entry);
+                        newAlerts.push(entry);
+                    }
+                    if (JSON.stringify(prev) !== JSON.stringify(cur)) {
+                        teamAlertsState.snapshot[key] = cur;
+                        dirty = true;
+                    }
+                });
+                if (newAlerts.length) {
+                    teamAlertsState.alerts = teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX);
+                    dirty = true;
+                }
+                if (dirty) teamAlertsSave();
+                if (newAlerts.length) teamAlertsNotifyNew(newAlerts);
+            } finally {
+                teamAlertsEvaluating = false;
+            }
+        }
+
+        function teamAlertsNotifyNew(newAlerts) {
+            if (!newAlerts || !newAlerts.length) return;
+            if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+            var modal = document.getElementById("chatModal");
+            var viewing = !!(modal && modal.classList.contains("show") && chatState.channel === "team_alerts" && !document.hidden);
+            if (viewing) {
+                chatRenderTabs();
+                chatRender();
+                return;
+            }
+            if (typeof notifAlertAllowed === "function" && !notifAlertAllowed({ type: "team_injury" })) return;
+            var newest = newAlerts[newAlerts.length - 1];
+            var toastText = newAlerts.length === 1 ? newest.text : newAlerts.length + " roster injury updates — " + newest.text;
+            if (typeof showTradeToast === "function") showTradeToast(toastText, "", "team_alerts");
+        }
+
         /* ===== E2E League Chat ===== */
         var chatState = {
             open: false,
@@ -22224,6 +23083,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             notice: "",
             sending: false,
             alertTimer: null,
+            toastChannel: "alerts",
             postedNotifs: {}
         };
         var chatKeyCache = {};
@@ -22541,10 +23401,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
         }
 
-        function showTradeToast(text, outcome) {
+        function showTradeToast(text, outcome, channel) {
             var el = document.getElementById("tradeToast");
             if (!el) return;
             if (chatState.alertTimer) { clearTimeout(chatState.alertTimer); chatState.alertTimer = null; }
+            chatState.toastChannel = channel === "team_alerts" ? "team_alerts" : "alerts";
             el.textContent = String(text || "");
             el.classList.remove("accepted", "vetoed");
             if (outcome === "accepted" || outcome === "vetoed") el.classList.add(outcome);
@@ -22559,7 +23420,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var el = document.getElementById("tradeToast");
             if (el) el.classList.remove("show");
             if (chatState.alertTimer) { clearTimeout(chatState.alertTimer); chatState.alertTimer = null; }
-            if (state.leagueCode) openLeagueChat("alerts");
+            var ch = chatState.toastChannel === "team_alerts" ? "team_alerts" : "alerts";
+            if (ch === "team_alerts" || state.leagueCode) openLeagueChat(ch);
         }
 
         function chatEnsureSession() {
@@ -22578,9 +23440,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             chatState.loaded = false;
             chatState.error = "";
             chatSeenLoad();
+            if (typeof teamAlertsLoad === "function") teamAlertsLoad();
+            if (typeof teamAlertsEvaluate === "function") teamAlertsEvaluate();
         }
 
         function chatChannelUnread(ch) {
+            if (ch === "team_alerts") return teamAlertsUnread();
             var me = chatMe();
             var seenTs = (chatState.seen || {})[ch] || 0;
             return chatState.messages.some(function(m) {
@@ -22593,6 +23458,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function chatHasUnread() {
             var me = chatMe();
             if (chatChannelUnread("alerts")) return true;
+            if (chatChannelUnread("team_alerts")) return true;
             if (chatChannelUnread("league")) return true;
             return chatState.teams.some(function(t) {
                 return t && t !== me && chatChannelUnread("dm:" + t);
@@ -22601,6 +23467,18 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function chatMarkSeen(ch) {
             var me = chatMe();
+            if (ch === "team_alerts") {
+                teamAlertsLoad();
+                var latestA = 0;
+                teamAlertsState.alerts.forEach(function(a) {
+                    if (Number(a.ts) > latestA) latestA = Number(a.ts);
+                });
+                if (latestA > ((chatState.seen || {})[ch] || 0)) {
+                    chatState.seen[ch] = latestA;
+                    chatSeenSave();
+                }
+                return;
+            }
             var latest = 0;
             chatState.messages.forEach(function(m) {
                 if (m.channel === ch && !chatIsOwnMessage(m, me) && !chatActorIsMe(m, me) && m.ts > latest) latest = m.ts;
@@ -22735,6 +23613,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function chatAlertLabel(m) {
+            if (m && (m.teamAlert || m.channel === "team_alerts")) return "Team Alerts";
             var t = String(m && m.type || "");
             if (t.indexOf("trade") === 0) return "Trade Alert";
             if (!t && m && (m.outcome || /^(review|result)_/.test(String(m.notifId || "")))) return "Trade Alert";
@@ -22750,8 +23629,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var el = document.getElementById("chatTabs");
             if (!el) return;
             var me = chatMe();
-            var h = '<button class="chatTab' + (chatState.channel === "league" ? " active" : "") + '" onclick="setChatChannel(\'league\')">League' + (chatChannelUnread("league") ? '<span class="tabDot"></span>' : '') + '</button>';
-            h += '<button class="chatTab' + (chatState.channel === "alerts" ? " active" : "") + '" onclick="setChatChannel(\'alerts\')">Alerts' + (chatChannelUnread("alerts") ? '<span class="tabDot"></span>' : '') + '</button>';
+            var h = '<button class="chatTab' + (chatState.channel === "alerts" ? " active" : "") + '" onclick="setChatChannel(\'alerts\')">Alerts' + (chatChannelUnread("alerts") ? '<span class="tabDot"></span>' : '') + '</button>';
+            h += '<button class="chatTab' + (chatState.channel === "team_alerts" ? " active" : "") + '" onclick="setChatChannel(\'team_alerts\')">Team Alerts' + (chatChannelUnread("team_alerts") ? '<span class="tabDot"></span>' : '') + '</button>';
+            h += '<button class="chatTab' + (chatState.channel === "league" ? " active" : "") + '" onclick="setChatChannel(\'league\')">League' + (chatChannelUnread("league") ? '<span class="tabDot"></span>' : '') + '</button>';
             chatState.teams.forEach(function(t) {
                 if (!t || t === me) return;
                 var ch = "dm:" + t;
@@ -22765,13 +23645,33 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var st = document.getElementById("chatStatus");
             if (!el) return;
             var inputRow = document.getElementById("chatInputRow");
-            if (inputRow) inputRow.style.display = chatState.channel === "alerts" ? "none" : "flex";
-            if (!state.leagueCode) {
+            var isTeamAlerts = chatState.channel === "team_alerts";
+            if (inputRow) inputRow.style.display = chatChannelReadOnly(chatState.channel) ? "none" : "flex";
+            var lockEl = document.getElementById("chatLock");
+            if (lockEl) {
+                lockEl.textContent = isTeamAlerts
+                    ? "Injury updates for players on your roster · stored on this device"
+                    : "🔒 End-to-end encrypted · only your league can read these messages";
+            }
+            if (!state.leagueCode && !isTeamAlerts) {
                 el.innerHTML = '<div class="chatEmpty">Join or create a league to chat with your league.</div>';
                 if (st) st.textContent = "";
                 return;
             }
-            if (chatState.error && !chatState.loaded && !chatState.messages.length) {
+            if (isTeamAlerts) {
+                var taList = teamAlertsMessages();
+                if (!taList.length) {
+                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Injury designation, practice, and IR changes for players on your roster will show up here.</div>';
+                } else {
+                    var th = "";
+                    taList.forEach(function(m) {
+                        var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : "");
+                        th += '<div class="chatMsg theirs system teamAlert' + ocls + '"><div class="chatMeta">' + chatEsc(chatAlertLabel(m)) + ' · ' + t + '</div>' + chatEsc(m.text) + '</div>';
+                    });
+                    el.innerHTML = th;
+                }
+            } else if (chatState.error && !chatState.loaded && !chatState.messages.length) {
                 el.innerHTML = '<div class="chatEmpty">' + chatEsc(chatState.error) + '</div>';
             } else if (!chatState.loaded && !chatState.messages.length) {
                 el.innerHTML = '<div class="chatEmpty">Connecting to encrypted chat...</div>';
@@ -22804,10 +23704,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 }
             }
             if (st) {
-                if (chatState.error) {
+                if (!isTeamAlerts && chatState.error) {
                     st.textContent = chatState.error;
                     st.style.color = "var(--neg-soft)";
-                } else if (chatState.notice) {
+                } else if (!isTeamAlerts && chatState.notice) {
                     st.textContent = chatState.notice;
                     st.style.color = "var(--pos)";
                 } else {
@@ -22819,7 +23719,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var cm = document.getElementById("chatModal");
             var chatShown = !!(cm && cm.classList.contains("show"));
             chatState.open = chatShown;
-            if (chatShown && state.leagueCode) chatMarkSeen(chatState.channel);
+            if (chatShown && (state.leagueCode || isTeamAlerts)) chatMarkSeen(chatState.channel);
             chatUpdateUnread();
         }
 
@@ -22968,7 +23868,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         async function sendChatMessage() {
             if (!state.leagueCode) return;
-            if (chatState.channel === "alerts") return;
+            if (chatChannelReadOnly(chatState.channel)) return;
             var input = document.getElementById("chatInput");
             var st = document.getElementById("chatStatus");
             var text = ((input && input.value) || "").trim();
@@ -23086,7 +23986,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 chatFetch();
             }, 5000);
             setTimeout(function() {
-                if (chatState.channel === "alerts") return;
+                if (chatChannelReadOnly(chatState.channel)) return;
                 var inp = document.getElementById("chatInput");
                 if (inp) inp.focus();
             }, 100);
