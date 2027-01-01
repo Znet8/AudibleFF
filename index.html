@@ -10299,6 +10299,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             opts = opts || {};
             if (!d || !d.ok) return { settingsChanged: false, rosterChanged: false };
             state.leagueData = d;
+            if (typeof chatApplyMembersFromLeague === "function") chatApplyMembersFromLeague(d);
             var prevWaiverOrderKey = JSON.stringify(state.waiverOrder || []);
             state.waiverOrder = d.waiverOrder || [];
             var waiverOrderChanged = prevWaiverOrderKey !== JSON.stringify(state.waiverOrder);
@@ -11522,25 +11523,36 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return optimizeLineupPool(pool, settings).total;
         }
 
+        function cachedLeagueDataFor(code) {
+            var d = state.leagueData;
+            if (!d || !d.ok || !d.league) return null;
+            if (code && d.league.code && String(d.league.code).toUpperCase() !== String(code).toUpperCase()) return null;
+            return d;
+        }
+
+        function renderLeagueScoreboardFromData(el, data) {
+            if (!data || !data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
+            var curWk = Math.max(1, Math.min(18, state.nflWeek || getWeek()));
+            var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">Week:</span><select id="scoreboardWeek" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScoreboardWeek(this.value)">';
+            for (var w = Math.min(curWk, 18); w >= 1; w--) {
+                h += '<option value="' + w + '"' + (w === curWk ? ' selected' : '') + '>Week ' + w + '</option>';
+            }
+            h += '</select></div>';
+            h += '<div id="scoreboardContent"></div>';
+            el.innerHTML = h;
+            renderScoreboardWeek(curWk);
+        }
+
         function renderLeagueScoreboard(el) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the scoreboard.</div></div>';
                 return;
             }
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached) { renderLeagueScoreboardFromData(el, cached); return; }
             el.innerHTML = '<div class="loading">Loading scoreboard...</div>';
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
-                var league = data.league;
-                var schedule = league.schedule || {};
-                var curWk = Math.max(1, Math.min(18, state.nflWeek || getWeek()));
-                var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">Week:</span><select id="scoreboardWeek" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScoreboardWeek(this.value)">';
-                for (var w = Math.min(curWk, 18); w >= 1; w--) {
-                    h += '<option value="' + w + '"' + (w === curWk ? ' selected' : '') + '>Week ' + w + '</option>';
-                }
-                h += '</select></div>';
-                h += '<div id="scoreboardContent"></div>';
-                el.innerHTML = h;
-                renderScoreboardWeek(curWk);
+                renderLeagueScoreboardFromData(el, data);
             }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
         }
 
@@ -11549,8 +11561,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             week = parseInt(week, 10) || 1;
             var season = state.nflSeason || getSeason();
             var el = document.getElementById("scoreboardContent");
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            var leaguePromise = cached ? Promise.resolve(cached) : fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); });
             Promise.all([
-                fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }),
+                leaguePromise,
                 fetchWeeklyRawFresh(season, week).catch(function() { return {}; })
             ]).then(function(results) {
                 var data = results[0];
@@ -11591,8 +11605,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var season = state.nflSeason || getSeason();
             var wk = parseInt(throughWeek, 10) || state.nflWeek || getWeek();
             wk = Math.max(1, Math.min(18, wk));
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            var leaguePromise = cached ? Promise.resolve(cached) : fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); });
             return Promise.all([
-                fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }),
+                leaguePromise,
                 fetchWeeklyRawFresh(season, wk).catch(function() { return {}; })
             ]).then(function(results) {
                 var data = results[0];
@@ -14297,7 +14313,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         }
                     }
                     if (changed && (prevPicks !== nextPicks || prevStatus !== nextStatus)) {
-                        reloadLeagueData();
+                        var meNow = localStorage.getItem("ffTeamName") || "";
+                        var gotMyPick = false;
+                        if (next && Array.isArray(next.picks) && nextPicks > prevPicks && meNow) {
+                            for (var pi = prevPicks; pi < nextPicks; pi++) {
+                                if (next.picks[pi] && next.picks[pi].team === meNow) { gotMyPick = true; break; }
+                            }
+                        }
+                        if (prevStatus !== nextStatus || gotMyPick) reloadLeagueData();
                     }
                 }
                 if (draftUi.refreshQueued) {
@@ -14373,7 +14396,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var active = d.status === "countdown" || d.status === "live";
             var nearScheduled = d.status === "scheduled" && d.scheduledStart && (d.scheduledStart - now <= 60000);
             if (!active && !nearScheduled) return;
-            if (now - draftLastRefreshAt < 2200) return;
+            var inRoom = draftRoomIsActive();
+            var minGap = inRoom ? 2200 : (d.status === "live" ? 12000 : 8000);
+            if (now - draftLastRefreshAt < minGap) return;
             refreshDraftState(false);
         }
 
@@ -21099,7 +21124,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return false;
         }
         function refreshLeagueFromPoll() {
-            if (Date.now() - lastLeaguePoll < 30000) return;
+            if (Date.now() - lastLeaguePoll < 60000) return;
             if (leaguePollBlocked()) return;
             lastLeaguePoll = Date.now();
             reloadLeagueData(function() {
@@ -22014,29 +22039,43 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
         }
 
+        function chatApplyMembersFromLeague(d) {
+            if (typeof chatState === "undefined" || !chatState) return false;
+            if (!d || !d.ok || !d.league) return false;
+            var code = String(state.leagueCode || "").trim().toUpperCase();
+            if (d.league.code && String(d.league.code).trim().toUpperCase() !== code) return false;
+            var rawMembers = Array.isArray(d.league.members) ? d.league.members : [];
+            var members = [];
+            rawMembers.forEach(function(m) {
+                if (!m || !m.team) return;
+                members.push({
+                    team: String(m.team),
+                    username: String(m.username || m.team),
+                    formerUsernames: Array.isArray(m.formerUsernames) ? m.formerUsernames.map(String) : [],
+                    formerTeams: Array.isArray(m.formerTeams) ? m.formerTeams.map(String) : []
+                });
+            });
+            chatState.members = members;
+            chatState.teams = members.map(function(m) { return m.team; });
+            chatState.teamsFetchedAt = Date.now();
+            chatNormalizeDmChannels();
+            if (chatState.open) { chatRenderTabs(); chatRender(); }
+            return true;
+        }
+
         function chatLoadTeams() {
             if (!state.leagueCode) { chatState.teams = []; chatState.teamsLoaded = true; return Promise.resolve(); }
+            if (chatApplyMembersFromLeague(state.leagueData)) {
+                chatState.teamsLoaded = true;
+                syncMemberUsername();
+                return Promise.resolve();
+            }
             return fetchWithTimeout(WORKER_URL + "league/" + encodeURIComponent(state.leagueCode), 10000)
                 .then(function(r) { return r.json(); })
                 .then(function(d) {
                     if (d && d.ok) {
                         state.leagueData = d;
-                        var rawMembers = d.league && Array.isArray(d.league.members) ? d.league.members : [];
-                        var members = [];
-                        rawMembers.forEach(function(m) {
-                            if (!m || !m.team) return;
-                            members.push({
-                                team: String(m.team),
-                                username: String(m.username || m.team),
-                                formerUsernames: Array.isArray(m.formerUsernames) ? m.formerUsernames.map(String) : [],
-                                formerTeams: Array.isArray(m.formerTeams) ? m.formerTeams.map(String) : []
-                            });
-                        });
-                        chatState.members = members;
-                        chatState.teams = members.map(function(m) { return m.team; });
-                        chatState.teamsFetchedAt = Date.now();
-                        chatNormalizeDmChannels();
-                        if (chatState.open) { chatRenderTabs(); chatRender(); }
+                        chatApplyMembersFromLeague(d);
                         syncMemberUsername();
                     }
                 }).catch(function() {})
@@ -22238,7 +22277,6 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 });
                 return;
             }
-            if (Date.now() - (chatState.teamsFetchedAt || 0) > 30000) chatLoadTeams();
             syncMemberUsername();
             chatState.polling = true;
             fetchWithTimeout(WORKER_URL + "league/chat?code=" + encodeURIComponent(state.leagueCode) + "&team=" + encodeURIComponent(chatMe()), 12000)
@@ -22255,7 +22293,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     chatState.loaded = true;
                     chatRenderTabs();
                     chatRender();
-                    if (sawTrade || chatState.open) loadTradeOffers();
+                    if (sawTrade) loadTradeOffers();
                 })
                 .catch(function(e) {
                     chatState.error = "Chat unavailable: " + (e.message || "network") + ". Add the league/chat route to your worker.";
@@ -22408,7 +22446,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!state.leagueCode || !chatMe()) return;
             if (!window.crypto || !window.crypto.subtle) return;
             chatFetch();
-        }, 15000);
+        }, 60000);
 
         function submitSupport() {
             var type = document.getElementById("supportType").value;
