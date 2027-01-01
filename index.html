@@ -3131,6 +3131,45 @@
             padding: 4px 0
         }
 
+        .leagueTab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            color: #bbb;
+            font-size: 11px;
+            font-weight: 400;
+            flex: 0 0 auto;
+            min-width: 70px;
+            box-sizing: border-box
+        }
+
+        .leagueTab.active {
+            color: #00e5ff;
+            border-bottom-color: #00e5ff;
+            font-weight: 700
+        }
+
+        .leagueTab span {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        @media(max-width:900px) {
+            .leagueTab {
+                flex: 1 1 0;
+                min-width: 78px;
+                padding: 7px 4px;
+                font-size: 10px;
+                gap: 3px
+            }
+        }
+
         #leagueSubTabsWrap {
             border-top: 1px solid rgba(0, 229, 255, 0.12);
             background: rgba(15, 38, 38, 0.96)
@@ -3714,6 +3753,13 @@
         }
 
         .draftBoard th {
+            position: static;
+            top: auto;
+            z-index: auto;
+            cursor: default;
+            background: transparent;
+            border-bottom: none;
+            text-shadow: none;
             color: #00e5ff;
             font-size: 10px;
             text-transform: uppercase;
@@ -3776,6 +3822,263 @@
             color: #fc3;
             font-size: 9px;
             font-weight: 700
+        }
+
+        .draftBoard th.dbRd,
+        .draftBoard td.dbRd {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            background: #142a2b;
+            border: none;
+            border-radius: 0;
+            color: #00e5ff;
+            font-weight: 700;
+            font-size: 11px;
+            white-space: nowrap;
+            padding: 5px 6px 5px 0;
+            min-width: 34px;
+            width: 34px;
+            max-width: 34px;
+            box-shadow: 4px 0 0 #142a2b, 7px 0 9px -5px rgba(0, 0, 0, 0.65)
+        }
+
+        .draftBoard th.dbRd {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 6px 4px 0;
+            z-index: 3
+        }
+
+        .dbScrollHint {
+            color: #7f9a9a;
+            font-size: 10px;
+            font-weight: 400;
+            margin-left: 4px;
+            white-space: nowrap
+        }
+
+        @media(min-width:1280px) {
+            .dbScrollHint {
+                display: none
+            }
+        }
+
+        .draftOrderList {
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid rgba(0, 229, 255, 0.12);
+            border-radius: 6px
+        }
+
+        .draftOrderRow {
+            display: grid;
+            grid-template-columns: 18px minmax(105px, 172px) minmax(0, 1fr);
+            gap: 4px 8px;
+            align-items: start;
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05)
+        }
+
+        .draftOrderRow:last-child {
+            border-bottom: none
+        }
+
+        .draftOrderRow.mine {
+            background: rgba(0, 229, 255, 0.045)
+        }
+
+        .draftOrderRow.onclock {
+            background: rgba(255, 201, 51, 0.09);
+            box-shadow: inset 2px 0 0 #ffc933
+        }
+
+        .draftOrderNum {
+            color: #00e5ff;
+            font-weight: 700;
+            font-size: 11px;
+            text-align: center;
+            padding-top: 2px
+        }
+
+        .draftOrderTeam {
+            font-size: 12px;
+            font-weight: 600;
+            color: #d8e6e6;
+            line-height: 1.35;
+            overflow-wrap: anywhere
+        }
+
+        .draftOrderRow.mine .draftOrderTeam {
+            color: #00e5ff
+        }
+
+        .draftOrderBadge {
+            display: inline-block;
+            margin-left: 3px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: rgba(255, 201, 51, 0.16);
+            border: 1px solid rgba(255, 201, 51, 0.45);
+            color: #ffc933;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            vertical-align: 1px;
+            white-space: nowrap
+        }
+
+        .draftOrderSub {
+            display: block;
+            font-size: 10px;
+            font-weight: 400;
+            color: #7f9a9a;
+            margin-top: 1px
+        }
+
+        .draftOrderPicks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            min-width: 0
+        }
+
+        .draftPickChip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            max-width: 100%;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 11px;
+            line-height: 1.4;
+            white-space: nowrap
+        }
+
+        .draftPickChip .dpcSlot {
+            color: #7f9a9a;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.2px
+        }
+
+        .draftPickChip .dpcName {
+            color: #fff;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px
+        }
+
+        .draftPickChip .dpcPos {
+            font-size: 9px;
+            font-weight: 800
+        }
+
+        .draftPickChip .dpcAuto {
+            color: #fc3;
+            font-size: 8px;
+            font-weight: 800
+        }
+
+        .draftOrderEmpty {
+            color: #667;
+            font-size: 11px;
+            padding-top: 2px
+        }
+
+        @media(max-width:560px) {
+            .draftOrderRow {
+                grid-template-columns: 18px minmax(0, 1fr)
+            }
+
+            .draftOrderPicks {
+                grid-column: 2
+            }
+        }
+
+        .draftAvailBar {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 8px
+        }
+
+        .draftPosTabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            flex: 1 1 auto;
+            min-width: 0
+        }
+
+        .draftPosTab {
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            color: #9ab;
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            line-height: 1.45
+        }
+
+        .draftPosTab.active {
+            background: #00e5ff;
+            border-color: #00e5ff;
+            color: #04141a
+        }
+
+        .draftSearchToggle,
+        .draftSearchClose {
+            flex: 0 0 auto;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            background: rgba(0, 229, 255, 0.05);
+            color: #00e5ff;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            box-sizing: border-box
+        }
+
+        .draftSearchToggle.active,
+        .draftSearchToggle:hover,
+        .draftSearchClose:hover {
+            background: rgba(0, 229, 255, 0.18);
+            border-color: #00e5ff
+        }
+
+        .draftSearchRow {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px
+        }
+
+        .draftSearchRow .draftInput {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 6px 9px;
+            font-size: 12px
+        }
+
+        .draftSearchRow .draftInput:focus {
+            outline: none;
+            border-color: #00e5ff
         }
 
     </style>
@@ -4587,6 +4890,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             pendingRender: false,
             notice: "",
             availSearch: "",
+            availSearchOpen: false,
             availPos: "All",
             prefsTeam: "",
             prefsDraft: {},
@@ -10985,6 +11289,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             draftUi.orderDraft = null;
             draftUi.prefsDraft = {};
             draftUi.availSearch = "";
+            draftUi.availSearchOpen = false;
             draftUi.availPos = "All";
         }
 
@@ -11020,8 +11325,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var active = leagueTab === t.id;
                 var color = active ? '#00e5ff' : '#bbb';
                 var icon = t.icon.replace(/CURRENT/g, color);
-                var style = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px;cursor:pointer;white-space:nowrap;border-bottom:2px solid ' + (active ? '#00e5ff' : 'transparent') + ';color:' + color + ';font-size:11px;font-weight:' + (active ? '700' : '400') + ';min-width:70px';
-                h += '<div style="' + style + '" onclick="setLeagueTab(\'' + t.id + '\')">' + icon + '<span>' + t.label + '</span></div>';
+                h += '<div class="leagueTab' + (active ? ' active' : '') + '" title="' + addFlowEsc(t.label) + '" onclick="setLeagueTab(\'' + t.id + '\')">' + icon + '<span>' + t.label + '</span></div>';
             });
             h += '</div>';
             h += '<div id="leagueSubTabsWrap" style="display:none"><div id="leagueSubTabs"></div></div>';
@@ -13928,6 +14232,83 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return h;
         }
 
+        function renderDraftOrderPicksCard(d, me) {
+            if (!d) return "";
+            var order = Array.isArray(d.order) ? d.order : [];
+            if (!order.length) return "";
+            var isAuction = d.type === "auction";
+            var picks = Array.isArray(d.picks) ? d.picks : [];
+            var total = draftTotalPicks(d);
+            var rounds = Number(d.rounds) || 0;
+            var picksByTeam = {};
+            picks.forEach(function(p) {
+                if (!p) return;
+                var team = p.team || "";
+                if (!picksByTeam[team]) picksByTeam[team] = [];
+                picksByTeam[team].push(p);
+            });
+            Object.keys(picksByTeam).forEach(function(t) {
+                picksByTeam[t].sort(function(a, b) { return (Number(a.overall) || 0) - (Number(b.overall) || 0); });
+            });
+            var onClockTeam = "";
+            if (d.status === "live" && !isAuction) {
+                var oc = d.onClock || draftSlotAt(d, d.currentPick);
+                onClockTeam = oc && oc.team ? oc.team : "";
+            }
+            var h = '<div class="draftCard">';
+            h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
+            h += '<span style="font-size:14px;font-weight:700;color:#00e5ff">Draft Order &amp; Picks</span>';
+            h += '<span style="font-size:11px;color:#888">' + picks.length + ' / ' + total + (isAuction ? ' spots filled' : ' picks') + '</span>';
+            h += '</div>';
+            h += '<div class="draftOrderList">';
+            order.forEach(function(team, idx) {
+                var teamPicks = picksByTeam[team] || [];
+                var rowCls = "draftOrderRow" + (team === me ? " mine" : "") + (team === onClockTeam ? " onclock" : "");
+                h += '<div class="' + rowCls + '">';
+                h += '<span class="draftOrderNum">' + (idx + 1) + '</span>';
+                h += '<span class="draftOrderTeam">' + addFlowEsc(team);
+                if (team === onClockTeam) h += ' <span class="draftOrderBadge">ON CLOCK</span>';
+                if (isAuction) h += '<span class="draftOrderSub">$' + addFlowEsc(draftAuctionTeamBudget(d, team).toFixed(0)) + ' left &middot; ' + teamPicks.length + ' / ' + rounds + ' spots</span>';
+                h += '</span>';
+                h += '<span class="draftOrderPicks">';
+                if (!teamPicks.length) {
+                    h += '<span class="draftOrderEmpty">No ' + (isAuction ? 'players yet' : 'picks yet') + '</span>';
+                } else {
+                    teamPicks.forEach(function(p) {
+                        var overall = Number(p.overall) || 0;
+                        var sl = overall > 0 ? (draftSlotAt(d, overall - 1) || {}) : {};
+                        var round = Number(p.round) || Number(sl.round) || 0;
+                        var pir = Number(p.pickInRound) || Number(sl.pickInRound) || 0;
+                        var slotLabel;
+                        var chipTitle;
+                        if (isAuction) {
+                            var price = Number(p.price) || 0;
+                            slotLabel = "$" + price.toFixed(0);
+                            chipTitle = "Won for $" + price.toFixed(2) + " — " + team;
+                        } else {
+                            slotLabel = (round && pir) ? (round + "." + (pir < 10 ? "0" : "") + pir) : (overall ? ("#" + overall) : "");
+                            chipTitle = (round && pir ? ("Round " + round + ", Pick " + pir + " (overall " + overall + ")") : ("Overall pick " + overall)) + " — " + team;
+                        }
+                        var pos = p.pos || "";
+                        h += '<span class="draftPickChip" title="' + addFlowEsc(chipTitle) + '">';
+                        if (slotLabel) h += '<span class="dpcSlot"' + (isAuction ? ' style="color:#ffc933"' : '') + '>' + addFlowEsc(slotLabel) + '</span>';
+                        h += '<span class="dpcName">' + addFlowEsc(shortName(p.name || "")) + '</span>';
+                        if (pos) h += '<span class="dpcPos" style="color:' + posColor(pos) + '">' + addFlowEsc(displayPos(pos)) + '</span>';
+                        if (p.auto) h += '<span class="dpcAuto">AUTO</span>';
+                        h += '</span>';
+                    });
+                }
+                h += '</span></div>';
+            });
+            h += '</div>';
+            var orderNote = isAuction
+                ? "Auction: each team's buys and remaining budget."
+                : (d.type === "snake" ? "Snake draft: order reverses each round (pick labels = round.pick)." : "Straight draft: order stays the same every round (pick labels = round.pick).");
+            h += '<div style="font-size:10px;color:#667;margin-top:6px">' + orderNote + '</div>';
+            h += '</div>';
+            return h;
+        }
+
         function draftAuctionTeamBudget(d, team) {
             var v = d && d.budgets && typeof d.budgets === "object" ? Number(d.budgets[team]) : NaN;
             if (!isFinite(v)) v = Number(d && d.auctionBudget) || 0;
@@ -14000,12 +14381,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 else if ((Number(d.currentPick) || 0) < total) onClockOverall = (Number(d.currentPick) || 0) + 1;
             }
             var me = localStorage.getItem("ffTeamName") || "";
-            var h = '<div class="draftCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Draft Board</span><span style="font-size:11px;color:#888">' + ((d.picks && d.picks.length) || 0) + ' / ' + total + ' picks</span></div>';
-            h += '<div class="draftBoardWrap"><table class="draftBoard"><tr><th>Rd</th>';
+            var boardHint = n > 1 ? ' <span class="dbScrollHint">&middot; scroll for all teams &rarr;</span>' : '';
+            var h = '<div class="draftCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Draft Board</span><span style="font-size:11px;color:#888">' + ((d.picks && d.picks.length) || 0) + ' / ' + total + ' picks' + boardHint + '</span></div>';
+            h += '<div class="draftBoardWrap"><table class="draftBoard"><tr><th class="dbRd">Rd</th>';
             for (var c = 0; c < n; c++) h += '<th>Pick ' + (c + 1) + '</th>';
             h += '</tr>';
             for (var r = 1; r <= rounds; r++) {
-                h += '<tr><td style="background:transparent;border:none;color:#00e5ff;font-weight:700;font-size:11px;white-space:nowrap;padding-left:0">R' + r + '</td>';
+                h += '<tr><td class="dbRd">R' + r + '</td>';
                 for (var pos = 0; pos < n; pos++) {
                     var slot = draftSlotAt(d, (r - 1) * n + pos);
                     if (!slot) {
@@ -14057,14 +14439,45 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             } else {
                 h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:14px;font-weight:700;color:#00e5ff">Available Players</span><span style="font-size:11px;color:' + (myTurn ? '#4f4' : '#888') + '">' + (myTurn ? 'You are on the clock — make your pick!' : 'Waiting for ' + addFlowEsc(onClock ? onClock.team : "") + ' to pick') + '</span></div>';
             }
-            h += '<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">';
-            h += '<input id="draftAvailSearch" class="draftInput" style="flex:1;min-width:180px" type="text" placeholder="Search available players..." autocomplete="off" value="' + addFlowEsc(draftUi.availSearch) + '" oninput="draftOnAvailSearchInput(this.value)">';
-            h += '<select id="draftAvailPos" class="draftInput" onchange="draftOnAvailPosChange(this.value)">';
-            ["All"].concat(DRAFT_POS_LIST).forEach(function(p) {
-                h += '<option value="' + addFlowEsc(p) + '"' + (draftUi.availPos === p ? ' selected' : '') + '>' + (p === "All" ? "All Positions" : p) + '</option>';
-            });
-            h += '</select></div><div id="draftAvailList"></div></div>';
+            h += '<div id="draftAvailControls"></div><div id="draftAvailList"></div></div>';
             return h;
+        }
+
+        function renderDraftAvailableControls() {
+            var el = document.getElementById("draftAvailControls");
+            if (!el) return;
+            var open = !!draftUi.availSearchOpen;
+            var q = String(draftUi.availSearch || "");
+            var posNow = draftUi.availPos || "All";
+            var h = '<div class="draftAvailBar">';
+            h += '<div class="draftPosTabs" role="group" aria-label="Filter available players by position">';
+            ["All"].concat(DRAFT_POS_LIST).forEach(function(p) {
+                var active = posNow === p;
+                h += '<button type="button" class="draftPosTab' + (active ? ' active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '" onclick="draftOnAvailPosChange(\'' + addFlowEsc(p) + '\')">' + (p === "All" ? "All" : addFlowEsc(p)) + '</button>';
+            });
+            h += '</div>';
+            h += '<button type="button" class="draftSearchToggle' + (open || q ? ' active' : '') + '" aria-label="Search available players" aria-expanded="' + (open ? 'true' : 'false') + '" title="Search players" onclick="draftToggleAvailSearch()">';
+            h += '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+            h += '</button></div>';
+            if (open) {
+                h += '<div class="draftSearchRow">';
+                h += '<input id="draftAvailSearch" class="draftInput" type="text" placeholder="Search available players..." autocomplete="off" value="' + addFlowEsc(q) + '" oninput="draftOnAvailSearchInput(this.value)" onkeydown="if(event.key===\'Escape\'){draftToggleAvailSearch(false);}">';
+                h += '<button type="button" class="draftSearchClose" aria-label="Close search" title="Close search" onclick="draftToggleAvailSearch(false)">&times;</button>';
+                h += '</div>';
+            }
+            el.innerHTML = h;
+        }
+
+        function draftToggleAvailSearch(force) {
+            var next = typeof force === "boolean" ? force : !draftUi.availSearchOpen;
+            draftUi.availSearchOpen = next;
+            if (!next) draftUi.availSearch = "";
+            renderDraftAvailableControls();
+            renderDraftAvailableList();
+            if (next) {
+                var inp = document.getElementById("draftAvailSearch");
+                if (inp) inp.focus();
+            }
         }
 
         function draftOnAvailSearchInput(v) {
@@ -14074,6 +14487,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function draftOnAvailPosChange(v) {
             draftUi.availPos = v || "All";
+            renderDraftAvailableControls();
             renderDraftAvailableList();
         }
 
@@ -14881,6 +15295,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (status !== "completed") {
                 h += '<div style="font-size:11px;color:#fa0;background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:12px;line-height:1.4">Player additions and trades are locked until this draft is completed. Lineup moves and drops are still allowed.</div>';
             }
+            if (status === "live" || status === "completed") h += renderDraftOrderPicksCard(d, me);
             h += '<div class="draftCard" style="border-color:' + borderColors[status] + '">';
             if (status === "scheduled") {
                 h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">';
@@ -14985,7 +15400,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if ((d.picks && d.picks.length) || status === "live" || status === "completed") h += renderDraftBoardHtml(d);
             h += renderDraftConfigSection(d, admin);
             body.innerHTML = h;
-            if (status === "live") renderDraftAvailableList();
+            if (status === "live") {
+                renderDraftAvailableControls();
+                renderDraftAvailableList();
+            }
         }
 
         var draftRecapData = null;
@@ -16050,6 +16468,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             draftUi.orderDraft = null;
             draftUi.prefsTeam = "";
             draftUi.availSearch = "";
+            draftUi.availSearchOpen = false;
             draftUi.availPos = "All";
             draftUi.submittingPick = false;
             draftUi.busy = false;
