@@ -2135,6 +2135,15 @@
             color: var(--pos)
         }
 
+        .chatMsg.system.teamAlert.news {
+            background: rgba(var(--accent-rgb), 0.08);
+            border-color: rgba(var(--accent-rgb), 0.35)
+        }
+
+        .chatMsg.system.teamAlert.news .chatMeta {
+            color: var(--accent-heading)
+        }
+
         .chatMsg.system .chatMeta {
             color: var(--accent-heading);
             font-size: 9px;
@@ -7743,6 +7752,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     else pts += stTd * sc.defTd;
                 } else if (krTd || prTd) {
                     pts += krTd * sc.kickRetTD + prTd * sc.puntRetTD;
+                } else if (s.td !== undefined) {
+                    pts += (s.td || 0) * sc.defTd;
                 } else {
                     pts += Math.max(s.def_st_td || 0, s.misc_td || 0) * sc.defTd;
                 }
@@ -18566,7 +18577,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var notifPrefsCache = null;
         function getNotifPrefs() {
             if (notifPrefsCache) return notifPrefsCache;
-            var p = { all: true, trades: true, league: true, waivers: true, chat: true, teamInjury: true, teamTd: true, teamFg: true, teamProj: true };
+            var p = { all: true, trades: true, league: true, waivers: true, chat: true, teamInjury: true, teamTd: true, teamFg: true, teamProj: true, teamNews: true };
             try {
                 var raw = JSON.parse(localStorage.getItem("ffNotifyPrefs") || "{}") || {};
                 Object.keys(p).forEach(function(k) { if (raw[k] === false) p[k] = false; });
@@ -18599,6 +18610,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (t === "team_td") return p.teamTd !== false;
             if (t === "team_fg") return p.teamFg !== false;
             if (t === "team_proj") return p.teamProj !== false;
+            if (t === "team_news") return p.teamNews !== false;
             return notifCategoryAllowed(notifCategoryForAlert(m));
         }
 
@@ -19094,8 +19106,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             } else if (!state.leagueCode) {
                 status = "Join or create a league to enable phone notifications on this device.";
             } else if (hasSub) {
+                var pushCats = ["trades", "league", "waivers", "chat", "teamTd", "teamFg", "teamProj", "teamInjury", "teamNews"];
+                var anyPushCatOn = pushCats.some(function(k) { return prefs[k] !== false; });
                 if (prefs.all === false) status = "Muted — All Notifications is off. Turn it back on above to receive phone alerts.";
-                else if (!prefs.trades && !prefs.league && !prefs.waivers && !prefs.chat) status = "On — but every category above is off, so no phone alerts will be sent.";
+                else if (!anyPushCatOn) status = "On — but every category above is off, so no phone alerts will be sent.";
                 else status = "On for this device — alerts arrive even when AudibleFF is closed or in the background.";
             } else if (pushDisabledByChoice()) {
                 status = "Phone notifications are off on this device.";
@@ -19199,6 +19213,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var mode = String(data.mode || "");
             if (mode === "alerts") {
                 openLeagueChat("alerts");
+            } else if (mode === "team_alerts") {
+                openLeagueChat("team_alerts");
+                if (data.alert && typeof teamAlertsAddServerAlert === "function") teamAlertsAddServerAlert(data.alert);
             } else if (mode === "chat") {
                 var ch = String(data.channel || "league");
                 if (ch === "alerts") ch = "league";
@@ -19216,11 +19233,23 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!mode) return;
             var codeParam = String(params.get("league") || "").toUpperCase();
             var channelParam = params.get("channel") || "league";
+            var launchAlert = null;
+            if (params.get("ta_text")) {
+                launchAlert = {
+                    id: params.get("ta_id") || "",
+                    type: params.get("ta_type") || "team_injury",
+                    text: params.get("ta_text") || "",
+                    player: params.get("ta_player") || "",
+                    pid: params.get("ta_pid") || "",
+                    outcome: params.get("ta_outcome") || "",
+                    ts: Number(params.get("ta_ts")) || Date.now()
+                };
+            }
             try {
                 var u = new URL(window.location.href);
-                u.searchParams.delete("push");
-                u.searchParams.delete("league");
-                u.searchParams.delete("channel");
+                ["push", "league", "channel", "ta_id", "ta_type", "ta_text", "ta_player", "ta_pid", "ta_outcome", "ta_ts"].forEach(function(k) {
+                    u.searchParams.delete(k);
+                });
                 history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash);
             } catch (e) {}
             var tries = 0;
@@ -19245,7 +19274,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     setTimeout(openNow, 250);
                     return;
                 }
-                pushHandleClick({ mode: mode, channel: channelParam, code: codeParam });
+                pushHandleClick({ mode: mode, channel: channelParam, code: codeParam, alert: launchAlert });
             };
             setTimeout(openNow, 350);
         }
@@ -19337,6 +19366,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += notifToggleRowHtml("teamFg", "Kicker Field Goals", "When your kicker makes a field goal.");
             h += notifToggleRowHtml("teamProj", "Over Projection", "When a player on your roster exceeds their projected points.");
             h += notifToggleRowHtml("teamInjury", "Injury Updates", "Injury designation, practice, and IR changes for players on your roster.");
+            h += notifToggleRowHtml("teamNews", "Player News Updates", "Sleeper injury news, notes, and status updates for players on your roster.");
             h += '</div>';
             h += '<div id="notifMutedNote" style="font-size:11px;color:var(--warn);margin-top:8px;display:none">All notifications are currently muted.</div>';
             h += '<div id="pushSettingsBox" style="margin-top:14px;padding:10px;border:1px solid rgba(var(--accent-rgb),0.18);border-radius:8px;background:rgba(var(--accent-rgb),0.04)">' + pushSettingsInnerHtml() + '</div>';
@@ -20489,7 +20519,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!s) return 0;
             var td = 0;
             if (s.def_td !== undefined) td += Number(s.def_td) || 0;
-            else td += (Number(s.pass_int_td) || 0) + (Number(s.def_fum_td) || 0) + (Number(s.fum_rec_td) || 0);
+            else if (s.pass_int_td !== undefined || s.def_fum_td !== undefined || s.fum_rec_td !== undefined) {
+                td += (Number(s.pass_int_td) || 0) + (Number(s.def_fum_td) || 0) + (Number(s.fum_rec_td) || 0);
+            } else if (s.td !== undefined) {
+                td += Number(s.td) || 0;
+            }
             var krTd = s.def_kr_td !== undefined ? (Number(s.def_kr_td) || 0) : (Number(s.kick_ret_td) || 0);
             var prTd = s.def_pr_td !== undefined ? (Number(s.def_pr_td) || 0) : (Number(s.punt_ret_td) || 0);
             if (s.st_td !== undefined) td += Number(s.st_td) || 0;
@@ -23684,6 +23718,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             key: "",
             snapshot: {},
             liveSnapshot: {},
+            newsSnapshot: {},
             alerts: [],
             loaded: false
         };
@@ -23709,6 +23744,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             teamAlertsState.key = key;
             teamAlertsState.snapshot = {};
             teamAlertsState.liveSnapshot = {};
+            teamAlertsState.newsSnapshot = {};
             teamAlertsState.alerts = [];
             teamAlertsState.loaded = true;
             try {
@@ -23718,6 +23754,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (d && typeof d === "object") {
                         if (d.snapshot && typeof d.snapshot === "object") teamAlertsState.snapshot = d.snapshot;
                         if (d.liveSnapshot && typeof d.liveSnapshot === "object") teamAlertsState.liveSnapshot = d.liveSnapshot;
+                        if (d.newsSnapshot && typeof d.newsSnapshot === "object") teamAlertsState.newsSnapshot = d.newsSnapshot;
                         if (Array.isArray(d.alerts)) {
                             teamAlertsState.alerts = d.alerts.filter(function(a) {
                                 return a && a.id && a.ts && a.text;
@@ -23736,6 +23773,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     ts: Date.now(),
                     snapshot: teamAlertsState.snapshot,
                     liveSnapshot: teamAlertsState.liveSnapshot || {},
+                    newsSnapshot: teamAlertsState.newsSnapshot || {},
                     alerts: teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX)
                 }));
             } catch (e) {}
@@ -23948,13 +23986,6 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 parts.push(cur.onIR ? "placed on injured reserve (IR)" : "removed from injured reserve (IR)");
                 if (cur.onIR && outcome === "update") outcome = "ir";
             }
-            if (prev.designation === cur.designation) {
-                if (cur.injury && prev.injury && cur.injury !== prev.injury) {
-                    parts.push("injury listing changed from " + prev.injury + " to " + cur.injury);
-                } else if (cur.injury && !prev.injury) {
-                    parts.push("injury listed as " + cur.injury);
-                }
-            }
             if (!parts.length) return { parts: parts, text: "", outcome: "" };
             var label = cur.name || prev.name || "Player";
             var metaBits = [];
@@ -23962,6 +23993,97 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (cur.pos) metaBits.push(cur.pos);
             if (metaBits.length) label += " (" + metaBits.join(" ") + ")";
             return { parts: parts, text: label + ": " + parts.join("; ") + ".", outcome: outcome };
+        }
+
+        function teamAlertsNewsSnapshot(pl) {
+            pl = pl || {};
+            return {
+                newsUpdated: Number(pl.news_updated) || 0,
+                newsStatus: String(pl.injury_status || "").trim(),
+                newsNotes: String(pl.injury_notes || "").trim(),
+                newsPart: String(pl.injury_body_part || "").trim()
+            };
+        }
+
+        function diffTeamAlertNews(prev, cur, name, pid, pl) {
+            if (!prev || !cur || !pl) return "";
+            var changed = (Number(prev.newsUpdated) || 0) !== (Number(cur.newsUpdated) || 0) ||
+                String(prev.newsStatus || "") !== String(cur.newsStatus || "") ||
+                String(prev.newsNotes || "") !== String(cur.newsNotes || "") ||
+                String(prev.newsPart || "") !== String(cur.newsPart || "");
+            if (!changed) return "";
+            var labelBits = [];
+            var pos = getPidPos(pid) || String(pl.position || "");
+            if (pos === "DEF" || pos === "DST" || pos === "D/ST") pos = "D/ST";
+            else if (pos === "PK") pos = "K";
+            var team = normalizeTeamAbbr(pl.team || "");
+            if (pos) labelBits.push(pos);
+            if (team) labelBits.push(team);
+            var label = name || "Player";
+            if (labelBits.length) label += " (" + labelBits.join(" ") + ")";
+            var desc = injuryDescriptorText(null, pl);
+            var des = injuryDesignationInfo(pl.injury_status);
+            if (des === "Probable") des = "";
+            var detail = "";
+            if (des && desc) detail = des + " — " + desc;
+            else if (desc) detail = desc;
+            else if (des) detail = des;
+            else detail = "Sleeper player news updated";
+            return label + ": news update — " + detail + ".";
+        }
+
+        function teamAlertsIsRecentDuplicate(type, player, text, refTs) {
+            var normText = String(text || "").trim();
+            if (!normText) return false;
+            var normType = String(type || "team_injury");
+            var normPlayer = String(player || "").trim().toLowerCase();
+            var t = Number(refTs) || Date.now();
+            var win = 2 * 60 * 60 * 1000;
+            var list = teamAlertsState.alerts || [];
+            for (var i = list.length - 1; i >= 0; i--) {
+                var a = list[i];
+                if (!a) continue;
+                if (String(a.type || "team_injury") !== normType) continue;
+                if (String(a.player || "").trim().toLowerCase() !== normPlayer) continue;
+                if (String(a.text || "").trim() !== normText) continue;
+                if (Math.abs((Number(a.ts) || 0) - t) <= win) return true;
+            }
+            return false;
+        }
+
+        function teamAlertsAddServerAlert(raw) {
+            if (!raw || typeof raw !== "object") return false;
+            var text = String(raw.text || "").trim();
+            if (!text) return false;
+            var id = String(raw.id || "");
+            if (!id) id = "sta_" + (Number(raw.ts) || Date.now()).toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+            var ts = Number(raw.ts) || Date.now();
+            var type = String(raw.type || "team_injury");
+            if (["team_td", "team_fg", "team_proj", "team_injury", "team_news"].indexOf(type) < 0) type = "team_injury";
+            teamAlertsLoad();
+            for (var i = 0; i < teamAlertsState.alerts.length; i++) {
+                if (teamAlertsState.alerts[i] && teamAlertsState.alerts[i].id === id) return false;
+            }
+            if (teamAlertsIsRecentDuplicate(type, String(raw.player || ""), text, ts)) return false;
+            teamAlertsState.alerts.push({
+                id: id,
+                ts: ts,
+                player: String(raw.player || ""),
+                pid: raw.pid ? String(raw.pid) : "",
+                text: text.slice(0, 500),
+                outcome: String(raw.outcome || ""),
+                type: type
+            });
+            teamAlertsState.alerts.sort(function(a, b) { return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+            teamAlertsState.alerts = teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX);
+            teamAlertsSave();
+            if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+            var modal = document.getElementById("chatModal");
+            if (modal && modal.classList.contains("show") && chatState.channel === "team_alerts") {
+                if (typeof chatRenderTabs === "function") chatRenderTabs();
+                if (typeof chatRender === "function") chatRender();
+            }
+            return true;
         }
 
         function teamAlertsEvaluateLive() {
@@ -24059,7 +24181,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     dirty = true;
                 }
             });
+            var nowLive = Date.now();
             newAlerts.forEach(function(a) {
+                if (teamAlertsIsRecentDuplicate(a.type || "team_injury", a.player, a.text, nowLive)) return;
                 var ts = teamAlertsNextTs();
                 var entry = {
                     id: "ta_" + ts.toString(36) + "_" + (seq++) + "_" + Math.random().toString(36).slice(2, 7),
@@ -24080,10 +24204,73 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (newAlerts.length) teamAlertsNotifyNew(newAlerts);
         }
 
+        function teamAlertsEvaluateNews() {
+            if (!state.players || !Object.keys(state.players).length) return;
+            var roster = state.roster || [];
+            if (!roster.length) return;
+            teamAlertsLoad();
+            if (!teamAlertsState.newsSnapshot || typeof teamAlertsState.newsSnapshot !== "object") teamAlertsState.newsSnapshot = {};
+            var newsSnap = teamAlertsState.newsSnapshot;
+            var pidIndex = buildPidIndex();
+            var rosterKeys = {};
+            roster.forEach(function(n) {
+                var k = teamAlertsRosterKey(n);
+                if (k) rosterKeys[k] = n;
+            });
+            var dirty = false;
+            Object.keys(newsSnap).forEach(function(k) {
+                if (!rosterKeys[k]) {
+                    delete newsSnap[k];
+                    dirty = true;
+                }
+            });
+            var newAlerts = [];
+            roster.forEach(function(name, idx) {
+                var key = teamAlertsRosterKey(name);
+                if (!key) return;
+                var pid = pidIndex[name] || getPlayerPidByName(name);
+                var pl = pid ? state.players[pid] : null;
+                if (!pl) return;
+                var prevNews = newsSnap[key] || null;
+                var curNews = teamAlertsNewsSnapshot(pl);
+                if (!prevNews) {
+                    newsSnap[key] = curNews;
+                    dirty = true;
+                    return;
+                }
+                var newsText = diffTeamAlertNews(prevNews, curNews, name, pid, pl);
+                if (newsText && !teamAlertsIsRecentDuplicate("team_news", name, newsText, Date.now())) {
+                    var newsTs = teamAlertsNextTs();
+                    var newsEntry = {
+                        id: "ta_" + newsTs.toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 7),
+                        ts: newsTs,
+                        player: name,
+                        pid: pid,
+                        text: newsText,
+                        outcome: "news",
+                        type: "team_news"
+                    };
+                    teamAlertsState.alerts.push(newsEntry);
+                    newAlerts.push(newsEntry);
+                }
+                if (JSON.stringify(prevNews) !== JSON.stringify(curNews)) {
+                    newsSnap[key] = curNews;
+                    dirty = true;
+                }
+            });
+            if (newAlerts.length) {
+                teamAlertsState.alerts = teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX);
+                dirty = true;
+            }
+            if (dirty) teamAlertsSave();
+            if (newAlerts.length) teamAlertsNotifyNew(newAlerts);
+        }
+
         function teamAlertsEvaluate() {
             if (teamAlertsEvaluating) return;
             if (!state.players || !Object.keys(state.players).length) return;
             teamAlertsEvaluateLive();
+            teamAlertsEvaluateNews();
             if (!state.injuryLoaded) return;
             var meta = state.injuryReports && state.injuryReports.meta;
             var curSeason = String(state.nflSeason || getSeason());
@@ -24122,7 +24309,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                         return;
                     }
                     var changes = diffTeamAlertSnapshot(prev, cur);
-                    if (changes.parts.length) {
+                    if (changes.parts.length && !teamAlertsIsRecentDuplicate("team_injury", name, changes.text, Date.now())) {
                         var ts = teamAlertsNextTs();
                         var entry = {
                             id: "ta_" + ts.toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 7),
@@ -24771,7 +24958,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var lockEl = document.getElementById("chatLock");
             if (lockEl) {
                 lockEl.textContent = isTeamAlerts
-                    ? "Touchdowns, field goals, projections, and injuries for your roster · stored on this device"
+                    ? "Touchdowns, field goals, projections, injuries, and player news for your roster · stored on this device"
                     : "🔒 End-to-end encrypted · only your league can read these messages";
             }
             if (!state.leagueCode && !isTeamAlerts) {
@@ -24782,12 +24969,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (isTeamAlerts) {
                 var taList = teamAlertsMessages();
                 if (!taList.length) {
-                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Touchdowns, field goals, players beating projections, and injury updates for your roster will show up here.</div>';
+                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Touchdowns, field goals, players beating projections, injury updates, and player news for your roster will show up here.</div>';
                 } else {
                     var th = "";
                     taList.forEach(function(m) {
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : (m.outcome === "td" ? " td" : ""));
+                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : ((m.outcome === "td" || m.outcome === "fg" || m.outcome === "proj") ? " td" : (m.outcome === "news" ? " news" : "")));
                         th += '<div class="chatMsg theirs system teamAlert' + ocls + '"><div class="chatMeta">' + chatEsc(chatAlertLabel(m)) + ' · ' + t + '</div>' + chatEsc(m.text) + '</div>';
                     });
                     el.innerHTML = th;
