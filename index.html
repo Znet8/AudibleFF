@@ -1,4 +1,40 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>AudibleFF - Advanced Fantasy Football</title>
+    <meta id="metaThemeColor" name="theme-color" content="#0a1515">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AudibleFF">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            color-scheme: dark;
+            --bg-top: #0f2626;
+            --bg-bottom: #0a1515;
+            --bg-top-rgb: 15, 38, 38;
+            --bg-mobile-top: #1a3535;
+            --bg-mobile-bottom: #122020;
+            --surface-1: #0a1a1a;
+            --surface-2: #1a2a2a;
+            --surface-3: #2a3a3a;
+            --surface-active: #2a4a4a;
+            --surface-sticky: #122626;
+            --surface-sticky-alt: #142a2b;
+            --surface-table-head: #122323;
+            --surface-disabled: #243030;
+            --surface-row-self: #101e1e;
+            --surface-row-even: #0e1c1c;
+            --surface-neutral: #3a5252;
+
 <html>
 
 <head>
@@ -2088,6 +2124,15 @@
 
         .chatMsg.system.teamAlert.ir .chatMeta {
             color: var(--neg)
+        }
+
+        .chatMsg.system.teamAlert.td {
+            background: rgba(68, 255, 68, 0.06);
+            border-color: rgba(68, 255, 68, 0.35)
+        }
+
+        .chatMsg.system.teamAlert.td .chatMeta {
+            color: var(--pos)
         }
 
         .chatMsg.system .chatMeta {
@@ -18521,7 +18566,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var notifPrefsCache = null;
         function getNotifPrefs() {
             if (notifPrefsCache) return notifPrefsCache;
-            var p = { all: true, trades: true, league: true, waivers: true, chat: true };
+            var p = { all: true, trades: true, league: true, waivers: true, chat: true, teamInjury: true, teamTd: true, teamFg: true, teamProj: true };
             try {
                 var raw = JSON.parse(localStorage.getItem("ffNotifyPrefs") || "{}") || {};
                 Object.keys(p).forEach(function(k) { if (raw[k] === false) p[k] = false; });
@@ -18548,12 +18593,18 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function notifAlertAllowed(m) {
             if (!notifCategoryAllowed("all")) return false;
+            var t = String((m && m.type) || "").toLowerCase();
+            var p = getNotifPrefs();
+            if (t === "team_injury") return p.teamInjury !== false;
+            if (t === "team_td") return p.teamTd !== false;
+            if (t === "team_fg") return p.teamFg !== false;
+            if (t === "team_proj") return p.teamProj !== false;
             return notifCategoryAllowed(notifCategoryForAlert(m));
         }
 
         function notifMessageAllowed(m) {
             if (!m) return true;
-            if (m.teamAlert || m.channel === "team_alerts") return notifAlertAllowed({ type: "team_injury" });
+            if (m.teamAlert || m.channel === "team_alerts") return notifAlertAllowed(m);
             if (m.system || m.channel === "alerts") return notifAlertAllowed(m);
             if (m.trade || m.tradeId || String(m.type || "").toLowerCase() === "trade") return notifCategoryAllowed("trades");
             return notifCategoryAllowed("chat");
@@ -19279,6 +19330,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += notifToggleRowHtml("league", "League Updates", "Rule changes, schedule changes, and league announcements.");
             h += notifToggleRowHtml("waivers", "Waivers &amp; Free Agency", "Waiver claims and free agent adds.");
             h += notifToggleRowHtml("chat", "League Chat &amp; DMs", "Unread badges for new league chat and direct messages.");
+            h += '</div>';
+            h += '<div style="margin-top:14px;padding-left:10px;border-left:2px solid rgba(var(--accent-rgb),0.2)">';
+            h += '<div style="font-size:11px;color:var(--text-soft);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-top:4px">Team Alerts</div>';
+            h += notifToggleRowHtml("teamTd", "Touchdowns", "When a player on your roster scores a touchdown.");
+            h += notifToggleRowHtml("teamFg", "Kicker Field Goals", "When your kicker makes a field goal.");
+            h += notifToggleRowHtml("teamProj", "Over Projection", "When a player on your roster exceeds their projected points.");
+            h += notifToggleRowHtml("teamInjury", "Injury Updates", "Injury designation, practice, and IR changes for players on your roster.");
             h += '</div>';
             h += '<div id="notifMutedNote" style="font-size:11px;color:var(--warn);margin-top:8px;display:none">All notifications are currently muted.</div>';
             h += '<div id="pushSettingsBox" style="margin-top:14px;padding:10px;border:1px solid rgba(var(--accent-rgb),0.18);border-radius:8px;background:rgba(var(--accent-rgb),0.04)">' + pushSettingsInnerHtml() + '</div>';
@@ -23625,6 +23683,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         var teamAlertsState = {
             key: "",
             snapshot: {},
+            liveSnapshot: {},
             alerts: [],
             loaded: false
         };
@@ -23649,6 +23708,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!force && teamAlertsState.loaded && teamAlertsState.key === key) return;
             teamAlertsState.key = key;
             teamAlertsState.snapshot = {};
+            teamAlertsState.liveSnapshot = {};
             teamAlertsState.alerts = [];
             teamAlertsState.loaded = true;
             try {
@@ -23657,6 +23717,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var d = JSON.parse(raw);
                     if (d && typeof d === "object") {
                         if (d.snapshot && typeof d.snapshot === "object") teamAlertsState.snapshot = d.snapshot;
+                        if (d.liveSnapshot && typeof d.liveSnapshot === "object") teamAlertsState.liveSnapshot = d.liveSnapshot;
                         if (Array.isArray(d.alerts)) {
                             teamAlertsState.alerts = d.alerts.filter(function(a) {
                                 return a && a.id && a.ts && a.text;
@@ -23674,6 +23735,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     v: 1,
                     ts: Date.now(),
                     snapshot: teamAlertsState.snapshot,
+                    liveSnapshot: teamAlertsState.liveSnapshot || {},
                     alerts: teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX)
                 }));
             } catch (e) {}
@@ -23690,7 +23752,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     channel: "team_alerts",
                     system: true,
                     teamAlert: true,
-                    type: "team_injury",
+                    type: a.type || "team_injury",
                     player: a.player,
                     pid: a.pid,
                     outcome: a.outcome || ""
@@ -23715,10 +23777,11 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function teamAlertsUnread() {
             teamAlertsLoad();
-            if (typeof notifAlertAllowed === "function" && !notifAlertAllowed({ type: "team_injury" })) return false;
             var seenTs = teamAlertsSeenTs();
             return teamAlertsState.alerts.some(function(a) {
-                return Number(a.ts) > seenTs;
+                if (Number(a.ts) <= seenTs) return false;
+                if (typeof notifAlertAllowed === "function" && !notifAlertAllowed({ type: a.type || "team_injury" })) return false;
+                return true;
             });
         }
 
@@ -23901,9 +23964,126 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return { parts: parts, text: label + ": " + parts.join("; ") + ".", outcome: outcome };
         }
 
+        function teamAlertsEvaluateLive() {
+            if (!state.players || !Object.keys(state.players).length) return;
+            var season = String(state.nflSeason || getSeason());
+            var week = Number(state.nflWeek || 0);
+            if (!season || !week) return;
+            var weekKey = season + "|" + week;
+            if (String(state.liveWeekStatsKey || "") !== weekKey || !state.liveWeekStats) return;
+            var roster = state.roster || [];
+            if (!roster.length) return;
+            teamAlertsLoad();
+            var liveSnap = teamAlertsState.liveSnapshot;
+            if (!liveSnap || typeof liveSnap !== "object") liveSnap = teamAlertsState.liveSnapshot = {};
+            var pidIndex = buildPidIndex();
+            var projReady = String(state.projectionsKey || "") === weekKey && !!state.projections;
+            var rosterKeys = {};
+            var entries = [];
+            roster.forEach(function(name, idx) {
+                var key = teamAlertsRosterKey(name);
+                if (!key) return;
+                rosterKeys[key] = name;
+                var pid = pidIndex[name] || getPlayerPidByName(name);
+                if (!pid || !state.players[pid]) return;
+                entries.push({ key: key, name: name, pid: pid, idx: idx });
+            });
+            var dirty = false;
+            Object.keys(liveSnap).forEach(function(k) {
+                if (!rosterKeys[k]) {
+                    delete liveSnap[k];
+                    dirty = true;
+                }
+            });
+            var newAlerts = [];
+            var seq = 0;
+            entries.forEach(function(e) {
+                var pid = e.pid;
+                var name = e.name;
+                var pl = state.players[pid];
+                var pos = getPidPos(pid) || "";
+                var raw = state.liveWeekStats[pid] || null;
+                var td = raw ? playerTouchdownCount(raw, pos) : 0;
+                var fgm = (raw && pos === "K") ? (Number(raw.fgm) || 0) : 0;
+                var pts = raw ? scorePlayer(raw) : 0;
+                var proj = projReady ? getProjPts(state.projections[pid]) : 0;
+                var overNow = !!(raw && proj > 0 && pts > proj);
+                var prev = liveSnap[e.key];
+                if (!prev || prev.weekKey !== weekKey) {
+                    liveSnap[e.key] = { weekKey: weekKey, td: td, fgm: fgm, over: overNow };
+                    dirty = true;
+                    return;
+                }
+                var prevTd = Number(prev.td) || 0;
+                var prevFgm = Number(prev.fgm) || 0;
+                var prevOver = !!prev.over;
+                var curOver = prevOver || overNow;
+                var team = normalizeTeamAbbr(pl.team || "");
+                var posLabel = pos || "";
+                var meta = [];
+                if (posLabel) meta.push(posLabel);
+                if (team) meta.push(team);
+                var label = name + (meta.length ? " (" + meta.join(" ") + ")" : "");
+                if (td > prevTd) {
+                    var tdDelta = td - prevTd;
+                    newAlerts.push({
+                        type: "team_td",
+                        outcome: "td",
+                        player: name,
+                        pid: pid,
+                        text: label + " scored " + (tdDelta > 1 ? tdDelta + " touchdowns" : "a touchdown") + " (" + td + " this week)."
+                    });
+                }
+                if (pos === "K" && fgm > prevFgm) {
+                    var fgDelta = fgm - prevFgm;
+                    var fga = raw && raw.fga !== undefined && raw.fga !== null ? (Number(raw.fga) || 0) : fgm;
+                    newAlerts.push({
+                        type: "team_fg",
+                        outcome: "fg",
+                        player: name,
+                        pid: pid,
+                        text: label + " made " + (fgDelta > 1 ? fgDelta + " field goals" : "a field goal") + " (" + fgm + "/" + fga + " FG)."
+                    });
+                }
+                if (!prevOver && overNow) {
+                    newAlerts.push({
+                        type: "team_proj",
+                        outcome: "proj",
+                        player: name,
+                        pid: pid,
+                        text: label + " went over their projection: " + pts.toFixed(1) + " pts (proj " + proj.toFixed(1) + ")."
+                    });
+                }
+                if (prev.td !== td || prev.fgm !== fgm || prev.over !== curOver) {
+                    liveSnap[e.key] = { weekKey: weekKey, td: td, fgm: fgm, over: curOver };
+                    dirty = true;
+                }
+            });
+            newAlerts.forEach(function(a) {
+                var ts = teamAlertsNextTs();
+                var entry = {
+                    id: "ta_" + ts.toString(36) + "_" + (seq++) + "_" + Math.random().toString(36).slice(2, 7),
+                    ts: ts,
+                    player: a.player,
+                    pid: a.pid,
+                    text: a.text,
+                    outcome: a.outcome || "",
+                    type: a.type || "team_injury"
+                };
+                teamAlertsState.alerts.push(entry);
+            });
+            if (newAlerts.length) {
+                teamAlertsState.alerts = teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX);
+                dirty = true;
+            }
+            if (dirty) teamAlertsSave();
+            if (newAlerts.length) teamAlertsNotifyNew(newAlerts);
+        }
+
         function teamAlertsEvaluate() {
             if (teamAlertsEvaluating) return;
             if (!state.players || !Object.keys(state.players).length) return;
+            teamAlertsEvaluateLive();
             if (!state.injuryLoaded) return;
             var meta = state.injuryReports && state.injuryReports.meta;
             var curSeason = String(state.nflSeason || getSeason());
@@ -23927,7 +24107,6 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     }
                 });
                 var newAlerts = [];
-                var now = Date.now();
                 roster.forEach(function(name, idx) {
                     var key = teamAlertsRosterKey(name);
                     if (!key) return;
@@ -23944,13 +24123,15 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     }
                     var changes = diffTeamAlertSnapshot(prev, cur);
                     if (changes.parts.length) {
+                        var ts = teamAlertsNextTs();
                         var entry = {
-                            id: "ta_" + now.toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 7),
-                            ts: now + idx,
+                            id: "ta_" + ts.toString(36) + "_" + idx + "_" + Math.random().toString(36).slice(2, 7),
+                            ts: ts,
                             player: name,
                             pid: pid,
                             text: changes.text,
-                            outcome: changes.outcome || "update"
+                            outcome: changes.outcome || "update",
+                            type: "team_injury"
                         };
                         teamAlertsState.alerts.push(entry);
                         newAlerts.push(entry);
@@ -23971,6 +24152,16 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             }
         }
 
+        function teamAlertsNextTs() {
+            var max = 0;
+            for (var i = 0; i < teamAlertsState.alerts.length; i++) {
+                var t = Number(teamAlertsState.alerts[i] && teamAlertsState.alerts[i].ts) || 0;
+                if (t > max) max = t;
+            }
+            var now = Date.now();
+            return now > max ? now : max + 1;
+        }
+
         function teamAlertsNotifyNew(newAlerts) {
             if (!newAlerts || !newAlerts.length) return;
             if (typeof chatUpdateUnread === "function") chatUpdateUnread();
@@ -23981,9 +24172,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 chatRender();
                 return;
             }
-            if (typeof notifAlertAllowed === "function" && !notifAlertAllowed({ type: "team_injury" })) return;
-            var newest = newAlerts[newAlerts.length - 1];
-            var toastText = newAlerts.length === 1 ? newest.text : newAlerts.length + " roster injury updates — " + newest.text;
+            var allowed = newAlerts.filter(function(a) {
+                if (typeof notifAlertAllowed !== "function") return true;
+                return notifAlertAllowed({ type: (a && a.type) || "team_injury" });
+            });
+            if (!allowed.length) return;
+            var newest = allowed[allowed.length - 1];
+            var toastText = allowed.length === 1 ? newest.text : allowed.length + " team alerts — " + newest.text;
             if (typeof showTradeToast === "function") showTradeToast(toastText, "", "team_alerts");
         }
 
@@ -24576,7 +24771,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var lockEl = document.getElementById("chatLock");
             if (lockEl) {
                 lockEl.textContent = isTeamAlerts
-                    ? "Injury updates for players on your roster · stored on this device"
+                    ? "Touchdowns, field goals, projections, and injuries for your roster · stored on this device"
                     : "🔒 End-to-end encrypted · only your league can read these messages";
             }
             if (!state.leagueCode && !isTeamAlerts) {
@@ -24587,12 +24782,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (isTeamAlerts) {
                 var taList = teamAlertsMessages();
                 if (!taList.length) {
-                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Injury designation, practice, and IR changes for players on your roster will show up here.</div>';
+                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Touchdowns, field goals, players beating projections, and injury updates for your roster will show up here.</div>';
                 } else {
                     var th = "";
                     taList.forEach(function(m) {
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : "");
+                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : (m.outcome === "td" ? " td" : ""));
                         th += '<div class="chatMsg theirs system teamAlert' + ocls + '"><div class="chatMeta">' + chatEsc(chatAlertLabel(m)) + ' · ' + t + '</div>' + chatEsc(m.text) + '</div>';
                     });
                     el.innerHTML = th;
