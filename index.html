@@ -1077,6 +1077,77 @@
             color: var(--text-faint)
         }
 
+        .muStats {
+            max-width: 100%;
+            margin-top: 2px;
+            font-size: 10px;
+            font-weight: 400;
+            line-height: 1.35;
+            color: var(--text-cool);
+            white-space: normal;
+            overflow-wrap: break-word
+        }
+
+        .muCell.muHasBall {
+            background: rgba(255, 204, 51, 0.14);
+            box-shadow: inset 0 0 0 1px rgba(255, 204, 51, 0.38);
+            border-radius: 7px
+        }
+
+        .muCell.muHasBall .muName {
+            color: var(--warn)
+        }
+
+        .muCell.muRedZone {
+            background: rgba(255, 68, 68, 0.16);
+            box-shadow: inset 0 0 0 1px rgba(255, 90, 90, 0.45);
+            border-radius: 7px
+        }
+
+        .muCell.muRedZone .muName {
+            color: var(--neg-soft)
+        }
+
+        .muCell.muTd {
+            background: rgba(68, 255, 68, 0.15);
+            box-shadow: inset 0 0 0 1px rgba(90, 255, 110, 0.48);
+            border-radius: 7px
+        }
+
+        .muCell.muTd .muName {
+            color: var(--pos)
+        }
+
+        .muCell.muTd .muPts.hasScore {
+            color: var(--pos)
+        }
+
+        .muNameLine {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            max-width: 100%;
+            min-width: 0
+        }
+
+        .muCellRight .muNameLine {
+            flex-direction: row-reverse
+        }
+
+        .muNameLine .muName {
+            min-width: 0
+        }
+
+        .muTdBadge {
+            flex-shrink: 0;
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: 0.4px;
+            color: var(--pos);
+            white-space: nowrap
+        }
+
         .muPts {
             flex-shrink: 0;
             min-width: 36px;
@@ -1154,6 +1225,153 @@
 
         .muRowBench {
             background: rgba(var(--accent-rgb), 0.02)
+        }
+
+        .muPtsCol {
+            flex-shrink: 0;
+            min-width: 46px;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15
+        }
+
+        .muCellLeft .muPtsCol {
+            align-items: flex-end;
+            text-align: right
+        }
+
+        .muCellRight .muPtsCol {
+            align-items: flex-start;
+            text-align: left
+        }
+
+        .muProj {
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .muHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 0 4px
+        }
+
+        .muTeam {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1
+        }
+
+        .muTeamLeft {
+            justify-content: flex-start
+        }
+
+        .muTeamRight {
+            justify-content: flex-end;
+            text-align: right
+        }
+
+        .muTeamName {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .muSideTag {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 400
+        }
+
+        .muScoreboard {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0
+        }
+
+        .muTeamScore {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.15;
+            min-width: 48px
+        }
+
+        .muTeamTotal {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-strong);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .muTeamProj {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .muVs {
+            font-size: 12px;
+            color: var(--text-muted);
+            flex-shrink: 0
+        }
+
+        @media(max-width:560px) {
+            .muHeader {
+                gap: 4px;
+                padding: 0 2px
+            }
+
+            .muTeam {
+                gap: 5px
+            }
+
+            .muTeamName {
+                font-size: 14px
+            }
+
+            .muScoreboard {
+                gap: 6px
+            }
+
+            .muTeamScore {
+                min-width: 42px
+            }
+
+            .muTeamTotal {
+                font-size: 16px
+            }
+
+            .muCell {
+                gap: 5px
+            }
+
+            .muCellLeft {
+                padding-right: 4px
+            }
+
+            .muCellRight {
+                padding-left: 4px
+            }
+
+            .muPtsCol {
+                min-width: 40px
+            }
         }
 
         .bad {
@@ -5372,6 +5590,7 @@
             tab: "All",
             players: {},
             projections: {},
+            projectionsKey: "",
             seasonProjections: {},
             seasonStats: {},
             seasonWeekly: {},
@@ -8907,6 +9126,41 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return null;
         }
 
+        function parseScoreboardSituation(c) {
+            var out = { possession: "", redZone: false };
+            var sit = c && c.situation;
+            if (!sit || typeof sit !== "object") {
+                // Some scoreboard payloads only flag possession on the competitor.
+                var comps0 = (c && c.competitors) || [];
+                for (var j = 0; j < comps0.length; j++) {
+                    if (comps0[j] && comps0[j].possession === true && comps0[j].team) {
+                        out.possession = normalizeTeamAbbr(comps0[j].team.abbreviation);
+                        break;
+                    }
+                }
+                return out;
+            }
+            out.redZone = !!(sit.isRedZone || sit.redZone);
+            var rawPoss = sit.possession;
+            if (rawPoss && typeof rawPoss === "object") {
+                rawPoss = rawPoss.id !== undefined ? rawPoss.id : (rawPoss.abbreviation || "");
+            }
+            var comps = c.competitors || [];
+            for (var i = 0; i < comps.length; i++) {
+                var x = comps[i];
+                if (!x || !x.team) continue;
+                if (rawPoss !== undefined && rawPoss !== null && rawPoss !== "" &&
+                    (String(x.team.id) === String(rawPoss) || normalizeTeamAbbr(x.team.abbreviation) === normalizeTeamAbbr(rawPoss))) {
+                    out.possession = normalizeTeamAbbr(x.team.abbreviation);
+                    break;
+                }
+                if (x.possession === true && !out.possession) {
+                    out.possession = normalizeTeamAbbr(x.team.abbreviation);
+                }
+            }
+            return out;
+        }
+
         function parseScoreboardGames(sb) {
             var games = [];
             var ev = (sb && sb.events) || [];
@@ -8924,6 +9178,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
                 });
                 if (!ht || !at) return;
+                var sit = parseScoreboardSituation(c);
                 games.push({
                     home: normalizeTeamAbbr(ht.abbreviation),
                     away: normalizeTeamAbbr(at.abbreviation),
@@ -8937,7 +9192,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     clock: e.status ? (e.status.displayClock || "") : "",
                     shortDetail: e.status && e.status.type ? (e.status.type.shortDetail || "") : "",
                     homeScore: hs,
-                    awayScore: as
+                    awayScore: as,
+                    possession: sit.possession,
+                    redZone: sit.redZone
                 });
             });
             return games;
@@ -9024,6 +9281,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 } else {
                     console.warn("Projection fetch failed for week", week);
                 }
+                state.projectionsKey = season + "|" + week;
                 state.seasonStats = base[2] || {};
                 state.weeksElapsed = week;
                 state.seasonProjections = base[3] || {};
@@ -9152,30 +9410,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         async function refreshGameStatus(season, week) {
             try {
                 var sb = await fetchWithTimeout(WORKER_URL + "espn/scoreboard?season=" + season + "&week=" + week, 15000).then(function(r) { return r.json(); });
-                var games = [];
-                (sb.events || []).forEach(function(e) {
-                    var c = e.competitions[0];
-                    var ht = "", at = "", hs = "", as = "";
-                    c.competitors.forEach(function(x) {
-                        if (x.homeAway === "home") { ht = x.team; hs = x.score || ""; }
-                        if (x.homeAway === "away") { at = x.team; as = x.score || ""; }
-                    });
-                    games.push({
-                        home: normalizeTeamAbbr(ht.abbreviation),
-                        away: normalizeTeamAbbr(at.abbreviation),
-                        homeName: ht.displayName,
-                        awayName: at.displayName,
-                        date: new Date(e.date),
-                        venue: c.venue ? c.venue.fullName : "",
-                        state: e.status && e.status.type ? e.status.type.state : "pre",
-                        completed: e.status && e.status.type ? !!e.status.type.completed : false,
-                        period: e.status ? e.status.period : null,
-                        clock: e.status ? (e.status.displayClock || "") : "",
-                        shortDetail: e.status && e.status.type ? (e.status.type.shortDetail || "") : "",
-                        homeScore: hs,
-                        awayScore: as
-                    });
-                });
+                var games = parseScoreboardGames(sb);
                 if (games.length) state.games = games;
             } catch (err) {}
         }
@@ -17526,10 +17761,61 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var matchupScoreCache = {};
         var matchupScoreLoading = {};
         var matchupScoreFailed = {};
+        var matchupProjectionCache = {};
+        var matchupProjectionLoading = {};
+        var matchupProjectionFailed = {};
 
         function matchupViewActive() {
             var btn = document.getElementById("matchupBtn");
             return !!(btn && btn.classList.contains("active"));
+        }
+
+        function parseMatchupProjectionData(data) {
+            var map = {};
+            if (Array.isArray(data)) {
+                data.forEach(function(entry) {
+                    if (!entry || !entry.player_id) return;
+                    map[entry.player_id] = entry.stats || entry;
+                });
+            } else if (data && typeof data === "object") {
+                Object.keys(data).forEach(function(pid) {
+                    var d = data[pid];
+                    if (d && typeof d === "object") map[pid] = d.stats || d;
+                });
+            }
+            return map;
+        }
+
+        function matchupEnsureProjections(season, week, forceRefresh) {
+            var key = String(season) + "|" + String(week);
+            if (String(state.projectionsKey || "") === key && state.projections && Object.keys(state.projections).length) {
+                return state.projections;
+            }
+            var hasCached = Object.prototype.hasOwnProperty.call(matchupProjectionCache, key);
+            var cached = hasCached ? matchupProjectionCache[key] : null;
+            var shouldStart = false;
+            if (forceRefresh) {
+                shouldStart = !matchupProjectionLoading[key];
+                if (shouldStart) delete matchupProjectionFailed[key];
+            } else if (!hasCached && !matchupProjectionLoading[key] && !matchupProjectionFailed[key]) {
+                shouldStart = true;
+            }
+            if (shouldStart) {
+                matchupProjectionLoading[key] = true;
+                var reqSeason = season;
+                var reqWeek = week;
+                fetchJsonDedup(WORKER_URL + "sleeper/projections/nfl/" + season + "/" + week + "?season_type=regular", 15000).then(function(data) {
+                    if (matchupProjectionLoading[key]) delete matchupProjectionLoading[key];
+                    matchupProjectionCache[key] = parseMatchupProjectionData(data);
+                    if (matchupViewActive() && matchupViewData && String(matchupViewSeason) === String(reqSeason) && Number(matchupViewWeek) === Number(reqWeek)) {
+                        try { renderMatchupViewFromData(matchupViewData, matchupViewWeek, matchupViewTeam); } catch (e) {}
+                    }
+                }).catch(function() {
+                    if (matchupProjectionLoading[key]) delete matchupProjectionLoading[key];
+                    matchupProjectionFailed[key] = true;
+                });
+            }
+            return cached;
         }
 
         function matchupEnsureScores(season, week, forceRefresh) {
@@ -17588,6 +17874,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             matchupViewSelKey = "";
             matchupViewSelContext = "";
             renderMatchupView();
+            var liveCtx = getNflSeasonContext();
+            if (Number(getViewWeek()) === Number(liveCtx.week)) {
+                refreshGameStatus(liveCtx.season, liveCtx.week).then(function() {
+                    if (!matchupViewActive() || !matchupViewData) return;
+                    if (Number(matchupViewWeek) !== Number(liveCtx.week) || String(matchupViewSeason) !== String(liveCtx.season)) return;
+                    try { renderMatchupViewFromData(matchupViewData, matchupViewWeek, matchupViewTeam, false); } catch (e) {}
+                });
+            }
         }
 
         function getMatchupWeekGames(data, week) {
@@ -17710,10 +18004,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     return (mcfg[key] !== undefined && mcfg[key] !== null && isFinite(v)) ? v : fallback;
                 }
                 var weeklyRaw = matchupEnsureScores(leagueSeason, cur, !!freshScores);
+                var projectionRaw = matchupEnsureProjections(leagueSeason, cur, !!freshScores);
+                var matchupLiveCtx = getNflSeasonContext();
+                var matchupLiveWeekOk = Number(cur) === Number(matchupLiveCtx.week) && String(leagueSeason) === String(matchupLiveCtx.season);
                 var pidIndex = buildPidIndex();
                 var playerInfoCache = {};
                 function getMatchupPlayerInfo(name) {
-                    if (!name) return { name: "", pid: "", pos: "", score: 0, known: true, empty: true, text: "–" };
+                    if (!name) return { name: "", pid: "", pos: "", score: 0, known: true, empty: true, text: "–", hasProj: false, proj: 0, projText: "–", statLine: "", liveFx: "", tdCount: 0 };
                     if (playerInfoCache[name]) return playerInfoCache[name];
                     var pid = pidIndex[name] || "";
                     var pos = pid ? getPidPos(pid) : "";
@@ -17731,7 +18028,25 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         score = 0;
                         known = true;
                     }
-                    var info = { name: name, pid: pid, pos: pos, score: score, known: known, empty: false, text: known ? score.toFixed(1) : "–" };
+                    var proj = null;
+                    if (pid && projectionRaw) {
+                        var projStats = projectionRaw[pid];
+                        if (projStats) {
+                            var pv = getProjPts(projStats);
+                            if (isFinite(pv)) proj = pv;
+                        }
+                    }
+                    var liveFx = playerLiveMatchupStatus(pid, pos, raw, matchupLiveWeekOk);
+                    var info = {
+                        name: name, pid: pid, pos: pos, score: score, known: known, empty: false,
+                        text: known ? score.toFixed(1) : "–",
+                        hasProj: proj !== null,
+                        proj: proj !== null ? proj : 0,
+                        projText: proj !== null ? proj.toFixed(1) : "–",
+                        statLine: raw ? formatPlayerStatsLine(raw, pos) : "",
+                        liveFx: liveFx.state,
+                        tdCount: liveFx.tdCount
+                    };
                     playerInfoCache[name] = info;
                     return info;
                 }
@@ -17784,12 +18099,39 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
                 function renderMatchupCell(info, side, better) {
                     var cls = "muCell " + (side === "left" ? "muCellLeft" : "muCellRight") + (better ? " muBetter" : "");
-                    var infoHtml = '<div class="muInfo"><span class="muName' + (info.empty ? " empty" : "") + '">' + (info.empty ? "–" : shortName(info.name)) + '</span>';
+                    var fx = info.liveFx || "";
+                    if (fx === "td") cls += " muTd";
+                    else if (fx === "redzone") cls += " muRedZone";
+                    else if (fx === "ball") cls += " muHasBall";
+                    var tdTitle = info.tdCount > 1 ? info.tdCount + " touchdowns this week" : "Scored a touchdown";
+                    var fxTitle = fx === "td" ? tdTitle : fx === "redzone" ? "In the red zone" : fx === "ball" ? "Offense has the ball" : "";
+                    var nameLine = '<span class="muNameLine"><span class="muName' + (info.empty ? " empty" : "") + '">' + (info.empty ? "–" : shortName(info.name)) + '</span>';
+                    if (fx === "td") nameLine += '<span class="muTdBadge" title="' + tdTitle + '">TD!</span>';
+                    nameLine += '</span>';
+                    var infoHtml = '<div class="muInfo">' + nameLine;
+                    if (info.statLine) infoHtml += '<span class="muStats">' + info.statLine + '</span>';
                     if (better) infoHtml += '<span class="muBetterNote" title="' + String(better.title).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") + '">' + better.text + '</span>';
                     infoHtml += '</div>';
-                    var ptsHtml = '<span class="muPts' + (info.known && !info.empty ? " hasScore" : "") + '">' + info.text + '</span>';
-                    return '<div class="' + cls + '">' + (side === "left" ? infoHtml + ptsHtml : ptsHtml + infoHtml) + '</div>';
+                    var ptsHtml = '<div class="muPtsCol"><span class="muPts' + (info.known && !info.empty ? " hasScore" : "") + '">' + info.text + '</span>';
+                    if (!info.empty) ptsHtml += '<span class="muProj" title="Projected ' + info.projText + '">Proj ' + info.projText + '</span>';
+                    ptsHtml += '</div>';
+                    return '<div class="' + cls + '"' + (fxTitle ? ' title="' + fxTitle + '"' : '') + '>' + (side === "left" ? infoHtml + ptsHtml : ptsHtml + infoHtml) + '</div>';
                 }
+
+                function getMatchupTotals(side) {
+                    var total = 0;
+                    var projTotal = 0;
+                    var projCount = 0;
+                    starterPlan.forEach(function(row) {
+                        var info = getMatchupPlayerInfo(row[side]);
+                        if (info.empty) return;
+                        if (info.known) total += info.score;
+                        if (info.hasProj) { projTotal += info.proj; projCount++; }
+                    });
+                    return { score: total, proj: projCount ? projTotal : null };
+                }
+                var leftTotals = getMatchupTotals("left");
+                var rightTotals = getMatchupTotals("right");
 
                 var h2 = '<div class="matchupTop"><div class="matchupTitle">Week ' + cur + ' Matchup</div>';
                 if (games.length > 1) {
@@ -17810,10 +18152,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (myIdx < 0 && teamName !== "Your Team") {
                     h2 += '<div class="matchupByeNote">You have a bye this week — showing another league matchup.</div>';
                 }
-                h2 += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 4px">';
-                h2 += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-start"><img class="teamLogo" src="' + teamLogoUrl(leftName) + '" alt=""><div style="font-size:16px;font-weight:700;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + leftName + ' <span style="font-size:10px;color:var(--text-muted)">AWAY</span></div></div>';
-                h2 += '<div style="font-size:12px;color:var(--text-muted);padding:0 8px;flex-shrink:0">vs</div>';
-                h2 += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-end;text-align:right"><img class="teamLogo" src="' + teamLogoUrl(rightName) + '" alt=""><div style="font-size:16px;font-weight:700;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + rightName + ' <span style="font-size:10px;color:var(--text-muted)">HOME</span></div></div>';
+                h2 += '<div class="muHeader">';
+                h2 += '<div class="muTeam muTeamLeft"><img class="teamLogo" src="' + teamLogoUrl(leftName) + '" alt=""><div class="muTeamName">' + leftName + ' <span class="muSideTag">AWAY</span></div></div>';
+                h2 += '<div class="muScoreboard">';
+                h2 += '<div class="muTeamScore"><span class="muTeamTotal">' + leftTotals.score.toFixed(1) + '</span><span class="muTeamProj">Proj ' + (leftTotals.proj !== null ? leftTotals.proj.toFixed(1) : "–") + '</span></div>';
+                h2 += '<div class="muVs">vs</div>';
+                h2 += '<div class="muTeamScore"><span class="muTeamTotal">' + rightTotals.score.toFixed(1) + '</span><span class="muTeamProj">Proj ' + (rightTotals.proj !== null ? rightTotals.proj.toFixed(1) : "–") + '</span></div>';
+                h2 += '</div>';
+                h2 += '<div class="muTeam muTeamRight"><div class="muTeamName">' + rightName + ' <span class="muSideTag">HOME</span></div><img class="teamLogo" src="' + teamLogoUrl(rightName) + '" alt=""></div>';
                 h2 += '</div>';
                 h2 += '<div class="muRows">';
                 starterPlan.forEach(function(row) {
@@ -20081,37 +20427,130 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return parts[0].charAt(0).toUpperCase() + ". " + parts.slice(1).join(" ");
         }
 
-        function liveStatLine(pid, pos) {
-            var s = pid ? state.liveWeekStats[pid] : null;
+        function defTouchdownCount(s) {
+            if (!s) return 0;
+            var td = 0;
+            if (s.def_td !== undefined) td += Number(s.def_td) || 0;
+            else td += (Number(s.pass_int_td) || 0) + (Number(s.def_fum_td) || 0) + (Number(s.fum_rec_td) || 0);
+            var krTd = s.def_kr_td !== undefined ? (Number(s.def_kr_td) || 0) : (Number(s.kick_ret_td) || 0);
+            var prTd = s.def_pr_td !== undefined ? (Number(s.def_pr_td) || 0) : (Number(s.punt_ret_td) || 0);
+            if (s.st_td !== undefined) td += Number(s.st_td) || 0;
+            else if (krTd || prTd) td += krTd + prTd;
+            else td += Math.max(Number(s.def_st_td) || 0, Number(s.misc_td) || 0);
+            return td;
+        }
+
+        function formatPlayerStatsLine(s, pos) {
             if (!s) return "";
+            pos = String(pos || "").toUpperCase();
+            if (pos === "DEF" || pos === "DST") pos = "D/ST";
+            if (pos === "PK") pos = "K";
             var bits = [];
+            function add(v, label) {
+                if (v !== undefined && v !== null && v !== "" && Number(v) !== 0) bits.push(v + " " + label);
+            }
+            function add2pt() {
+                var two = (Number(s.pass_2pt) || 0) + (Number(s.rush_2pt) || 0) + (Number(s.rec_2pt) || 0);
+                if (two) bits.push(two + " 2PT");
+            }
             if (pos === "QB") {
-                if (s.pass_yd) bits.push(s.pass_yd + " Pass Yds");
-                if (s.pass_td) bits.push(s.pass_td + " TD");
-                if (s.pass_int) bits.push(s.pass_int + " INT");
-                if (s.rush_yd) bits.push(s.rush_yd + " Rush Yds");
+                if (s.pass_att || s.pass_cmp) bits.push((Number(s.pass_cmp) || 0) + "/" + (Number(s.pass_att) || 0) + " Pass");
+                add(s.pass_yd, "Pass Yds");
+                add(s.pass_td, "Pass TD");
+                add(s.pass_int, "INT");
+                add(s.rush_att, "Rush Att");
+                add(s.rush_yd, "Rush Yds");
+                add(s.rush_td, "Rush TD");
+                add(s.fum_lost, "Fum Lost");
+                add2pt();
             } else if (pos === "RB") {
-                if (s.rush_att) bits.push(s.rush_att + " Att");
-                if (s.rush_yd) bits.push(s.rush_yd + " Yds");
-                if (s.rush_td) bits.push(s.rush_td + " TD");
-                if (s.rec) bits.push(s.rec + " Rec");
-                if (s.rec_yd) bits.push(s.rec_yd + " Rec Yds");
+                add(s.rush_att, "Att");
+                add(s.rush_yd, "Rush Yds");
+                add(s.rush_td, "Rush TD");
+                add(s.rec_tgt, "Tgt");
+                add(s.rec, "Rec");
+                add(s.rec_yd, "Rec Yds");
+                add(s.rec_td, "Rec TD");
+                add(s.fum_lost, "Fum Lost");
+                add2pt();
             } else if (pos === "WR" || pos === "TE") {
-                if (s.rec_tgt) bits.push(s.rec_tgt + " Tgt");
-                if (s.rec) bits.push(s.rec + " Rec");
-                if (s.rec_yd) bits.push(s.rec_yd + " Yds");
-                if (s.rec_td) bits.push(s.rec_td + " TD");
+                add(s.rec_tgt, "Tgt");
+                add(s.rec, "Rec");
+                add(s.rec_yd, "Rec Yds");
+                add(s.rec_td, "Rec TD");
+                add(s.rush_att, "Att");
+                add(s.rush_yd, "Rush Yds");
+                add(s.rush_td, "Rush TD");
+                add(s.fum_lost, "Fum Lost");
+                add2pt();
             } else if (pos === "K") {
-                if (s.fgm) bits.push(s.fgm + " FGM");
-                if (s.xpm) bits.push(s.xpm + " XPM");
-            } else if (pos === "D/ST" || pos === "DEF") {
-                var pa = (s.pts_allow_0||0)+(s.pts_allow_1_6||0)+(s.pts_allow_7_13||0)+(s.pts_allow_14_20||0)+(s.pts_allow_21_27||0);
-                if (pa) bits.push(pa + " Pts Allowed");
-                if (s.sack) bits.push(s.sack + " Sacks");
-                var to = (s.st_ff||0)+(s.def_td||0)+(s.fum_rec_td||0);
-                if (to) bits.push(to + " TO");
+                var fgm = Number(s.fgm) || 0;
+                var fga = s.fga !== undefined && s.fga !== null ? (Number(s.fga) || 0) : fgm;
+                var xpm = Number(s.xpm) || 0;
+                var xpa = s.xpa !== undefined && s.xpa !== null ? (Number(s.xpa) || 0) : xpm;
+                if (fga || fgm) bits.push("FG " + fgm + "/" + fga);
+                if (xpa || xpm) bits.push("XP " + xpm + "/" + xpa);
+                if (Number(s.fgm_lng) > 0) bits.push("Long " + s.fgm_lng);
+            } else if (pos === "D/ST") {
+                if (s.pts_allow !== undefined && s.pts_allow !== null) bits.push(s.pts_allow + " Pts Allowed");
+                if (s.yds_allow !== undefined && s.yds_allow !== null) bits.push(s.yds_allow + " Yds Allowed");
+                add(s.sack !== undefined ? s.sack : s.sacks, "Sacks");
+                add(s.int !== undefined ? s.int : s.def_int, "INT");
+                add(s.fum_rec !== undefined ? s.fum_rec : s.fumble_recoveries, "Fum Rec");
+                var ff = (s.ff !== undefined ? (Number(s.ff) || 0) : (Number(s.st_ff) || 0)) + (Number(s.def_st_ff) || 0) + (Number(s.def_st_fum_rec) || 0);
+                add(ff, "FF");
+                add(defTouchdownCount(s), "TD");
+                add(s.safe !== undefined ? s.safe : s.safety, "Safety");
+                add(s.blk_kick, "Blk Kick");
+                add(s.blk_punt !== undefined ? s.blk_punt : (s.punt_blk !== undefined ? s.punt_blk : (s.def_blk_punt !== undefined ? s.def_blk_punt : s.blocked_punt)), "Blk Punt");
+            } else {
+                return "";
+            }
+            if (pos !== "D/ST") {
+                add(s.fum_rec_td, "Fum Rec TD");
+                add(s.st_td, "ST TD");
             }
             return bits.join(" · ");
+        }
+
+        function playerTouchdownCount(s, pos) {
+            if (!s) return 0;
+            pos = String(pos || "").toUpperCase();
+            if (pos === "DEF" || pos === "DST") pos = "D/ST";
+            if (pos === "D/ST") {
+                return defTouchdownCount(s);
+            }
+            var total = (Number(s.pass_td) || 0) + (Number(s.rush_td) || 0) + (Number(s.rec_td) || 0) + (Number(s.fum_rec_td) || 0);
+            if (s.st_td !== undefined) {
+                total += Number(s.st_td) || 0;
+            } else {
+                var offRet = (Number(s.def_kr_td) || Number(s.kick_ret_td) || 0) + (Number(s.def_pr_td) || Number(s.punt_ret_td) || 0);
+                if (offRet > 0) total += offRet;
+                else total += Number(s.misc_td) || 0;
+            }
+            return total;
+        }
+
+        function playerLiveMatchupStatus(pid, pos, raw, liveWeekOk) {
+            var tdCount = raw ? playerTouchdownCount(raw, pos) : 0;
+            if (tdCount > 0) return { state: "td", tdCount: tdCount };
+            if (!liveWeekOk) return { state: "", tdCount: 0 };
+            var posNorm = normalizeFilterPos(pos);
+            if (posNorm !== "QB" && posNorm !== "RB" && posNorm !== "WR" && posNorm !== "TE" && posNorm !== "FB") {
+                return { state: "", tdCount: 0 };
+            }
+            var pl = pid ? state.players[pid] : null;
+            var team = pl ? normalizeTeamAbbr(pl.team) : "";
+            if (!team) return { state: "", tdCount: 0 };
+            var g = findTeamGame(team);
+            if (!g || g.state !== "in" || g.completed) return { state: "", tdCount: 0 };
+            if (!g.possession || normalizeTeamAbbr(g.possession) !== team) return { state: "", tdCount: 0 };
+            return { state: g.redZone ? "redzone" : "ball", tdCount: 0 };
+        }
+
+        function liveStatLine(pid, pos) {
+            var s = pid ? state.liveWeekStats[pid] : null;
+            return formatPlayerStatsLine(s, pos);
         }
 
         function rosterPlayerPid(name) {
@@ -22402,6 +22841,48 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         var lastLeaguePoll = 0;
         var lastStandingsRender = 0;
         var lastStandingsAutoKey = "";
+        var lastMatchupLivePoll = 0;
+        var lastMatchupStatsPoll = 0;
+        function matchupLiveSituationSig() {
+            var out = [];
+            (state.games || []).forEach(function(g) {
+                if (!g) return;
+                out.push([g.home, g.away, g.state, g.possession || "", g.redZone ? 1 : 0, g.completed ? 1 : 0].join(":"));
+            });
+            return out.join("|");
+        }
+        function matchupLivePollTick() {
+            if (document.hidden) return;
+            if (typeof matchupViewActive !== "function" || !matchupViewActive() || !matchupViewData) return;
+            var ctx = getNflSeasonContext();
+            if (Number(matchupViewWeek) !== Number(ctx.week) || String(matchupViewSeason) !== String(ctx.season)) return;
+            var games = state.games || [];
+            var now = Date.now();
+            var anyLive = false;
+            var anyActiveWindow = false;
+            for (var i = 0; i < games.length; i++) {
+                var g = games[i];
+                if (!g || g.completed || g.state === "post") continue;
+                if (g.state === "in") { anyLive = true; anyActiveWindow = true; break; }
+                var gt = g.date ? g.date.getTime() : 0;
+                if (gt && now >= gt - 15 * 60000 && now <= gt + 4 * 60 * 60000) { anyActiveWindow = true; }
+            }
+            if (!anyActiveWindow) return;
+            if (now - lastMatchupLivePoll >= 20000) {
+                lastMatchupLivePoll = now;
+                var before = matchupLiveSituationSig();
+                refreshGameStatus(ctx.season, ctx.week).then(function() {
+                    if (document.hidden || !matchupViewActive() || !matchupViewData) return;
+                    if (matchupLiveSituationSig() !== before) {
+                        try { renderMatchupViewFromData(matchupViewData, matchupViewWeek, matchupViewTeam, false); } catch (e) {}
+                    }
+                });
+            }
+            if (anyLive && now - lastMatchupStatsPoll >= 60000) {
+                lastMatchupStatsPoll = now;
+                matchupEnsureScores(ctx.season, ctx.week, true);
+            }
+        }
         async function lightRefresh() {
             try {
                 lastLightRefresh = Date.now();
@@ -22724,6 +23205,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
         setInterval(function() {
             if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
+            if (typeof matchupLivePollTick === "function") matchupLivePollTick();
             refreshStandingsOnTuesday();
             maybeRefreshWaiverClear();
             refreshLeagueFromPoll();
