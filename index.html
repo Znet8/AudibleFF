@@ -4524,6 +4524,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             draftOrder: localStorage.getItem("ffDraftOrder") || "reverse",
             playoffFormat: parseInt(localStorage.getItem("ffPlayoffFormat") || "4"),
             playoffStyle: localStorage.getItem("ffPlayoffStyle") || "single",
+            championshipName: localStorage.getItem("ffChampionshipName") || "Championship",
+            consolationName: localStorage.getItem("ffConsolationName") || "Consolation Bracket",
+            consolationDraftChoice: localStorage.getItem("ffConsolationDraftChoice") === "1",
             tiebreaker: localStorage.getItem("ffTiebreaker") || "head2head",
             waiverPriority: localStorage.getItem("ffWaiverPriority") || "reverse",
             waiverDay: normalizeWaiverDay(localStorage.getItem("ffWaiverDay")),
@@ -9659,6 +9662,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 draftYear: state.draftYear,
                 playoffFormat: state.playoffFormat,
                 playoffStyle: state.playoffStyle === "points" ? "points" : "single",
+                championshipName: String(state.championshipName || "Championship").trim().slice(0, 60) || "Championship",
+                consolationName: String(state.consolationName || "Consolation Bracket").trim().slice(0, 60) || "Consolation Bracket",
+                consolationDraftChoice: !!state.consolationDraftChoice,
                 tiebreaker: state.tiebreaker || "head2head",
                 waiverPriority: state.waiverPriority || "reverse",
                 waiverDay: normalizeWaiverDay(state.waiverDay),
@@ -9731,7 +9737,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!settings || typeof settings !== "object") return false;
             var before = JSON.stringify([
                 state.ppr, state.superflex, state.leagueSize, state.draftType, state.auctionBudget,
-                state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle, state.tiebreaker,
+                state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle,
+                state.championshipName, state.consolationName, state.consolationDraftChoice, state.tiebreaker,
                 state.waiverPriority, state.lineupDeadline, state.maxLineupChanges, state.minStarters,
                 state.tradeDeadlineWeek, state.vetoPeriod, state.tradeRuling, state.maxTradesPerWeek, state.maxTradesPerSeason,
                 state.dynasty, state.dynastyTradeTiming, state.dynastyTradeStartDate, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
@@ -9761,6 +9768,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             num("draftYear", state.draftYear);
             num("playoffFormat", state.playoffFormat);
             state.playoffStyle = settings.playoffStyle === "points" ? "points" : "single";
+            if (typeof settings.championshipName === "string") state.championshipName = settings.championshipName.trim().slice(0, 60) || "Championship";
+            if (typeof settings.consolationName === "string") state.consolationName = settings.consolationName.trim().slice(0, 60) || "Consolation Bracket";
+            if (settings.consolationDraftChoice !== undefined) state.consolationDraftChoice = !!settings.consolationDraftChoice;
             if (["head2head", "totalPts", "fei"].indexOf(settings.tiebreaker) >= 0) state.tiebreaker = settings.tiebreaker;
             if (["reverse", "standings", "random"].indexOf(settings.waiverPriority) >= 0) state.waiverPriority = settings.waiverPriority;
             if (settings.waiverDay !== undefined) state.waiverDay = normalizeWaiverDay(settings.waiverDay);
@@ -9844,6 +9854,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             localStorage.setItem("ffDraftYear", String(state.draftYear));
             localStorage.setItem("ffPlayoffFormat", String(state.playoffFormat));
             localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
+            localStorage.setItem("ffChampionshipName", state.championshipName || "Championship");
+            localStorage.setItem("ffConsolationName", state.consolationName || "Consolation Bracket");
+            localStorage.setItem("ffConsolationDraftChoice", state.consolationDraftChoice ? "1" : "0");
             localStorage.setItem("ffTiebreaker", state.tiebreaker);
             localStorage.setItem("ffWaiverPriority", state.waiverPriority);
             localStorage.setItem("ffWaiverDay", normalizeWaiverDay(state.waiverDay));
@@ -9884,7 +9897,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             persistClientContractSettings();
             var after = JSON.stringify([
                 state.ppr, state.superflex, state.leagueSize, state.draftType, state.auctionBudget,
-                state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle, state.tiebreaker,
+                state.draftOrder, state.draftYear, state.playoffFormat, state.playoffStyle,
+                state.championshipName, state.consolationName, state.consolationDraftChoice, state.tiebreaker,
                 state.waiverPriority, state.lineupDeadline, state.maxLineupChanges, state.minStarters,
                 state.tradeDeadlineWeek, state.vetoPeriod, state.tradeRuling, state.maxTradesPerWeek, state.maxTradesPerSeason,
                 state.dynasty, state.dynastyTradeTiming, state.dynastyTradeStartDate, state.leagueStartYear, state.salaryEnabled, state.salaryCap, state.keeperCount,
@@ -11583,51 +11597,530 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return h;
         }
 
+        function playoffEsc(v) {
+            return String(v === undefined || v === null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function playoffOrdinal(n) {
+            n = Number(n) || 0;
+            var mod100 = n % 100;
+            if (mod100 >= 11 && mod100 <= 13) return n + "th";
+            var mod10 = n % 10;
+            if (mod10 === 1) return n + "st";
+            if (mod10 === 2) return n + "nd";
+            if (mod10 === 3) return n + "rd";
+            return n + "th";
+        }
+
+        function playoffRoundCount(n) {
+            n = Math.max(1, parseInt(n, 10) || 1);
+            var r = 0, size = 1;
+            while (size < n) { size *= 2; r++; }
+            return Math.max(1, r);
+        }
+
+        function buildPlayoffTree(n) {
+            var size = 2;
+            while (size < n) size *= 2;
+            var order = [1, 2];
+            while (order.length < size) {
+                var next = [];
+                var total = order.length * 2 + 1;
+                order.forEach(function(s) {
+                    next.push(s);
+                    next.push(total - s);
+                });
+                order = next;
+            }
+            var roundCount = Math.round(Math.log(size) / Math.log(2));
+            var rounds = [];
+            var first = [];
+            for (var i = 0; i < size; i += 2) {
+                var sa = order[i], sb = order[i + 1];
+                first.push({
+                    a: sa <= n ? { type: "seed", seed: sa } : null,
+                    b: sb <= n ? { type: "seed", seed: sb } : null
+                });
+            }
+            rounds.push(first);
+            for (var r = 1; r < roundCount; r++) {
+                var prev = rounds[r - 1];
+                var games = [];
+                for (var gi = 0; gi < prev.length; gi += 2) {
+                    games.push({
+                        a: { type: "winner", game: gi },
+                        b: { type: "winner", game: gi + 1 }
+                    });
+                }
+                rounds.push(games);
+            }
+            return { rounds: rounds, roundCount: roundCount, size: size };
+        }
+
+        function playoffPlacementLabel(start, end, isConsolation, champName, consName, baseStart) {
+            var k = end - start + 1;
+            var base = baseStart === undefined ? 1 : baseStart;
+            if (isConsolation) {
+                if (start === base) {
+                    if (k === 2) return consName;
+                    if (k === 4) return "Consolation Semifinals";
+                    if (k === 8) return "Consolation Quarterfinals";
+                    return consName + " Round";
+                }
+                if (k === 2) return consName + " — " + playoffOrdinal(start) + " Place";
+                return consName + " Placement (" + start + "–" + end + ")";
+            }
+            if (k === 2) {
+                if (start === 1) return champName;
+                return playoffOrdinal(start) + " Place Game";
+            }
+            if (start === 1) {
+                if (k === 4) return "Semifinals";
+                if (k === 8) return "Quarterfinals";
+                return "Playoff Round (" + start + "–" + end + ")";
+            }
+            return playoffOrdinal(start) + "–" + playoffOrdinal(end) + " Placement";
+        }
+
+        function addPlayoffGame(acc, week, game) {
+            var k = String(week);
+            if (!acc.gamesByWeek[k]) acc.gamesByWeek[k] = [];
+            acc.gamesByWeek[k].push(game);
+        }
+
+        // Reseeded classification race: teams play every week for a contiguous
+        // range of final positions (used for placement games & consolation).
+        function runPlayoffRace(acc, entries, posStart, posEnd, startWeek, endWeek, scoreFn, labelOpts, cat) {
+            var count = posEnd - posStart + 1;
+            if (count <= 0) return;
+            var initial = [];
+            for (var i = 0; i < count; i++) {
+                var e = entries && entries[i] && entries[i].team ? entries[i] : null;
+                initial.push(e ? { team: e.team, seed: e.seed || (i + 1) } : null);
+            }
+            var groups = [{ start: posStart, end: posEnd, entries: initial }];
+            function assignResolved() {
+                var next = [];
+                groups.forEach(function(g) {
+                    var k = g.end - g.start + 1;
+                    if (k === 1) {
+                        var t = g.entries && g.entries[0] && g.entries[0].team;
+                        if (t) acc.placements[t] = g.start;
+                    } else {
+                        next.push(g);
+                    }
+                });
+                groups = next;
+            }
+            assignResolved();
+            for (var week = startWeek; week <= endWeek && groups.length; week++) {
+                var nextGroups = [];
+                groups.forEach(function(g) {
+                    var k = g.end - g.start + 1;
+                    if (k <= 1) return;
+                    var allKnown = true;
+                    g.entries.forEach(function(en) { if (!en || !en.team) allKnown = false; });
+                    var upperCount = Math.ceil(k / 2);
+                    var lowerCount = Math.floor(k / 2);
+                    var upperEntries = [];
+                    var lowerEntries = [];
+                    var label = playoffPlacementLabel(g.start, g.end, !!labelOpts.isConsolation, labelOpts.champName, labelOpts.consName, posStart);
+                    var isFinalGame = !!labelOpts.isConsolation && k === 2 && g.start === posStart;
+                    if (allKnown) {
+                        var sorted = g.entries.slice().sort(function(a, b) { return (a.seed || 999) - (b.seed || 999); });
+                        var bye = null;
+                        if (k % 2 === 1) bye = sorted.shift();
+                        var pairCount = Math.floor(sorted.length / 2);
+                        for (var pi = 0; pi < pairCount; pi++) {
+                            var a = sorted[pi], b = sorted[sorted.length - 1 - pi];
+                            var sa = scoreFn(a.team, week), sb = scoreFn(b.team, week);
+                            var played = !!(sa.played || sb.played);
+                            var winner = null, loser = null;
+                            if (played) {
+                                if (sa.pts > sb.pts) { winner = a; loser = b; }
+                                else if (sb.pts > sa.pts) { winner = b; loser = a; }
+                                else if ((a.seed || 999) <= (b.seed || 999)) { winner = a; loser = b; }
+                                else { winner = b; loser = a; }
+                            }
+                            addPlayoffGame(acc, week, {
+                                week: week, cat: cat, label: label, played: played,
+                                a: { team: a.team, seed: a.seed }, b: { team: b.team, seed: b.seed },
+                                scoreA: played ? sa.pts : null, scoreB: played ? sb.pts : null,
+                                winner: winner ? winner.team : "", loser: loser ? loser.team : "",
+                                isConsolation: !!labelOpts.isConsolation,
+                                isFinal: isFinalGame
+                            });
+                            upperEntries.push(winner || null);
+                            lowerEntries.push(loser || null);
+                        }
+                        if (bye) upperEntries.push(bye);
+                    } else {
+                        var placeholders = Math.floor(k / 2);
+                        for (var q = 0; q < placeholders; q++) {
+                            addPlayoffGame(acc, week, {
+                                week: week, cat: cat, label: label, played: false,
+                                a: null, b: null, scoreA: null, scoreB: null,
+                                winner: "", loser: "",
+                                isConsolation: !!labelOpts.isConsolation,
+                                isFinal: isFinalGame,
+                                placeholder: true
+                            });
+                            upperEntries.push(null);
+                            lowerEntries.push(null);
+                        }
+                        if (k % 2 === 1) upperEntries.push(null);
+                    }
+                    while (upperEntries.length < upperCount) upperEntries.push(null);
+                    while (lowerEntries.length < lowerCount) lowerEntries.push(null);
+                    upperEntries = upperEntries.slice(0, upperCount);
+                    lowerEntries = lowerEntries.slice(0, lowerCount);
+                    if (upperCount > 0) nextGroups.push({ start: g.start, end: g.start + upperCount - 1, entries: upperEntries });
+                    if (lowerCount > 0) nextGroups.push({ start: g.start + upperCount, end: g.end, entries: lowerEntries });
+                });
+                groups = nextGroups;
+                assignResolved();
+            }
+        }
+
+        function simulateChampionshipBracket(acc, seedTeams, startWeek, totalWeeks, scoreFn, champName, consName) {
+            var n = seedTeams.length;
+            var tree = buildPlayoffTree(n);
+            var lastRound = tree.roundCount - 1;
+            var seedObjs = seedTeams.map(function(t, i) { return { team: t, seed: i + 1 }; });
+            var prevResults = [];
+            var elimByRound = [];
+            var expectedLosers = [];
+            for (var r = 0; r < tree.roundCount; r++) {
+                var specs = tree.rounds[r];
+                var roundResults = [];
+                var expected = 0;
+                specs.forEach(function(sp) {
+                    var hasA = sp.a !== null && sp.a !== undefined;
+                    var hasB = sp.b !== null && sp.b !== undefined;
+                    function resolveSide(src) {
+                        if (!src) return null;
+                        if (src.type === "seed") return seedObjs[src.seed - 1] || null;
+                        var pr = prevResults[src.game];
+                        return pr ? pr.winner : null;
+                    }
+                    var sideA = hasA ? resolveSide(sp.a) : null;
+                    var sideB = hasB ? resolveSide(sp.b) : null;
+                    if (!hasA || !hasB) {
+                        var adv = hasA ? sideA : sideB;
+                        roundResults.push({ winner: adv || null, loser: null, bye: true });
+                        return;
+                    }
+                    expected++;
+                    var week = startWeek + r;
+                    var fromEnd = lastRound - r;
+                    var label = fromEnd === 0 ? champName : (fromEnd === 1 ? "Semifinals" : (fromEnd === 2 ? "Quarterfinals" : "Round " + (r + 1)));
+                    if (sideA && sideB) {
+                        var sa = scoreFn(sideA.team, week), sb = scoreFn(sideB.team, week);
+                        var played = !!(sa.played || sb.played);
+                        var winner = null, loser = null;
+                        if (played) {
+                            if (sa.pts > sb.pts) { winner = sideA; loser = sideB; }
+                            else if (sb.pts > sa.pts) { winner = sideB; loser = sideA; }
+                            else if (sideA.seed <= sideB.seed) { winner = sideA; loser = sideB; }
+                            else { winner = sideB; loser = sideA; }
+                        }
+                        addPlayoffGame(acc, week, {
+                            week: week, cat: 0, label: label, played: played,
+                            a: { team: sideA.team, seed: sideA.seed }, b: { team: sideB.team, seed: sideB.seed },
+                            scoreA: played ? sa.pts : null, scoreB: played ? sb.pts : null,
+                            winner: winner ? winner.team : "", loser: loser ? loser.team : "",
+                            isFinal: fromEnd === 0
+                        });
+                        roundResults.push({ winner: winner, loser: loser });
+                    } else {
+                        addPlayoffGame(acc, week, {
+                            week: week, cat: 0, label: label, played: false,
+                            a: sideA ? { team: sideA.team, seed: sideA.seed } : null,
+                            b: sideB ? { team: sideB.team, seed: sideB.seed } : null,
+                            scoreA: null, scoreB: null, winner: "", loser: "",
+                            isFinal: fromEnd === 0, placeholder: true
+                        });
+                        roundResults.push({ winner: null, loser: null });
+                    }
+                });
+                prevResults = roundResults;
+                expectedLosers.push(expected);
+                var losersRound = [];
+                roundResults.forEach(function(rr) { if (rr && rr.loser) losersRound.push(rr.loser); });
+                elimByRound.push(losersRound);
+            }
+            var finalRes = prevResults && prevResults[0] ? prevResults[0] : null;
+            if (finalRes && finalRes.winner && !finalRes.bye) acc.placements[finalRes.winner.team] = 1;
+            var posRanges = [];
+            var nextPos = 2;
+            for (var rr = lastRound; rr >= 0; rr--) {
+                posRanges[rr] = { start: nextPos, end: nextPos + expectedLosers[rr] - 1 };
+                nextPos += expectedLosers[rr];
+            }
+            for (var r2 = 0; r2 < tree.roundCount; r2++) {
+                var range = posRanges[r2];
+                if (!range || range.end < range.start) continue;
+                var losers = (elimByRound[r2] || []).slice().sort(function(a, b) { return (a.seed || 999) - (b.seed || 999); });
+                var count = range.end - range.start + 1;
+                if (count === 1) {
+                    if (losers.length && losers[0]) acc.placements[losers[0].team] = range.start;
+                    continue;
+                }
+                var entries = [];
+                for (var ei = 0; ei < count; ei++) entries.push(losers[ei] || null);
+                var raceStart = Math.max(startWeek + r2 + 1, totalWeeks - playoffRoundCount(count) + 1);
+                runPlayoffRace(acc, entries, range.start, range.end, raceStart, totalWeeks, scoreFn, {
+                    isConsolation: false, champName: champName, consName: consName
+                }, 1);
+            }
+            return { tree: tree, lastRound: lastRound };
+        }
+
+        function getPlayoffGameName(settings) {
+            var s = settings || {};
+            var champ = String(s.championshipName || state.championshipName || "Championship").trim().slice(0, 60) || "Championship";
+            var cons = String(s.consolationName || state.consolationName || "Consolation Bracket").trim().slice(0, 60) || "Consolation Bracket";
+            return { champName: champ, consName: cons };
+        }
+
+        function rerenderPlayoffsIfActive() {
+            if (typeof leagueTab === "undefined" || leagueTab !== "playoffs") return;
+            var el = document.getElementById("leagueContent");
+            if (el) renderLeaguePlayoffs(el);
+        }
+
+        function postLeagueAction(path, payload, title, cb) {
+            payload = payload || {};
+            payload.code = state.leagueCode;
+            payload.token = getLeagueToken(state.leagueCode);
+            fetch(WORKER_URL + path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d || !d.ok) {
+                    uiAlert((d && d.error) || "Request failed.", { title: title || "League" });
+                    return;
+                }
+                reloadLeagueData(function() {
+                    if (typeof cb === "function") cb(d);
+                    rerenderPlayoffsIfActive();
+                    if (typeof renderCommishToolsIfActive === "function") renderCommishToolsIfActive();
+                });
+            }).catch(function() {
+                uiAlert("Network error.", { title: title || "League" });
+            });
+        }
+
+        function submitConsolationDraftChoice() {
+            var sel = document.getElementById("consolationSlotSel");
+            var slot = sel ? parseInt(sel.value, 10) : 0;
+            if (!slot) return;
+            postLeagueAction("/league/consolation-choice", { slot: slot }, "Draft Position");
+        }
+
+        var playoffConsolationTeams = [];
+        function recordConsolationWinner(winner) {
+            winner = String(winner || "");
+            if (winner && playoffConsolationTeams.indexOf(winner) < 0) {
+                uiAlert("Only teams that did not make the playoffs are eligible for the consolation bracket. Teams that made the playoffs and lost play placement games instead.", { title: "Consolation Winner" });
+                return;
+            }
+            var label = winner ? ('record "' + winner + '" as the consolation winner') : "clear the recorded consolation winner";
+            uiConfirm("Are you sure you want to " + label + "?", { title: "Consolation Winner", okText: "Confirm", cancelText: "Cancel" }).then(function(ok) {
+                if (!ok) return;
+                var payload = { winner: winner };
+                if (winner) payload.nonPlayoffTeams = playoffConsolationTeams.slice();
+                postLeagueAction("/league/consolation-winner", payload, "Consolation Winner");
+            });
+        }
+
+        function clearConsolationDraftChoice() {
+            uiConfirm("Clear the consolation winner's draft position choice?", { title: "Draft Position", okText: "Clear", cancelText: "Cancel", danger: true }).then(function(ok) {
+                if (!ok) return;
+                postLeagueAction("/league/consolation-choice", { clear: true }, "Draft Position");
+            });
+        }
+
         function renderLeaguePlayoffs(el) {
+            playoffConsolationTeams = [];
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see playoffs.</div></div>';
                 return;
             }
             el.innerHTML = '<div class="loading">Loading playoff picture...</div>';
             loadLeagueScores().then(function(ctx) {
-                var cur = computeLeagueStandings(ctx.data, ctx.weeklyRaw, ctx.pidIndex, ctx.curWk);
+                var data = ctx.data;
+                var league = data.league || {};
+                var settings = data.settings || league.settings || {};
+                var style = settings.playoffStyle === "points" ? "points" : "single";
+                var styleLabel = style === "points" ? "Points-Based" : "Single Elimination";
+                var season = parseInt(ctx.season, 10) || state.nflSeason || getSeason();
+                var totalWeeks = weeksInSeason(season);
+                var curWk = Math.max(1, Math.min(totalWeeks, parseInt(ctx.curWk, 10) || 1));
+                var teamName = localStorage.getItem("ffTeamName") || "";
+                var names = getPlayoffGameName(settings);
+                var champName = names.champName;
+                var consName = names.consName;
+                var memberList = (league.members || []).map(function(m) { return m && m.team ? m.team : ""; }).filter(Boolean);
+                var spots = Math.min(parseInt(settings.playoffFormat, 10) || state.playoffFormat || 4, memberList.length);
+                if (memberList.length < 2 || spots < 2) {
+                    el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Need at least 2 teams to project playoffs.</div></div>';
+                    return;
+                }
+                var consCount = Math.max(0, memberList.length - spots);
+                var consRounds = consCount >= 2 ? playoffRoundCount(consCount) : 0;
+                var consStart = consRounds ? Math.max(1, totalWeeks - consRounds + 1) : 0;
+                var champRounds = style === "single" ? playoffRoundCount(spots) : 0;
+                var champStart = champRounds ? Math.max(1, totalWeeks - champRounds + 1) : 0;
+                var pStart = Math.max(1, totalWeeks - 3);
+                var windowStart;
+                var regThrough;
+                if (style === "single") {
+                    windowStart = consRounds ? Math.min(champStart, consStart) : champStart;
+                    regThrough = Math.max(1, windowStart - 1);
+                } else {
+                    windowStart = pStart;
+                    regThrough = totalWeeks;
+                }
+                var standingsThrough = style === "single" ? Math.min(regThrough, curWk) : curWk;
+                var cur = computeLeagueStandings(data, ctx.weeklyRaw, ctx.pidIndex, standingsThrough);
                 if (cur.weeksPlayed === 0) {
                     el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">No games played yet.</div><div style="color:#555;font-size:12px;margin-top:8px">The projected playoff bracket will appear after Week 1.</div></div>';
                     return;
                 }
-                var settings = ctx.data.settings || (ctx.data.league && ctx.data.league.settings) || {};
-                var spots = Math.min(parseInt(settings.playoffFormat, 10) || state.playoffFormat || 4, cur.sorted.length);
-                if (spots < 2) {
-                    el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Need at least 2 teams to project playoffs.</div></div>';
-                    return;
+                var acc = { gamesByWeek: {}, placements: {} };
+                var rosters = data.rosters || {};
+                var lineups = data.lineups || ctx.lineups || {};
+                var scoreCache = {};
+                function scoreFor(team, week) {
+                    var key = team + "|" + week;
+                    if (scoreCache[key] !== undefined) return scoreCache[key];
+                    var pts = calcTeamWeekScore(team, week, rosters, ctx.weeklyRaw, ctx.pidIndex, lineups);
+                    var res = { pts: pts, played: pts !== 0 };
+                    scoreCache[key] = res;
+                    return res;
                 }
-                var style = settings.playoffStyle === "points" ? "points" : "single";
-                var styleLabel = style === "points" ? "Points-Based" : "Single Elimination";
-                var teamName = localStorage.getItem("ffTeamName") || "";
-                var seeds = cur.sorted.slice(0, spots).map(function(t, idx) {
-                    var st = cur.standings[t];
-                    return { seed: idx + 1, team: t, record: st.w + "-" + st.l + "-" + st.t, pf: st.pf };
+                var sortedTeams = cur.sorted.slice();
+                var seedTeams = sortedTeams.slice(0, spots);
+                // Only teams outside the championship playoff field play in the consolation bracket.
+                // Championship teams that are eliminated play placement races instead.
+                var nonPlayoffTeams = sortedTeams.slice(spots);
+                playoffConsolationTeams = nonPlayoffTeams.slice();
+                var nonPlayoffSet = {};
+                nonPlayoffTeams.forEach(function(t) { nonPlayoffSet[t] = true; });
+                if (style === "single") {
+                    simulateChampionshipBracket(acc, seedTeams, champStart, totalWeeks, scoreFor, champName, consName);
+                }
+                if (consCount >= 2) {
+                    var consEntries = [];
+                    for (var ce = 0; ce < consCount; ce++) {
+                        var ct = nonPlayoffTeams[ce];
+                        if (ct) consEntries.push({ team: ct, seed: spots + ce + 1 });
+                    }
+                    runPlayoffRace(acc, consEntries, spots + 1, memberList.length, consStart, totalWeeks, scoreFor, {
+                        isConsolation: true, champName: champName, consName: consName
+                    }, 2);
+                } else if (consCount === 1 && nonPlayoffTeams[0]) {
+                    acc.placements[nonPlayoffTeams[0]] = memberList.length;
+                }
+                var allGames = [];
+                Object.keys(acc.gamesByWeek).forEach(function(wk) {
+                    (acc.gamesByWeek[wk] || []).forEach(function(g) { allGames.push(g); });
                 });
-                var lastWeek = 0;
-                Object.keys(cur.weekScores).forEach(function(w) {
-                    var wn = parseInt(w, 10);
-                    if (wn > lastWeek) lastWeek = wn;
+                allGames.sort(function(a, b) { return (a.week - b.week) || ((a.isConsolation ? 1 : 0) - (b.isConsolation ? 1 : 0)); });
+                var champFinal = null, consFinal = null;
+                allGames.forEach(function(g) {
+                    if (g.isFinal) {
+                        if (g.isConsolation) consFinal = g;
+                        else if (!g.cat) champFinal = g;
+                    }
                 });
-                var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">Playoffs</div><span style="font-size:10px;color:#ffd54f;border:1px solid rgba(255,213,79,0.3);background:rgba(255,213,79,0.06);border-radius:10px;padding:2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">Projected</span></div>';
-                h += '<div style="font-size:11px;color:#888;margin-bottom:14px">Top ' + spots + ' &middot; ' + styleLabel + ' &middot; through Week ' + lastWeek + ' &middot; if the season ended today</div>';
+                var champion = (champFinal && champFinal.played && champFinal.winner) ? champFinal.winner : "";
+                var computedConsWinner = (consFinal && consFinal.played && consFinal.winner && nonPlayoffSet[consFinal.winner]) ? consFinal.winner : "";
+                var recordedConsWinner = String(league.consolationWinner || "");
+                var draftChoice = league.consolationDraftChoice || null;
+                var choiceEnabled = !!settings.consolationDraftChoice;
+                var seasonDone = style === "single"
+                    ? !!(champFinal && champFinal.played && (!consFinal || consFinal.played))
+                    : (curWk >= totalWeeks);
+                var statusText = seasonDone ? "Final" : (curWk < windowStart ? "Projected" : "In Progress");
+                var statusColor = statusText === "Final" ? "#4f4" : (statusText === "Projected" ? "#ffd54f" : "#00e5ff");
+
+                function gameCard(g) {
+                    function sideRow(side, score, isWinner) {
+                        var nm = side && side.team ? side.team : "TBD";
+                        var seed = side && side.seed ? side.seed : "";
+                        var isMe = !!(side && side.team && side.team === teamName);
+                        var color = !side || !side.team ? "#666" : (isWinner ? "#4f4" : (g.played ? "#aaa" : "#fff"));
+                        if (isMe && !isWinner) color = "#00e5ff";
+                        var weight = (isWinner || isMe) ? "700" : "400";
+                        var scoreDisp = (g.played && score !== null && score !== undefined) ? Number(score).toFixed(1) : "–";
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,0.04)">' +
+                            '<span style="font-size:13px;font-weight:' + weight + ';color:' + color + '">' +
+                            (seed ? '<span style="color:#666;font-size:10px;margin-right:5px">#' + seed + '</span>' : '') +
+                            playoffEsc(nm) + (isMe ? ' <span style="font-size:10px;color:#00e5ff">(You)</span>' : '') + '</span>' +
+                            '<span style="font-size:14px;font-weight:700;color:' + (isWinner ? "#4f4" : (g.played ? "#aaa" : "#666")) + '">' + scoreDisp + '</span></div>';
+                    }
+                    var aWin = !!(g.played && g.a && g.winner && g.winner === g.a.team);
+                    var bWin = !!(g.played && g.b && g.winner && g.winner === g.b.team);
+                    var border = g.isFinal ? 'rgba(255,213,79,0.45)' : 'rgba(0,229,255,0.12)';
+                    var bg = g.isFinal ? 'rgba(255,213,79,0.05)' : 'rgba(0,229,255,0.02)';
+                    return '<div style="margin:6px 0;padding:8px 10px;border:1px solid ' + border + ';border-radius:6px;background:' + bg + '">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><span style="font-size:11px;font-weight:700;color:' + (g.isFinal ? "#ffd54f" : "#00e5ff") + ';text-transform:uppercase;letter-spacing:0.4px">' + playoffEsc(g.label) + '</span>' +
+                        (g.played ? '<span style="font-size:10px;color:#4f4">Final</span>' : '<span style="font-size:10px;color:#666">' + (g.placeholder ? 'TBD' : 'Scheduled') + '</span>') +
+                        '</div>' + sideRow(g.a, g.scoreA, aWin) + sideRow(g.b, g.scoreB, bWin) + '</div>';
+                }
+
+                function renderWeeksHtml(games) {
+                    if (!games || !games.length) return "";
+                    var byWeek = {};
+                    games.forEach(function(g) { if (!byWeek[g.week]) byWeek[g.week] = []; byWeek[g.week].push(g); });
+                    var out = "";
+                    Object.keys(byWeek).map(Number).sort(function(a, b) { return a - b; }).forEach(function(wk) {
+                        var wkGames = byWeek[wk];
+                        var anyPlayed = wkGames.some(function(g) { return g.played; });
+                        var unresolvedPlaceholders = wkGames.some(function(g) { return !g.played && !g.placeholder; });
+                        var statusTxt;
+                        if (unresolvedPlaceholders) statusTxt = wk === curWk ? "Current" : (wk < curWk ? "No result" : "Upcoming");
+                        else if (anyPlayed && !unresolvedPlaceholders) statusTxt = "Final";
+                        else statusTxt = wk <= curWk ? "Final" : "Upcoming";
+                        out += '<div style="font-size:11px;color:#888;margin:10px 0 2px;text-transform:uppercase;letter-spacing:0.4px">Week ' + wk +
+                            ' <span style="color:' + (statusTxt === "Current" ? "#ffd54f" : (statusTxt === "Final" ? "#4f4" : "#666")) + ';font-size:10px">· ' + statusTxt + '</span></div>';
+                        wkGames.forEach(function(g) { out += gameCard(g); });
+                    });
+                    return out;
+                }
+
+                function renderGameSection(games, title, intro) {
+                    if (!games || !games.length) return "";
+                    return '<div class="pmSec" style="margin-top:12px"><h4>' + playoffEsc(title) + '</h4>' +
+                        (intro ? '<div style="font-size:11px;color:#888;margin-bottom:4px">' + intro + '</div>' : '') +
+                        renderWeeksHtml(games) + '</div>';
+                }
+
+                var h = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">' + playoffEsc(champName) + ' Playoffs</div>' +
+                    '<span style="font-size:10px;color:' + statusColor + ';border:1px solid ' + statusColor + '55;background:' + statusColor + '10;border-radius:10px;padding:2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">' + statusText + '</span></div>';
+                h += '<div style="font-size:11px;color:#888;margin-bottom:12px">Top ' + spots + ' &middot; ' + styleLabel + ' &middot; ' +
+                    (style === "single"
+                        ? ('Regular season through Week ' + regThrough + ' &middot; Playoffs Weeks ' + windowStart + '&ndash;' + totalWeeks)
+                        : ('Cumulative points Weeks ' + windowStart + '&ndash;' + totalWeeks + ' &middot; through Week ' + curWk)) + '</div>';
+
                 if (style === "points") {
-                    var season = ctx.data.season || state.nflSeason || getSeason();
-                    var totalWeeks = weeksInSeason(season);
-                    var pStart = Math.max(1, totalWeeks - 3);
-                    var through = Math.min(totalWeeks, ctx.curWk);
-                    var rows = seeds.map(function(sd) {
-                        return { seed: sd.seed, team: sd.team, record: sd.record, pf: sd.pf, points: 0, played: 0 };
+                    var throughWk = Math.min(totalWeeks, curWk);
+                    var rows = seedTeams.map(function(team, idx) {
+                        var st = cur.standings[team] || {};
+                        return {
+                            seed: idx + 1, team: team,
+                            record: (st.w || 0) + "-" + (st.l || 0) + "-" + (st.t || 0),
+                            pf: Number(st.pf) || 0, points: 0, played: 0
+                        };
                     });
                     rows.forEach(function(r) {
-                        for (var w = pStart; w <= through; w++) {
-                            var wkMap = cur.weekScores[String(w)];
-                            if (!wkMap || wkMap[r.team] === undefined) continue;
-                            r.points += calcTeamWeekScore(r.team, w, ctx.data.rosters, ctx.weeklyRaw, ctx.pidIndex, ctx.lineups);
+                        for (var w = pStart; w <= throughWk; w++) {
+                            var sc = scoreFor(r.team, w);
+                            if (!sc.played) continue;
+                            r.points += sc.pts;
                             r.played++;
                         }
                     });
@@ -11636,7 +12129,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         if (anyPlayed && b.points !== a.points) return b.points - a.points;
                         return a.seed - b.seed;
                     });
-                    h += '<div class="gameCard" style="margin-bottom:10px"><div style="font-size:13px;font-weight:700;color:#00e5ff;margin-bottom:6px">Points-Based Playoffs</div><div style="font-size:12px;color:#888;line-height:1.5">The top ' + spots + ' teams qualify. Cumulative starter points over Weeks ' + pStart + '&ndash;' + totalWeeks + ' decide the champion; weekly lineup snapshots are used when available.</div></div>';
+                    var pointsDone = anyPlayed && throughWk >= totalWeeks;
+                    h += '<div class="gameCard" style="margin-bottom:10px"><div style="font-size:13px;font-weight:700;color:#00e5ff;margin-bottom:6px">' + playoffEsc(champName) + ' (Points-Based)</div><div style="font-size:12px;color:#888;line-height:1.5">The top ' + spots + ' teams qualify. Cumulative starter points over Weeks ' + pStart + '&ndash;' + totalWeeks + ' decide the champion; weekly lineup snapshots are used when available.</div></div>';
+                    if (pointsDone && sortedRows[0]) {
+                        h += '<div class="gameCard" style="border-color:rgba(255,213,79,0.5);background:rgba(255,213,79,0.07);margin-bottom:10px"><div style="font-size:12px;color:#ffd54f;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">' + playoffEsc(champName) + ' Champion</div><div style="font-size:18px;font-weight:700;color:#fff;margin-top:3px">🏆 ' + playoffEsc(sortedRows[0].team) + '</div></div>';
+                    }
                     h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:460px"><tr>';
                     h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Pos</th>';
                     h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Seed</th>';
@@ -11648,17 +12145,113 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         var isMe = r.team === teamName;
                         var isLeader = anyPlayed && idx === 0;
                         var ptsDisp = r.played > 0 ? r.points.toFixed(1) : '&ndash;';
-                        var label = isLeader ? (through >= totalWeeks && anyPlayed ? ' (Champion)' : ' (Leader)') : '';
-                        h += '<tr style="background:' + (isMe ? 'rgba(100,150,255,0.08)' : (idx % 2 === 1 ? 'rgba(255,255,255,0.02)' : '')) + '"><td style="padding:6px;text-align:center;color:' + (isLeader ? '#ffd54f' : '#888') + ';font-weight:700">' + (anyPlayed ? (idx + 1) : '&ndash;') + '</td><td style="padding:6px;text-align:center;color:#888">' + r.seed + '</td><td style="padding:6px;text-align:center;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + '">' + r.team + label + '</td><td style="padding:6px;text-align:center">' + r.record + '</td><td style="padding:6px;text-align:center">' + r.pf.toFixed(1) + '</td><td style="padding:6px;text-align:center;font-weight:700;color:' + (isLeader ? '#4f4' : '#fff') + '">' + ptsDisp + '</td></tr>';
+                        var label = isLeader ? (pointsDone ? ' (Champion)' : ' (Leader)') : '';
+                        h += '<tr style="background:' + (isMe ? 'rgba(100,150,255,0.08)' : (idx % 2 === 1 ? 'rgba(255,255,255,0.02)' : '')) + '"><td style="padding:6px;text-align:center;color:' + (isLeader ? '#ffd54f' : '#888') + ';font-weight:700">' + (anyPlayed ? (idx + 1) : '&ndash;') + '</td><td style="padding:6px;text-align:center;color:#888">' + r.seed + '</td><td style="padding:6px;text-align:center;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + '">' + playoffEsc(r.team) + label + '</td><td style="padding:6px;text-align:center">' + r.record + '</td><td style="padding:6px;text-align:center">' + r.pf.toFixed(1) + '</td><td style="padding:6px;text-align:center;font-weight:700;color:' + (isLeader ? '#4f4' : '#fff') + '">' + ptsDisp + '</td></tr>';
                     });
                     h += '</table></div>';
-                    h += '<div style="font-size:11px;color:#555;margin-top:8px">Projection only - cumulative scoring begins in Week ' + pStart + ' and runs through Week ' + totalWeeks + '.</div>';
-                    el.innerHTML = h;
-                    return;
+                    if (!pointsDone) h += '<div style="font-size:11px;color:#555;margin-top:8px">Cumulative scoring runs Weeks ' + pStart + '&ndash;' + totalWeeks + '.</div>';
+                } else {
+                    var champGames = allGames.filter(function(g) { return !g.isConsolation && !g.cat; });
+                    var placeGames = allGames.filter(function(g) { return !g.isConsolation && g.cat === 1; });
+                    if (champion) {
+                        h += '<div class="gameCard" style="border-color:rgba(255,213,79,0.5);background:rgba(255,213,79,0.07);margin-bottom:10px"><div style="font-size:12px;color:#ffd54f;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">' + playoffEsc(champName) + ' Champion</div><div style="font-size:18px;font-weight:700;color:#fff;margin-top:3px">🏆 ' + playoffEsc(champion) + '</div></div>';
+                    }
+                    h += renderGameSection(champGames, champName + ' Bracket');
+                    if (placeGames.length) h += renderGameSection(placeGames, 'Placement Games');
+                    var placedTeams = sortedTeams.filter(function(t) { return !!acc.placements[t]; }).sort(function(a, b) { return acc.placements[a] - acc.placements[b]; });
+                    if (placedTeams.length) {
+                        h += '<div class="pmSec" style="margin-top:12px"><h4>' + (seasonDone ? 'Final Standings' : 'Current Placements') + '</h4>';
+                        placedTeams.forEach(function(t) {
+                            var pl = acc.placements[t];
+                            var isMe = t === teamName;
+                            h += '<div style="display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;color:' + (isMe ? '#00e5ff' : '#ccc') + ';font-weight:' + (isMe ? '700' : '400') + '"><span>' + playoffOrdinal(pl) + '</span><span>' + playoffEsc(t) + '</span></div>';
+                        });
+                        h += '</div>';
+                    }
                 }
-                var rounds = buildLeagueBracket(seeds);
-                h += renderLeagueBracket(rounds, seeds, teamName);
-                h += '<div style="font-size:11px;color:#555;margin-top:8px">Projection only - bracket updates as the standings change.</div>';
+
+                var consGames = allGames.filter(function(g) { return g.isConsolation; });
+                var recordedConsEligible = !!(recordedConsWinner && nonPlayoffSet[recordedConsWinner]);
+                var nonPlayoffCount = nonPlayoffTeams.length;
+                var showConsolation = consCount >= 1 || consGames.length > 0 || choiceEnabled || recordedConsWinner || !!draftChoice;
+                if (showConsolation) {
+                    h += '<div class="pmSec" style="margin-top:16px"><h4>' + playoffEsc(consName) + '</h4>';
+                    if (consCount >= 1) {
+                        h += '<div style="font-size:11px;color:#888;margin-bottom:4px">Only teams that did not make the ' + playoffEsc(champName) + ' playoffs (seeds ' + (spots + 1) + '&ndash;' + memberList.length + ') play in the ' + playoffEsc(consName) + ' through Week ' + totalWeeks + '. Playoff teams that are eliminated play placement games instead.</div>';
+                    } else {
+                        h += '<div style="font-size:11px;color:#888;margin-bottom:4px">Every team qualified for the ' + playoffEsc(champName) + ', so there is no ' + playoffEsc(consName) + ' this season.</div>';
+                    }
+                    if (computedConsWinner) {
+                        h += '<div class="gameCard" style="border-color:rgba(0,229,255,0.35);background:rgba(0,229,255,0.05);margin-bottom:8px"><div style="font-size:11px;color:#00e5ff;font-weight:700;text-transform:uppercase;letter-spacing:0.5px">' + playoffEsc(consName) + ' Winner</div><div style="font-size:16px;font-weight:700;color:#fff;margin-top:2px">' + playoffEsc(computedConsWinner) + '</div></div>';
+                    }
+                    h += renderWeeksHtml(consGames);
+                    if (choiceEnabled) {
+                        h += '<div style="margin-top:8px;padding:10px;border:1px solid rgba(255,213,79,0.25);background:rgba(255,213,79,0.04);border-radius:6px">';
+                        h += '<div style="font-size:11px;color:#ffd54f;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">Next-Season Draft Position</div>';
+                        if (nonPlayoffCount === 0) {
+                            h += '<div style="font-size:12px;color:#888">No non-playoff teams, so there is no ' + playoffEsc(consName) + ' winner to claim a draft position.</div>';
+                            if (recordedConsWinner && isLeagueAdmin()) {
+                                h += '<div style="font-size:12px;color:#f44;margin-top:6px">Recorded winner <b>' + playoffEsc(recordedConsWinner) + '</b> is not eligible because every team made the playoffs.</div>';
+                                h += '<div style="margin-top:6px"><button class="btn teamSolidRed" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="recordConsolationWinner(\'\')">Clear Recorded Winner</button></div>';
+                            }
+                            if (draftChoice && !draftChoice.applied && isLeagueAdmin()) {
+                                h += '<div style="margin-top:6px"><button class="btn teamSolidNeutral" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="clearConsolationDraftChoice()">Clear Draft Position Choice</button></div>';
+                            }
+                        } else {
+                            if (recordedConsWinner && recordedConsEligible) {
+                                h += '<div style="font-size:12px;color:#ccc">Recorded winner: <b>' + playoffEsc(recordedConsWinner) + '</b>' +
+                                    (computedConsWinner && computedConsWinner !== recordedConsWinner ? ' <span style="color:#fa0">(bracket currently shows ' + playoffEsc(computedConsWinner) + ')</span>' : '') + '</div>';
+                            } else if (recordedConsWinner) {
+                                h += '<div style="font-size:12px;color:#f44">Recorded winner <b>' + playoffEsc(recordedConsWinner) + '</b> made the ' + playoffEsc(champName) + ' playoffs and is not eligible for the ' + playoffEsc(consName) + '. Clear or replace the selection.</div>';
+                            } else if (computedConsWinner) {
+                                h += '<div style="font-size:12px;color:#ccc">Bracket winner: <b>' + playoffEsc(computedConsWinner) + '</b> <span style="color:#fa0">— awaiting commissioner confirmation.</span></div>';
+                            } else {
+                                h += '<div style="font-size:12px;color:#888">The ' + playoffEsc(consName) + ' winner will be able to choose any draft slot from 1 to ' + memberList.length + '.</div>';
+                            }
+                            if (draftChoice && draftChoice.team) {
+                                h += '<div style="font-size:13px;color:#fff;margin-top:6px">🎯 <b>' + playoffEsc(draftChoice.team) + '</b> chose draft position <b>#' + (parseInt(draftChoice.slot, 10) || 1) + '</b>' +
+                                    (draftChoice.applied ? ' <span style="font-size:11px;color:#4f4">(locked into draft order)</span>' : '') + '.</div>';
+                            }
+                            if (isLeagueAdmin()) {
+                                h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">';
+                                h += '<select id="consWinnerSel" style="flex:1;min-width:130px;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:12px">';
+                                h += '<option value="">Select non-playoff team...</option>';
+                                var preselect = (recordedConsEligible ? recordedConsWinner : "") || computedConsWinner || "";
+                                nonPlayoffTeams.forEach(function(t) {
+                                    h += '<option value="' + playoffEsc(t) + '"' + (t === preselect ? ' selected' : '') + '>' + playoffEsc(t) + '</option>';
+                                });
+                                h += '</select>';
+                                h += '<button class="btn teamSolidCyan" style="padding:6px 10px;font-size:11px;border-radius:4px" onclick="recordConsolationWinner(document.getElementById(\'consWinnerSel\').value)">' + (recordedConsWinner ? 'Update Winner' : 'Record Winner') + '</button>';
+                                if (recordedConsWinner) h += '<button class="btn teamSolidRed" style="padding:6px 10px;font-size:11px;border-radius:4px" onclick="recordConsolationWinner(\'\')">Clear</button>';
+                                h += '</div>';
+                                if (draftChoice && !draftChoice.applied) {
+                                    h += '<div style="margin-top:6px"><button class="btn teamSolidNeutral" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="clearConsolationDraftChoice()">Clear Draft Position Choice</button></div>';
+                                }
+                            }
+                            var canChoose = !!(recordedConsEligible && teamName === recordedConsWinner && !(draftChoice && draftChoice.applied));
+                            if (canChoose) {
+                                h += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,213,79,0.2)"><div style="font-size:12px;color:#ffd54f;font-weight:700;margin-bottom:4px">You won the ' + playoffEsc(consName) + '! Choose your next-season draft position:</div>';
+                                h += '<div style="display:flex;gap:6px;align-items:center"><select id="consolationSlotSel" style="flex:1;background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px;color:#fff;font-size:13px">';
+                                for (var sl = 1; sl <= memberList.length; sl++) {
+                                    h += '<option value="' + sl + '"' + (draftChoice && parseInt(draftChoice.slot, 10) === sl ? ' selected' : '') + '>Pick #' + sl + '</option>';
+                                }
+                                h += '</select><button class="btn teamSolidGreen" style="padding:7px 12px;font-size:12px;border-radius:4px" onclick="submitConsolationDraftChoice()">' + (draftChoice ? 'Update Position' : 'Lock In Position') + '</button></div>';
+                                h += '<div style="font-size:10px;color:#777;margin-top:4px">Your choice is applied to next season\'s draft order when the draft is configured.</div></div>';
+                            } else if (recordedConsEligible && !(draftChoice && draftChoice.applied) && teamName !== recordedConsWinner) {
+                                if (!draftChoice) h += '<div style="font-size:11px;color:#888;margin-top:6px">Waiting for ' + playoffEsc(recordedConsWinner) + ' to choose a draft position.</div>';
+                            } else if (!recordedConsWinner && computedConsWinner && !isLeagueAdmin()) {
+                                h += '<div style="font-size:11px;color:#888;margin-top:6px">Waiting for the commissioner to confirm the winner.</div>';
+                            }
+                        }
+                        h += '</div>';
+                    } else if (recordedConsEligible || computedConsWinner) {
+                        h += '<div style="font-size:11px;color:#666;margin-top:6px">Consolation winner draft position choice is disabled in League Rules.</div>';
+                    } else if (recordedConsWinner && !recordedConsEligible) {
+                        h += '<div style="font-size:11px;color:#f44;margin-top:6px">Recorded winner ' + playoffEsc(recordedConsWinner) + ' made the playoffs and is not eligible for the ' + playoffEsc(consName) + '.</div>';
+                        if (isLeagueAdmin()) h += '<div style="margin-top:6px"><button class="btn teamSolidRed" style="padding:5px 10px;font-size:11px;border-radius:4px" onclick="recordConsolationWinner(\'\')">Clear Recorded Winner</button></div>';
+                    }
+                    h += '</div>';
+                }
                 el.innerHTML = h;
             }).catch(function() {
                 el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load playoff picture.</div></div>';
@@ -13326,7 +13919,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var orderNote = d.type === "auction"
                 ? "Auction draft: nominate players one at a time and bid from your team budget."
                 : (d.type === "snake" ? "Snake draft: the order reverses each round." : "Straight draft: the order stays the same every round.");
-            h += '</div><div style="font-size:11px;color:#888;margin-top:6px">' + orderNote + '</div></div>';
+            h += '</div><div style="font-size:11px;color:#888;margin-top:6px">' + orderNote + '</div>';
+            var consChoiceNow = state.leagueData && state.leagueData.league ? state.leagueData.league.consolationDraftChoice : null;
+            if (consChoiceNow && consChoiceNow.team) {
+                h += '<div style="font-size:11px;color:#ffd54f;margin-top:5px">🏆 ' + addFlowEsc(consChoiceNow.team) + ' won the consolation bracket and chose pick #' + (parseInt(consChoiceNow.slot, 10) || 1) + (consChoiceNow.applied ? ' (locked into this draft order).' : ' (applied to this draft order).') + '</div>';
+            }
+            h += '</div>';
             return h;
         }
 
@@ -13940,6 +14538,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     h += '</div>';
                 });
                 h += '</div>';
+                var consChoiceCfg = state.leagueData && state.leagueData.league ? state.leagueData.league.consolationDraftChoice : null;
+                if (consChoiceCfg && consChoiceCfg.team) {
+                    h += '<div style="font-size:11px;color:#ffd54f;margin-top:6px;line-height:1.4">🏆 ' + addFlowEsc(consChoiceCfg.team) + ' won the consolation bracket and chose pick #' + (parseInt(consChoiceCfg.slot, 10) || 1) + '. This slot is enforced in the draft order when the draft starts.</div>';
+                }
                 if (type !== "auction") {
                     h += '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:#00e5ff">Per-Round Pick Clocks (optional)</summary><div style="font-size:11px;color:#888;margin:6px 0;line-height:1.4">Leave a round blank to use the global pick clock. Each override must be 5–3600 seconds.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px">';
                     var maxClockRounds = Math.min(40, Math.max(1, parseInt(rounds, 10) || 1));
@@ -14752,6 +15354,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             setVal("rfaTender2Comp", state.rfaTender2Comp);
             setVal("rfaTender3Salary", state.rfaTender3Salary);
             setVal("rfaTender3Comp", state.rfaTender3Comp);
+            setVal("championshipName", state.championshipName || "Championship");
+            setVal("consolationName", state.consolationName || "Consolation Bracket");
+            setChk("consolationDraftChoice", !!state.consolationDraftChoice);
             syncContractSettingsFormVisibility();
         }
 
@@ -14765,7 +15370,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 { id: "trades", label: "Trades" },
                 { id: "dynasty", label: "Dynasty" }
             ];
-            if (isLeagueAdmin() && state.leagueCode) list.push({ id: "schedule", label: "Schedule" });
+            if (isLeagueAdmin() && state.leagueCode) {
+                list.push({ id: "schedule", label: "Schedule" });
+                list.push({ id: "commish", label: "Commish" });
+            }
             return list;
         }
 
@@ -14870,6 +15478,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueHtml += '<select id="playoffFormat" onchange="saveSettings()" ' + inp + '><option value="2">Top 2</option><option value="4">Top 4</option><option value="6">Top 6</option><option value="8">Top 8</option></select>';
             leagueHtml += '<label ' + lbl + '>Playoff Style</label>';
             leagueHtml += '<select id="playoffStyle" onchange="saveSettings()" ' + inp + '><option value="single">Single Elimination</option><option value="points">Points-Based (cumulative)</option></select>';
+            leagueHtml += '<label ' + lbl + '>Championship Game Name</label>';
+            leagueHtml += '<input type="text" id="championshipName" maxlength="60" placeholder="Championship" onchange="saveSettings()" ' + inp + '>';
+            leagueHtml += '<label ' + lbl + '>Consolation Bracket Name</label>';
+            leagueHtml += '<input type="text" id="consolationName" maxlength="60" placeholder="Consolation Bracket" onchange="saveSettings()" ' + inp + '>';
+            leagueHtml += '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#888;margin-top:10px"><input type="checkbox" id="consolationDraftChoice" style="width:auto" onchange="saveSettings()"> Consolation bracket winner chooses next-season draft position</label>';
+            leagueHtml += '<div style="font-size:11px;color:#666;line-height:1.4;margin-top:4px">When enabled, the consolation bracket winner can claim any next-season draft slot from 1 to the number of teams.</div>';
             leagueHtml += '<label ' + lbl + '>Tiebreaker</label>';
             leagueHtml += '<select id="tiebreaker" onchange="saveSettings()" ' + inp + '><option value="head2head">Head-to-Head</option><option value="totalPts">Total Points</option><option value="fei">FEI (Fantasy Efficiency Index)</option></select>';
             leagueHtml += '<h3 ' + sec + '>Forfeit & Misc</h3>';
@@ -15031,6 +15645,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += sectionWrap("dynasty", dynastyHtml);
             if (isLeagueAdmin() && state.leagueCode) {
                 h += sectionWrap("schedule", '<div id="matchupSettingsBody"></div>');
+                h += sectionWrap("commish", '<div id="commishToolsBody"></div>');
             }
 
             // Actions
@@ -15051,7 +15666,93 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var allBtns = target.querySelectorAll("button");
                 allBtns.forEach(function(el) { if (el.textContent.indexOf("Done") < 0) el.disabled = true; });
             }
-            if (isLeagueAdmin() && state.leagueCode) renderMatchupSettings();
+            if (isLeagueAdmin() && state.leagueCode) {
+                renderMatchupSettings();
+                renderCommishTools();
+            }
+        }
+
+        function renderCommishTools() {
+            var el = document.getElementById("commishToolsBody");
+            if (!el || !state.leagueCode || !isLeagueAdmin()) return;
+            el.innerHTML = '<div class="loading">Loading commissioner history...</div>';
+            var code = String(state.leagueCode || "").toUpperCase();
+            function loadAudit() {
+                return fetch(WORKER_URL + "league/audit?code=" + encodeURIComponent(code) + "&token=" + encodeURIComponent(getLeagueToken(code)))
+                    .then(function(r) { return r.json(); });
+            }
+            ensureLeagueToken().then(loadAudit).then(function(d) {
+                var elNow = document.getElementById("commishToolsBody");
+                if (!elNow) return;
+                if (!d || !d.ok) {
+                    elNow.innerHTML = '<div class="gameCard"><div style="color:#f44">' + playoffEsc((d && d.error) || "Failed to load commissioner history.") + '</div></div>';
+                    return;
+                }
+                var entries = Array.isArray(d.entries) ? d.entries : [];
+                var h = '<div style="font-size:13px;color:#00e5ff;text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 6px;font-weight:700">Commissioner Tools &amp; Undo</div>';
+                h += '<div style="font-size:11px;color:#888;line-height:1.5;margin-bottom:10px">Undo accepted trades, player releases, waiver claims, roster moves, and contract edits. Each entry stores a snapshot of the affected rosters, contracts, picks, and trade history. If later transactions conflict with an undo, reverse them first.</div>';
+                if (!entries.length) {
+                    h += '<div class="gameCard"><div style="font-size:12px;color:#888">No transactions have been recorded yet. Accepted trades, releases, waiver processing, roster moves, and contract edits will appear here.</div></div>';
+                    return;
+                }
+                entries.forEach(function(e) {
+                    var icon = e.type === "trade" ? "🔁" : e.type === "waiver" ? "📥" : e.type === "release" ? "✂️" : e.type === "contract" ? "💰" : "📋";
+                    var when = e.ts ? new Date(e.ts).toLocaleString() : "";
+                    var opacity = e.undone ? "opacity:0.55;" : "";
+                    h += '<div class="gameCard" style="margin:8px 0;border-color:' + (e.undone ? 'rgba(255,255,255,0.08)' : 'rgba(0,229,255,0.15)') + ';' + opacity + '">';
+                    h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">';
+                    h += '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:' + (e.undone ? '#888' : '#fff') + '">' + icon + ' ' + playoffEsc(e.label || e.type || "Transaction") + '</div>';
+                    if (e.detail) h += '<div style="font-size:12px;color:#bbb;margin-top:3px;word-break:break-word">' + playoffEsc(e.detail) + '</div>';
+                    h += '<div style="font-size:10px;color:#666;margin-top:4px">' + (e.actor ? ('By ' + playoffEsc(e.actor) + ' · ') : '') + playoffEsc(when) + '</div>';
+                    if (e.undone) h += '<div style="font-size:10px;color:#fa0;margin-top:3px">↩ Undone' + (e.undoneBy ? (' by ' + playoffEsc(e.undoneBy)) : '') + (e.undoneTs ? (' · ' + new Date(e.undoneTs).toLocaleString()) : '') + '</div>';
+                    h += '</div>';
+                    if (!e.undone) {
+                        h += '<button class="btn teamSolidRed" style="padding:6px 10px;font-size:11px;border-radius:4px;white-space:nowrap" onclick="undoLeagueTransaction(\'' + playoffEsc(e.id) + '\')">Undo</button>';
+                    } else {
+                        h += '<span style="font-size:10px;color:#666;white-space:nowrap;padding-top:3px">Undone</span>';
+                    }
+                    h += '</div></div>';
+                });
+                elNow.innerHTML = h;
+            }).catch(function() {
+                var elNow = document.getElementById("commishToolsBody");
+                if (elNow) elNow.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load commissioner history.</div></div>';
+            });
+        }
+
+        function renderCommishToolsIfActive() {
+            var el = document.getElementById("commishToolsBody");
+            if (!el || !isLeagueAdmin() || !state.leagueCode) return;
+            renderCommishTools();
+        }
+
+        function undoLeagueTransaction(entryId) {
+            entryId = String(entryId || "");
+            if (!entryId) return;
+            uiConfirm("Undo this transaction?\n\nThis restores the affected rosters, contracts, draft picks, and trade history to their state before the transaction. Any later transactions that conflict must be undone first.", {
+                title: "Undo Transaction",
+                okText: "Undo",
+                cancelText: "Cancel",
+                danger: true
+            }).then(function(ok) {
+                if (!ok) return;
+                fetch(WORKER_URL + "league/audit/undo", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), entryId: entryId })
+                }).then(function(r) { return r.json(); }).then(function(d) {
+                    if (!d || !d.ok) {
+                        uiAlert((d && d.error) || "Could not undo this transaction.", { title: "Undo Transaction" });
+                        return;
+                    }
+                    reloadLeagueData(function() {
+                        renderCommishToolsIfActive();
+                        rerenderPlayoffsIfActive();
+                    });
+                }).catch(function() {
+                    uiAlert("Network error.", { title: "Undo Transaction" });
+                });
+            });
         }
 
         function showMatchupView() {
@@ -16366,6 +17067,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.playoffFormat = parseInt(document.getElementById("playoffFormat").value) || 4;
             state.playoffStyle = document.getElementById("playoffStyle").value || "single";
             if (state.playoffStyle === "double") state.playoffStyle = "single";
+            var champNameEl = document.getElementById("championshipName");
+            if (champNameEl) state.championshipName = String(champNameEl.value || "").trim().slice(0, 60) || "Championship";
+            var consNameEl = document.getElementById("consolationName");
+            if (consNameEl) state.consolationName = String(consNameEl.value || "").trim().slice(0, 60) || "Consolation Bracket";
+            var consChoiceEl = document.getElementById("consolationDraftChoice");
+            if (consChoiceEl) state.consolationDraftChoice = !!consChoiceEl.checked;
             state.tiebreaker = document.getElementById("tiebreaker").value;
             state.waiverPriority = document.getElementById("waiverPriority").value;
             var waiverDaySel = document.getElementById("waiverDay");
@@ -16465,6 +17172,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.setItem("ffDraftOrder", state.draftOrder);
             localStorage.setItem("ffPlayoffFormat", String(state.playoffFormat));
             localStorage.setItem("ffPlayoffStyle", state.playoffStyle);
+            localStorage.setItem("ffChampionshipName", state.championshipName || "Championship");
+            localStorage.setItem("ffConsolationName", state.consolationName || "Consolation Bracket");
+            localStorage.setItem("ffConsolationDraftChoice", state.consolationDraftChoice ? "1" : "0");
             localStorage.setItem("ffTiebreaker", state.tiebreaker);
             localStorage.setItem("ffWaiverPriority", state.waiverPriority);
             localStorage.setItem("ffWaiverDay", normalizeWaiverDay(state.waiverDay));
