@@ -11455,6 +11455,52 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return false;
         }
 
+        function getLineupSlotPlan(settings) {
+            var cfg = settings || {};
+            function cfgNum(key, fallback) {
+                var v = Number(cfg[key]);
+                return (cfg[key] !== undefined && cfg[key] !== null && isFinite(v)) ? v : fallback;
+            }
+            var sf = (cfg.superflex || state.superflex) === "yes";
+            return [
+                ["qb", cfgNum("lineupQB", state.lineupQB)],
+                ["rb", cfgNum("lineupRB", state.lineupRB)],
+                ["wr", cfgNum("lineupWR", state.lineupWR)],
+                ["te", cfgNum("lineupTE", state.lineupTE)],
+                ["dst", cfgNum("lineupDst", state.lineupDst)],
+                ["k", cfgNum("lineupK", state.lineupK)],
+                ["flex", cfgNum("lineupFlex", state.lineupFlex)],
+                ["flex2", sf ? cfgNum("superflexCount", (cfg.superflexCount !== undefined ? cfg.superflexCount : cfg.lineupWildcard !== undefined ? cfg.lineupWildcard : state.superflexCount)) : 0]
+            ];
+        }
+
+        function optimizeLineupPool(pool, settings) {
+            var cfg = settings || {};
+            var plan = getLineupSlotPlan(cfg);
+            var used = {};
+            var total = 0;
+            var count = 0;
+            plan.forEach(function(item) {
+                var slot = item[0];
+                var want = Math.max(0, Math.floor(item[1] || 0));
+                for (var i = 0; i < want; i++) {
+                    var bestIdx = -1;
+                    var bestPts = -Infinity;
+                    for (var j = 0; j < pool.length; j++) {
+                        if (used[pool[j].name]) continue;
+                        if (!posMatchesSlot(pool[j].pos, slot, cfg)) continue;
+                        if (pool[j].pts > bestPts) { bestPts = pool[j].pts; bestIdx = j; }
+                    }
+                    if (bestIdx >= 0) {
+                        used[pool[bestIdx].name] = true;
+                        total += pool[bestIdx].pts;
+                        count++;
+                    }
+                }
+            });
+            return { total: total, count: count };
+        }
+
         function calcTeamOptimalWeekScore(teamName, week, rosters, weeklyRaw, pidIndex, lineups, settings) {
             var slots = getTeamSlotsForWeek(teamName, week, rosters, lineups);
             if (!slots || !weeklyRaw) return 0;
@@ -11473,42 +11519,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (!raw) return;
                 pool.push({ name: name, pos: getPidPos(pid), pts: scorePlayer(raw) });
             });
-            var cfg = settings || {};
-            function cfgNum(key, fallback) {
-                var v = Number(cfg[key]);
-                return (cfg[key] !== undefined && cfg[key] !== null && isFinite(v)) ? v : fallback;
-            }
-            var sf = (cfg.superflex || state.superflex) === "yes";
-            var plan = [
-                ["qb", cfgNum("lineupQB", state.lineupQB)],
-                ["rb", cfgNum("lineupRB", state.lineupRB)],
-                ["wr", cfgNum("lineupWR", state.lineupWR)],
-                ["te", cfgNum("lineupTE", state.lineupTE)],
-                ["dst", cfgNum("lineupDst", state.lineupDst)],
-                ["k", cfgNum("lineupK", state.lineupK)],
-                ["flex", cfgNum("lineupFlex", state.lineupFlex)],
-                ["flex2", sf ? cfgNum("superflexCount", (cfg.superflexCount !== undefined ? cfg.superflexCount : cfg.lineupWildcard !== undefined ? cfg.lineupWildcard : state.superflexCount)) : 0]
-            ];
-            var used = {};
-            var total = 0;
-            plan.forEach(function(item) {
-                var slot = item[0];
-                var count = Math.max(0, Math.floor(item[1] || 0));
-                for (var i = 0; i < count; i++) {
-                    var bestIdx = -1;
-                    var bestPts = -Infinity;
-                    for (var j = 0; j < pool.length; j++) {
-                        if (used[pool[j].name]) continue;
-                        if (!posMatchesSlot(pool[j].pos, slot, cfg)) continue;
-                        if (pool[j].pts > bestPts) { bestPts = pool[j].pts; bestIdx = j; }
-                    }
-                    if (bestIdx >= 0) {
-                        used[pool[bestIdx].name] = true;
-                        total += pool[bestIdx].pts;
-                    }
-                }
-            });
-            return total;
+            return optimizeLineupPool(pool, settings).total;
         }
 
         function renderLeagueScoreboard(el) {
@@ -11805,6 +11816,93 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
             list.forEach(function(x, i) { x.rank = i + 1; });
             return list;
+        }
+
+        function projectionTotalForPlayer(pid, projections) {
+            var sp = pid && projections ? projections[pid] : null;
+            if (!sp) return 0;
+            var total = Number(sp.total);
+            if (!isFinite(total) || total <= 0) total = Number(sp.rosTotal);
+            return isFinite(total) && total > 0 ? total : 0;
+        }
+
+        // Preseason / post-draft power rankings: rank rosters by projected
+        // optimal starting lineup plus a small weight on overall roster depth.
+        function computePreseasonPowerRankings(data, projections, pidIndex, players) {
+            var league = (data && data.league) || {};
+            var members = (league.members || []).map(function(m) { return m.team; });
+            var rosters = (data && data.rosters) || {};
+            var settings = (data && data.settings) || league.settings || {};
+            var projMap = projections || {};
+            var pidIdx = pidIndex || {};
+            var playerMap = players || {};
+            var rows = members.map(function(team) {
+                var roster = rosters[team] || {};
+                var slots = roster.slots || {};
+                var positions = roster.positions || {};
+                var names = [];
+                LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                    if (k === "ir" || !Array.isArray(slots[k])) return;
+                    slots[k].forEach(function(n) {
+                        if (n && names.indexOf(n) < 0) names.push(n);
+                    });
+                });
+                var pool = [];
+                var rosterProj = 0;
+                var projectedCount = 0;
+                names.forEach(function(name) {
+                    var pid = pidIdx[name];
+                    if (!pid) return;
+                    var pts = projectionTotalForPlayer(pid, projMap);
+                    if (pts <= 0) return;
+                    projectedCount++;
+                    rosterProj += pts;
+                    var pos = positions[name] || "";
+                    var pl = playerMap[pid];
+                    if (!pos && pl) {
+                        var fp = pl.fantasy_positions || [];
+                        pos = fp.length ? fp[0] : (pl.position || "");
+                    }
+                    pos = String(pos || "").toUpperCase();
+                    if (pos === "DEF" || pos === "DST") pos = "D/ST";
+                    pool.push({ name: name, pos: pos, pts: pts });
+                });
+                var opt = optimizeLineupPool(pool, settings);
+                return {
+                    team: team,
+                    rosterCount: names.length,
+                    projectedCount: projectedCount,
+                    starterCount: opt.count,
+                    starterProj: opt.total,
+                    rosterProj: rosterProj,
+                    depthProj: Math.max(0, rosterProj - opt.total)
+                };
+            });
+            var active = rows.filter(function(r) { return r.projectedCount > 0; });
+            var hasProjection = active.length > 0;
+            if (!hasProjection) {
+                rows.forEach(function(r) { r.score = 0; });
+                rows.sort(function(a, b) { return a.team.localeCompare(b.team); });
+                rows.forEach(function(r, i) { r.rank = i + 1; });
+                return { rows: rows, hasProjection: false, teamCount: members.length, projectedTeams: 0 };
+            }
+            var sVals = active.map(function(r) { return r.starterProj; });
+            var rVals = active.map(function(r) { return r.rosterProj; });
+            var minS = Math.min.apply(null, sVals), maxS = Math.max.apply(null, sVals);
+            var minR = Math.min.apply(null, rVals), maxR = Math.max.apply(null, rVals);
+            rows.forEach(function(r) {
+                if (r.projectedCount <= 0) { r.score = 0; return; }
+                var sNorm = maxS > minS ? (r.starterProj - minS) / (maxS - minS) : 0.5;
+                var rNorm = maxR > minR ? (r.rosterProj - minR) / (maxR - minR) : 0.5;
+                r.score = Math.round((sNorm * 85 + rNorm * 15) * 10) / 10;
+            });
+            rows.sort(function(a, b) {
+                if (b.starterProj !== a.starterProj) return b.starterProj - a.starterProj;
+                if (b.rosterProj !== a.rosterProj) return b.rosterProj - a.rosterProj;
+                return a.team.localeCompare(b.team);
+            });
+            rows.forEach(function(r, i) { r.rank = i + 1; });
+            return { rows: rows, hasProjection: true, teamCount: members.length, projectedTeams: active.length };
         }
 
         function buildLeagueBracket(seeds) {
@@ -13724,17 +13822,118 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
-        function renderLeaguePowerRankings(el) {
+        var powerRankingsRenderSeq = 0;
+        var powerRankingsPlayersInFlight = {};
+        var powerRankingsProjInFlight = {};
+
+        function ensurePowerRankingPlayers(season) {
+            if (state.players && Object.keys(state.players).length) return Promise.resolve(state.players);
+            var key = String(season);
+            if (!powerRankingsPlayersInFlight[key]) {
+                powerRankingsPlayersInFlight[key] = loadPlayersForSeason(season).then(function(pd) {
+                    delete powerRankingsPlayersInFlight[key];
+                    if (pd && Object.keys(pd).length && (!state.players || !Object.keys(state.players).length)) {
+                        state.players = pd;
+                    }
+                    return state.players || pd || {};
+                }).catch(function() {
+                    delete powerRankingsPlayersInFlight[key];
+                    return state.players || {};
+                });
+            }
+            return powerRankingsPlayersInFlight[key];
+        }
+
+        function ensurePowerRankingProjections(season) {
+            if (state.seasonProjections && Object.keys(state.seasonProjections).length) return Promise.resolve(state.seasonProjections);
+            var key = String(season) + "|" + String(state.ppr) + "|" + JSON.stringify(state.score || {}) + "|" + String(state.nflWeek || getWeek());
+            if (!powerRankingsProjInFlight[key]) {
+                powerRankingsProjInFlight[key] = fetchSeasonProjections(season).then(function(proj) {
+                    delete powerRankingsProjInFlight[key];
+                    if (proj && Object.keys(proj).length) state.seasonProjections = proj;
+                    return state.seasonProjections || proj || {};
+                }).catch(function() {
+                    delete powerRankingsProjInFlight[key];
+                    return state.seasonProjections || {};
+                });
+            }
+            return powerRankingsProjInFlight[key];
+        }
+
+        function powerRankingsTableHeadStyle() {
+            // Tables sit inside overflow-x wrappers, so keep the global sticky
+            // header CSS from shifting/overlapping rows inside the scroll box.
+            return 'position:static;top:auto;cursor:default;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)';
+        }
+
+        function renderPreseasonPowerRankingsHtml(pre, teamName) {
+            var h = '<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">Power Rankings</div><div style="font-size:11px;color:#888">Preseason &middot; After Draft</div></div>';
+            h += '<div style="font-size:11px;color:#666;margin-bottom:12px">Projected roster strength from season projections</div>';
+            if (!pre.hasProjection) {
+                var hasRosters = pre.rows.some(function(r) { return r.rosterCount > 0; });
+                h += '<div class="gameCard"><div style="color:#888;font-size:14px">Preseason rankings are not available yet.</div><div style="color:#555;font-size:12px;margin-top:8px">' + (hasRosters ? "Rosters are synced, but player projections haven't loaded. Refresh to try again, or rankings will update automatically after the first week of games." : "No drafted players yet. Finish the draft and sync rosters to see projected team strength, or rankings will appear after the first week of games.") + '</div></div>';
+                return h;
+            }
+            var th = powerRankingsTableHeadStyle();
+            h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:540px"><tr>';
+            h += '<th style="' + th + '">#</th>';
+            h += '<th style="' + th + ';text-align:left">Team</th>';
+            h += '<th style="' + th + '">Roster</th>';
+            h += '<th style="' + th + '">Proj Lineup</th>';
+            h += '<th style="' + th + '">Depth</th>';
+            h += '<th style="' + th + '">Total Proj</th>';
+            h += '<th style="' + th + '">Power</th></tr>';
+            pre.rows.forEach(function(r, idx) {
+                var isMe = r.team === teamName;
+                var rankColor = r.rank === 1 ? "#ffd54f" : r.rank <= 3 ? "#00e5ff" : "#aaa";
+                var bg = isMe ? "rgba(100,150,255,0.08)" : (idx % 2 === 1 ? "rgba(255,255,255,0.02)" : "");
+                var hasData = r.projectedCount > 0;
+                h += '<tr style="background:' + bg + '">';
+                h += '<td style="padding:7px 6px;text-align:center"><span style="font-weight:700;color:' + rankColor + '">' + r.rank + '</span></td>';
+                h += '<td style="padding:7px 6px;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + ';white-space:nowrap">' + addFlowEsc(r.team) + '</td>';
+                h += '<td style="padding:7px 6px;text-align:center" title="' + r.projectedCount + ' of ' + r.rosterCount + ' players have projections">' + r.rosterCount + '</td>';
+                h += '<td style="padding:7px 6px;text-align:center">' + (hasData ? r.starterProj.toFixed(1) : '&ndash;') + '</td>';
+                h += '<td style="padding:7px 6px;text-align:center">' + (hasData ? r.depthProj.toFixed(1) : '&ndash;') + '</td>';
+                h += '<td style="padding:7px 6px;text-align:center">' + (hasData ? r.rosterProj.toFixed(1) : '&ndash;') + '</td>';
+                h += '<td style="padding:7px 6px;text-align:center"><span style="font-weight:700;color:#4f4">' + r.score.toFixed(1) + '</span><div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:3px;width:64px"><div style="height:4px;width:' + Math.max(0, Math.min(100, r.score)).toFixed(0) + '%;background:linear-gradient(90deg,#00e5ff,#4f4);border-radius:2px"></div></div></td>';
+                h += '</tr>';
+            });
+            h += '</table></div>';
+            if (pre.projectedTeams < pre.teamCount) {
+                h += '<div style="font-size:11px;color:#fa0;line-height:1.5;margin-top:8px">Projections are available for ' + pre.projectedTeams + ' of ' + pre.teamCount + ' teams; unprojected players are excluded.</div>';
+            }
+            h += '<div style="font-size:11px;color:#555;line-height:1.5;margin-top:10px">Preseason Power Score = 85% projected optimal lineup + 15% roster depth (scaled 0-100 across the league), using season projections for your league scoring. Weekly results take over after the first completed week.</div>';
+            return h;
+        }
+
+        function renderLeaguePowerRankings(el, opts) {
+            if (!el) return;
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see power rankings.</div></div>';
                 return;
             }
-            el.innerHTML = '<div class="loading">Loading power rankings...</div>';
-            loadLeagueScores().then(function(ctx) {
+            var quiet = !!(opts && opts.quiet);
+            var seq = ++powerRankingsRenderSeq;
+            function stillCurrent() {
+                return seq === powerRankingsRenderSeq && leagueTab === "rankings" && document.body.contains(el);
+            }
+            function applyHtml(html) {
+                if (stillCurrent()) el.innerHTML = html;
+            }
+            if (!quiet) el.innerHTML = '<div class="loading">Loading power rankings...</div>';
+            var season = state.nflSeason || getSeason();
+            ensurePowerRankingPlayers(season).then(function() {
+                if (seq !== powerRankingsRenderSeq) return null;
+                return loadLeagueScores();
+            }).then(function(ctx) {
+                if (!ctx) return;
                 var cur = computeLeagueStandings(ctx.data, ctx.weeklyRaw, ctx.pidIndex, ctx.curWk);
+                var teamName = localStorage.getItem("ffTeamName") || "";
                 if (cur.weeksPlayed === 0) {
-                    el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">No completed matchups yet.</div><div style="color:#555;font-size:12px;margin-top:8px">Power rankings will appear after the first week of games.</div></div>';
-                    return;
+                    return ensurePowerRankingProjections(ctx.season || season).then(function(proj) {
+                        var pre = computePreseasonPowerRankings(ctx.data, proj, ctx.pidIndex, state.players || {});
+                        applyHtml(renderPreseasonPowerRankingsHtml(pre, teamName));
+                    });
                 }
                 var ratings = computeLeaguePowerRankings(cur);
                 var lastWeek = 0;
@@ -13742,52 +13941,66 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var wn = parseInt(w, 10);
                     if (wn > lastWeek) lastWeek = wn;
                 });
-                var prevRanks = {};
+                function paintSeasonRankings(prevRanks) {
+                    var th = powerRankingsTableHeadStyle();
+                    var h = '<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">Power Rankings</div><div style="font-size:11px;color:#888">Through Week ' + lastWeek + '</div></div>';
+                    h += '<div style="font-size:11px;color:#666;margin-bottom:12px">Weekly strength index (0-100)</div>';
+                    h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px"><tr>';
+                    h += '<th style="' + th + '">#</th>';
+                    h += '<th style="' + th + ';text-align:left">Team</th>';
+                    h += '<th style="' + th + '">Record</th>';
+                    h += '<th style="' + th + '">PF</th>';
+                    h += '<th style="' + th + '">PPG</th>';
+                    h += '<th style="' + th + '">All-Play</th>';
+                    h += '<th style="' + th + '">L3</th>';
+                    h += '<th style="' + th + '">Power</th></tr>';
+                    ratings.forEach(function(r, idx) {
+                        var s = cur.standings[r.team];
+                        var isMe = r.team === teamName;
+                        var move = '<span style="color:#555">-</span>';
+                        if (prevRanks[r.team]) {
+                            var d = prevRanks[r.team] - r.rank;
+                            if (d > 0) move = '<span style="color:#4f4;font-weight:700">&#9650;' + d + '</span>';
+                            else if (d < 0) move = '<span style="color:#f44;font-weight:700">&#9660;' + Math.abs(d) + '</span>';
+                        }
+                        var rankColor = r.rank === 1 ? "#ffd54f" : r.rank <= 3 ? "#00e5ff" : "#aaa";
+                        var bg = isMe ? "rgba(100,150,255,0.08)" : (idx % 2 === 1 ? "rgba(255,255,255,0.02)" : "");
+                        h += '<tr style="background:' + bg + '">';
+                        h += '<td style="padding:7px 6px;text-align:center;white-space:nowrap"><span style="font-weight:700;color:' + rankColor + '">' + r.rank + '</span> <span style="font-size:10px">' + move + '</span></td>';
+                        h += '<td style="padding:7px 6px;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + ';white-space:nowrap">' + addFlowEsc(r.team) + '</td>';
+                        h += '<td style="padding:7px 6px;text-align:center;white-space:nowrap">' + s.w + '-' + s.l + '-' + s.t + '</td>';
+                        h += '<td style="padding:7px 6px;text-align:center">' + s.pf.toFixed(1) + '</td>';
+                        h += '<td style="padding:7px 6px;text-align:center">' + r.ppg.toFixed(1) + '</td>';
+                        h += '<td style="padding:7px 6px;text-align:center">' + Math.round(r.allPct * 100) + '%</td>';
+                        h += '<td style="padding:7px 6px;text-align:center">' + r.l3.toFixed(1) + '</td>';
+                        h += '<td style="padding:7px 6px;text-align:center"><span style="font-weight:700;color:#4f4">' + r.score.toFixed(1) + '</span><div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:3px;width:64px"><div style="height:4px;width:' + Math.max(0, Math.min(100, r.score)).toFixed(0) + '%;background:linear-gradient(90deg,#00e5ff,#4f4);border-radius:2px"></div></div></td>';
+                        h += '</tr>';
+                    });
+                    h += '</table></div>';
+                    var prevNote = (lastWeek === 1 && Object.keys(prevRanks).length) ? ' Week 1 arrows compare to preseason projections.' : '';
+                    h += '<div style="font-size:11px;color:#555;line-height:1.5;margin-top:10px">Power Score = 45% All-Play Win% (weekly score vs every team) + 20% Win% + 20% Points Per Game + 15% Last 3 Weeks. Arrows compare to the prior week.' + prevNote + '</div>';
+                    applyHtml(h);
+                }
                 if (lastWeek > 1) {
+                    var prevRanks = {};
                     var prev = computeLeagueStandings(ctx.data, ctx.weeklyRaw, ctx.pidIndex, lastWeek - 1);
                     if (prev.weeksPlayed > 0) {
                         computeLeaguePowerRankings(prev).forEach(function(p) { prevRanks[p.team] = p.rank; });
                     }
+                    paintSeasonRankings(prevRanks);
+                    return;
                 }
-                var teamName = localStorage.getItem("ffTeamName") || "";
-                var h = '<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px"><div style="font-size:17px;font-weight:600;color:#00e5ff">Power Rankings</div><div style="font-size:11px;color:#888">Through Week ' + lastWeek + '</div></div>';
-                h += '<div style="font-size:11px;color:#666;margin-bottom:12px">Weekly strength index (0-100)</div>';
-                h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px"><tr>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">#</th>';
-                h += '<th style="text-align:left;padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Team</th>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Record</th>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PF</th>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">PPG</th>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">All-Play</th>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">L3</th>';
-                h += '<th style="padding:6px;color:#00e5ff;font-size:10px;text-transform:uppercase;border-bottom:1px solid rgba(0,229,255,0.15)">Power</th></tr>';
-                ratings.forEach(function(r, idx) {
-                    var s = cur.standings[r.team];
-                    var isMe = r.team === teamName;
-                    var move = '<span style="color:#555">-</span>';
-                    if (prevRanks[r.team]) {
-                        var d = prevRanks[r.team] - r.rank;
-                        if (d > 0) move = '<span style="color:#4f4;font-weight:700">&#9650;' + d + '</span>';
-                        else if (d < 0) move = '<span style="color:#f44;font-weight:700">&#9660;' + Math.abs(d) + '</span>';
-                    }
-                    var rankColor = r.rank === 1 ? "#ffd54f" : r.rank <= 3 ? "#00e5ff" : "#aaa";
-                    var bg = isMe ? "rgba(100,150,255,0.08)" : (idx % 2 === 1 ? "rgba(255,255,255,0.02)" : "");
-                    h += '<tr style="background:' + bg + '">';
-                    h += '<td style="padding:7px 6px;text-align:center;white-space:nowrap"><span style="font-weight:700;color:' + rankColor + '">' + r.rank + '</span> <span style="font-size:10px">' + move + '</span></td>';
-                    h += '<td style="padding:7px 6px;font-weight:' + (isMe ? '700' : '400') + ';color:' + (isMe ? '#00e5ff' : '#fff') + ';white-space:nowrap">' + r.team + '</td>';
-                    h += '<td style="padding:7px 6px;text-align:center;white-space:nowrap">' + s.w + '-' + s.l + '-' + s.t + '</td>';
-                    h += '<td style="padding:7px 6px;text-align:center">' + s.pf.toFixed(1) + '</td>';
-                    h += '<td style="padding:7px 6px;text-align:center">' + r.ppg.toFixed(1) + '</td>';
-                    h += '<td style="padding:7px 6px;text-align:center">' + Math.round(r.allPct * 100) + '%</td>';
-                    h += '<td style="padding:7px 6px;text-align:center">' + r.l3.toFixed(1) + '</td>';
-                    h += '<td style="padding:7px 6px;text-align:center"><span style="font-weight:700;color:#4f4">' + r.score.toFixed(1) + '</span><div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-top:3px;width:64px"><div style="height:4px;width:' + Math.max(0, Math.min(100, r.score)).toFixed(0) + '%;background:linear-gradient(90deg,#00e5ff,#4f4);border-radius:2px"></div></div></td>';
-                    h += '</tr>';
-                });
-                h += '</table></div>';
-                h += '<div style="font-size:11px;color:#555;line-height:1.5;margin-top:10px">Power Score = 45% All-Play Win% (weekly score vs every team) + 20% Win% + 20% Points Per Game + 15% Last 3 Weeks. Arrows compare to the prior week.</div>';
-                el.innerHTML = h;
+                if (lastWeek === 1) {
+                    return ensurePowerRankingProjections(ctx.season || season).then(function(proj) {
+                        var prevRanks = {};
+                        var pre = computePreseasonPowerRankings(ctx.data, proj, ctx.pidIndex, state.players || {});
+                        if (pre.hasProjection) pre.rows.forEach(function(pr) { prevRanks[pr.team] = pr.rank; });
+                        paintSeasonRankings(prevRanks);
+                    });
+                }
+                paintSeasonRankings({});
             }).catch(function() {
-                el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load power rankings.</div></div>';
+                applyHtml('<div class="gameCard"><div style="color:#f44">Failed to load power rankings.</div></div>');
             });
         }
 
@@ -20849,6 +21062,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var sbSel = document.getElementById("scoreboardWeek");
                     renderScoreboardWeek(sbSel ? sbSel.value : week);
                 }
+                if (state.leagueCode && document.getElementById("leagueSettingsBtn").classList.contains("active") && leagueTab === "rankings") {
+                    var prEl = document.getElementById("leagueContent");
+                    if (prEl) renderLeaguePowerRankings(prEl, { quiet: true });
+                }
                 var tsEl = document.getElementById("ts");
                 if (tsEl) tsEl.textContent = "Week " + week + " · " + season + " · Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
             } catch (e) {}
@@ -20887,10 +21104,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             lastLeaguePoll = Date.now();
             reloadLeagueData(function() {
                 var lsBtn = document.getElementById("leagueSettingsBtn");
-                if (lsBtn && lsBtn.classList.contains("active") && leagueTab === "rules") {
+                if (!lsBtn || !lsBtn.classList.contains("active")) return;
+                if (leagueTab === "rules") {
                     var ae = document.activeElement;
                     if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
                     try { renderLeagueSettings(); } catch (e) {}
+                } else if (leagueTab === "rankings" && state.players && Object.keys(state.players).length) {
+                    var rkEl = document.getElementById("leagueContent");
+                    if (rkEl) renderLeaguePowerRankings(rkEl, { quiet: true });
                 }
             });
         }
