@@ -12727,13 +12727,21 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return !(d && d.settings && d.settings.draftPickTrading === false);
         }
 
-        function renderLeagueTrading(el) {
+        function renderLeagueTrading(el, opts) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to trade.</div></div>';
                 return;
             }
-            el.innerHTML = '<div class="loading">Loading trading...</div>';
+            opts = opts || {};
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached && !opts.fresh) { renderLeagueTradingFromData(el, cached); return; }
+            if (!opts.silent) el.innerHTML = '<div class="loading">Loading trading...</div>';
             reloadLeagueData(function(d) {
+                renderLeagueTradingFromData(el, d);
+            });
+        }
+
+        function renderLeagueTradingFromData(el, d) {
                 var me = localStorage.getItem("ffTeamName") || "";
                 var tb = d.tradeBlock || [];
                 var trades = d.trades || [];
@@ -12819,7 +12827,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     h += '<button class="btn teamSolidCyan" style="padding:8px 14px;font-size:12px;margin-top:8px;border-radius:4px" onclick="saveDynastyLedger()">Save Ledger</button></div>';
                 }
                 el.innerHTML = h;
-            });
         }
 
         function saveDynastyLedger() {
@@ -12879,7 +12886,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 })
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) uiAlert(d.error || "Failed", { title: "Trade Block" });
-                else renderLeagueTrading(document.getElementById("leagueContent"));
+                else {
+                    if (state.leagueData && Array.isArray(d.entries)) state.leagueData.tradeBlock = d.entries;
+                    renderLeagueTrading(document.getElementById("leagueContent"));
+                }
             });
         }
 
@@ -12894,7 +12904,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), proposalId: proposalId, vote: vote })
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) uiAlert(d.error || "Failed", { title: "Trade Vote" });
-                renderLeagueTrading(document.getElementById("leagueContent"));
+                renderLeagueTrading(document.getElementById("leagueContent"), { fresh: true });
                 if (typeof loadTradeOffers === "function") loadTradeOffers();
                 chatFetch();
             });
@@ -12910,7 +12920,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }).then(function(r) { return r.json(); }).then(function(d) {
                     if (!d.ok) uiAlert(d.error || "Failed", { title: "Cancel Proposal" });
                     else {
-                        renderLeagueTrading(document.getElementById("leagueContent"));
+                        renderLeagueTrading(document.getElementById("leagueContent"), { fresh: true });
                         if (typeof loadTradeOffers === "function") loadTradeOffers();
                     }
                 });
@@ -12932,7 +12942,14 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
                 return;
             }
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached) { openTradeProposalFromData(cached, targetName, owner); return; }
             reloadLeagueData(function(d) {
+                openTradeProposalFromData(d, targetName, owner);
+            });
+        }
+
+        function openTradeProposalFromData(d, targetName, owner) {
                 var me = localStorage.getItem("ffTeamName") || "";
                 var dyn = d.dynasty || null;
                 tpPicks = { offer: [], request: [] };
@@ -12966,7 +12983,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 clearPlayerCardBox();
                 document.getElementById("playerModalContent").innerHTML = h;
                 document.getElementById("playerModal").classList.add("show");
-            });
         }
 
         function submitTradeProposal(from, to) {
@@ -13002,7 +13018,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         msg = "Proposal submitted – " + currentVetoPeriod() + " hour league vote.";
                     }
                     uiAlert(msg, { title: "Trade Proposal" });
-                    renderLeagueTrading(document.getElementById("leagueContent"));
+                    renderLeagueTrading(document.getElementById("leagueContent"), { fresh: true });
                 }
             });
         }
@@ -13094,6 +13110,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
             return ensureLeagueToken().then(function(ok) {
                 if (!ok) throw new Error("Could not authorize your team in this league.");
+                var cached = cachedLeagueDataFor(state.leagueCode);
+                var cachedMine = me && cached && cached.rosters ? cached.rosters[me] : null;
+                if (cached && (!me || (cachedMine && cachedMine.slots))) return cached;
                 return fetchLeague();
             }).then(function(d) {
                 if (!d || !d.ok) throw new Error((d && d.error) || "Failed to load league.");
@@ -13782,60 +13801,78 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             openDirectTradeBuilder({ mode: "counter", offerId: id, original: offer });
         }
 
+        var scheduleViewData = null;
+        var scheduleViewCode = "";
+
         function renderLeagueSchedule(el) {
             if (!state.leagueCode) {
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the schedule.</div></div>';
                 return;
             }
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached) { renderLeagueScheduleFromData(el, cached); return; }
             el.innerHTML = '<div class="loading">Loading schedule...</div>';
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
-                var league = data.league;
-                var members = league.members.map(function(m) { return m.team; });
-                var teamName = localStorage.getItem("ffTeamName") || "";
-                var schedule = league.schedule || {};
-                var overrides = league.overrides || {};
-                var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">View:</span><select id="scheduleTeam" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScheduleTeam(this.value)">';
-                members.forEach(function(m) {
-                    h += '<option value="' + m + '"' + (m === teamName ? ' selected' : '') + '>' + m + '</option>';
-                });
-                h += '</select></div>';
-                h += '<div id="scheduleContent"></div>';
-                el.innerHTML = h;
-                renderScheduleTeam(teamName);
+                renderLeagueScheduleFromData(el, data);
             }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load.</div></div>'; });
         }
 
-        function renderScheduleTeam(teamName) {
+        function renderLeagueScheduleFromData(el, data) {
+            if (!data || !data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
+            scheduleViewData = data;
+            scheduleViewCode = state.leagueCode;
+            var league = data.league;
+            var members = league.members.map(function(m) { return m.team; });
+            var teamName = localStorage.getItem("ffTeamName") || "";
+            var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:#888">View:</span><select id="scheduleTeam" style="background:#0a1a1a;border:1px solid #334;border-radius:4px;padding:6px 10px;color:#fff;font-size:13px" onchange="renderScheduleTeam(this.value)">';
+            members.forEach(function(m) {
+                h += '<option value="' + m + '"' + (m === teamName ? ' selected' : '') + '>' + m + '</option>';
+            });
+            h += '</select></div>';
+            h += '<div id="scheduleContent"></div>';
+            el.innerHTML = h;
+            renderScheduleTeam(teamName, data);
+        }
+
+        function renderScheduleTeam(teamName, data) {
             if (!state.leagueCode) return;
-            fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) return;
-                var league = data.league;
-                var schedule = league.schedule || {};
-                var overrides = league.overrides || {};
-                var h = '';
-                for (var w = 1; w <= 18; w++) {
-                    var matchups = schedule[String(w)] || [];
-                    var weekOvr = overrides[String(w)] || {};
-                    var myGame = null;
-                    for (var i = 0; i < matchups.length; i++) {
-                        var m = weekOvr[i] ? weekOvr[i] : matchups[i];
-                        if (m && (m.away === teamName || m.home === teamName)) {
-                            myGame = m;
-                            break;
-                        }
-                    }
-                    if (myGame) {
-                        var opp = myGame.away === teamName ? myGame.home : myGame.away;
-                        var isAway = myGame.away === teamName;
-                        h += '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px"><span style="width:50px;color:#888;font-size:11px">Wk ' + w + '</span><span style="flex:1;color:#fff">' + (isAway ? 'at ' : 'vs ') + opp + '</span><span style="font-size:10px;color:' + (isAway ? '#fa0' : '#4f4') + '">' + (isAway ? 'AWAY' : 'HOME') + '</span></div>';
-                    } else {
-                        h += '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px"><span style="width:50px;color:#888;font-size:11px">Wk ' + w + '</span><span style="flex:1;color:#555">BYE</span></div>';
+            var d = (data && data.ok && data.league) ? data : cachedLeagueDataFor(state.leagueCode);
+            if (!d && scheduleViewCode === state.leagueCode && scheduleViewData && scheduleViewData.ok) d = scheduleViewData;
+            if (!d) {
+                fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(fetched) {
+                    if (!fetched || !fetched.ok) return;
+                    scheduleViewData = fetched;
+                    scheduleViewCode = state.leagueCode;
+                    renderScheduleTeam(teamName, fetched);
+                });
+                return;
+            }
+            var league = d.league;
+            var schedule = league.schedule || {};
+            var overrides = league.overrides || {};
+            var h = '';
+            for (var w = 1; w <= 18; w++) {
+                var matchups = schedule[String(w)] || [];
+                var weekOvr = overrides[String(w)] || {};
+                var myGame = null;
+                for (var i = 0; i < matchups.length; i++) {
+                    var m = weekOvr[i] ? weekOvr[i] : matchups[i];
+                    if (m && (m.away === teamName || m.home === teamName)) {
+                        myGame = m;
+                        break;
                     }
                 }
-                var el = document.getElementById("scheduleContent");
-                if (el) el.innerHTML = h;
-            });
+                if (myGame) {
+                    var opp = myGame.away === teamName ? myGame.home : myGame.away;
+                    var isAway = myGame.away === teamName;
+                    h += '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px"><span style="width:50px;color:#888;font-size:11px">Wk ' + w + '</span><span style="flex:1;color:#fff">' + (isAway ? 'at ' : 'vs ') + opp + '</span><span style="font-size:10px;color:' + (isAway ? '#fa0' : '#4f4') + '">' + (isAway ? 'AWAY' : 'HOME') + '</span></div>';
+                } else {
+                    h += '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px"><span style="width:50px;color:#888;font-size:11px">Wk ' + w + '</span><span style="flex:1;color:#555">BYE</span></div>';
+                }
+            }
+            var el = document.getElementById("scheduleContent");
+            if (el) el.innerHTML = h;
         }
 
         var powerRankingsRenderSeq = 0;
@@ -15651,8 +15688,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 el.innerHTML = '<div class="gameCard"><div style="color:#888;font-size:14px">Join a league to see the roster recap.</div></div>';
                 return;
             }
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached && !(cached.draft && cached.draft.status === "live")) { renderLeagueDraftRecapFromData(el, cached); return; }
             el.innerHTML = '<div class="loading">Loading roster recap...</div>';
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
+                renderLeagueDraftRecapFromData(el, data);
+            }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load roster recap.</div></div>'; });
+        }
+
+        function renderLeagueDraftRecapFromData(el, data) {
                 if (!data || !data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:#f44">League not found.</div></div>'; return; }
                 draftRecapData = data;
                 var members = ((data.league || {}).members || []).map(function(m) { return m.team; });
@@ -15674,7 +15718,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 h += '</select></div><div id="draftRecapContent"></div>';
                 el.innerHTML = h;
                 renderDraftRecapTeam(teamName);
-            }).catch(function() { el.innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load roster recap.</div></div>'; });
         }
 
         function renderDraftRecapTeam(team) {
@@ -16437,11 +16480,21 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 return;
             }
 
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached) { renderMatchupViewFromData(cached, cur, teamName); return; }
+
             h += '<div class="loading">Loading matchup...</div>';
             document.getElementById("tableWrap").innerHTML = h;
 
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) {
+                renderMatchupViewFromData(data, cur, teamName);
+            }).catch(function() {
+                document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load league data.</div></div>';
+            });
+        }
+
+        function renderMatchupViewFromData(data, cur, teamName) {
+                if (!data || !data.ok) {
                     document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:#f44">League not found. Check your code.</div></div>';
                     return;
                 }
@@ -16450,7 +16503,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var rosters = data.rosters;
                 var schedule = league.schedule || {};
                 var overrides = league.overrides || {};
-                var matchups = schedule[String(cur)] || [];
+                var matchups = (schedule[String(cur)] || []).slice();
                 // Apply overrides for this week
                 var weekOverrides = overrides[String(cur)] || {};
                 for (var oi = 0; oi < matchups.length; oi++) {
@@ -16519,9 +16572,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 });
                 h2 += '</div>';
                 document.getElementById("tableWrap").innerHTML = h2;
-            }).catch(function() {
-                document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:#f44">Failed to load league data.</div></div>';
-            });
         }
 
         function openLeagueModal() {
@@ -16560,21 +16610,27 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function loadCoCommOptions() {
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached) { renderCoCommOptionsFromData(cached); return; }
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) return;
-                var members = data.league.members.map(function(m) { return m.team; });
-                var wrap = document.getElementById("coCommWrap");
-                if (!wrap) return;
-                var h = '<select id="coCommSelect" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:9px 11px;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px">';
-                h += '<option value="">None (I am the only commissioner)</option>';
-                members.forEach(function(m) {
-                    if (m === localStorage.getItem("ffTeamName")) return;
-                    h += '<option value="' + m + '"' + (state.coCommissioner === m ? ' selected' : '') + '>' + m + '</option>';
-                });
-                h += '</select>';
-                h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:8px 14px;font-size:12px;border-radius:4px" onclick="saveCoCommissioner()">Save</button>';
-                wrap.innerHTML = h;
+                if (!data || !data.ok) return;
+                renderCoCommOptionsFromData(data);
             });
+        }
+
+        function renderCoCommOptionsFromData(data) {
+            var members = data.league.members.map(function(m) { return m.team; });
+            var wrap = document.getElementById("coCommWrap");
+            if (!wrap) return;
+            var h = '<select id="coCommSelect" style="width:100%;background:#0a1a1a;border:1px solid rgba(0,229,255,0.3);border-radius:6px;padding:9px 11px;color:#fff;font-size:13px;box-sizing:border-box;margin-bottom:8px">';
+            h += '<option value="">None (I am the only commissioner)</option>';
+            members.forEach(function(m) {
+                if (m === localStorage.getItem("ffTeamName")) return;
+                h += '<option value="' + m + '"' + (state.coCommissioner === m ? ' selected' : '') + '>' + m + '</option>';
+            });
+            h += '</select>';
+            h += '<button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:8px 14px;font-size:12px;border-radius:4px" onclick="saveCoCommissioner()">Save</button>';
+            wrap.innerHTML = h;
         }
 
         function saveCoCommissioner() {
@@ -16768,8 +16824,16 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function renderMatchupSettings() {
             if (!state.leagueCode || !isLeagueAdmin()) return;
+            var cached = cachedLeagueDataFor(state.leagueCode);
+            if (cached) { renderMatchupSettingsFromData(cached); return; }
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                if (!data.ok) return;
+                if (!data || !data.ok) return;
+                renderMatchupSettingsFromData(data);
+            });
+        }
+
+        function renderMatchupSettingsFromData(data) {
+                if (!data || !data.ok) return;
                 var league = data.league;
                 var schedule = league.schedule || {};
                 var overrides = league.overrides || {};
@@ -16808,7 +16872,6 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var el = document.getElementById("matchupSettingsBody");
                 if (!el) return;
                 el.innerHTML = '<div id="matchupSettings">' + h + '</div>';
-            });
         }
 
         function saveOverride(week, idx, away, home) {
@@ -16817,7 +16880,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), week: week, matchupIndex: idx, away: away, home: home })
             }).then(function(r) { return r.json(); }).then(function() {
-                renderMatchupSettings();
+                reloadLeagueData(function() { renderMatchupSettings(); });
             });
         }
 
@@ -16827,7 +16890,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode), week: week, matchupIndex: idx })
             }).then(function(r) { return r.json(); }).then(function() {
-                renderMatchupSettings();
+                reloadLeagueData(function() { renderMatchupSettings(); });
             });
         }
 
@@ -16839,7 +16902,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ code: state.leagueCode, token: getLeagueToken(state.leagueCode) })
                 }).then(function(r) { return r.json(); }).then(function() {
-                    renderMatchupSettings();
+                    reloadLeagueData(function() { renderMatchupSettings(); });
                 });
             });
         }
@@ -21153,6 +21216,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
             refreshLeagueFromPoll();
             if (typeof draftPollTick === "function") draftPollTick();
+            if (typeof chatState !== "undefined" && chatState.open && state.leagueCode && chatMe() && window.crypto && window.crypto.subtle) chatFetch();
         });
         document.body.insertAdjacentHTML("beforeend", '<button id="scrollTopBtn" onclick="scrollPageTop()" title="Scroll to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18.5 15.5 12 9 5.5 15.5"></polyline></svg></button><button id="refreshBtn" onclick="loadAll()" title="Refresh" aria-label="Refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></button>');
         function scrollPageTop() {
@@ -22416,6 +22480,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             });
             if (chatState.pollTimer) clearInterval(chatState.pollTimer);
             chatState.pollTimer = setInterval(function() {
+                if (document.hidden) return;
                 if (chatState.open && state.leagueCode && chatMe()) chatFetch();
             }, 5000);
             setTimeout(function() {
