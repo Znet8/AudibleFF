@@ -915,6 +915,247 @@
             font-size: 12px
         }
 
+        .matchupTop {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px
+        }
+
+        .matchupTitle {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--accent-alt)
+        }
+
+        .matchupNav {
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .matchupChevron {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            background: var(--surface-1);
+            border: 1px solid rgba(var(--accent-rgb), 0.3);
+            border-radius: 8px;
+            color: var(--accent);
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        .matchupChevron:hover,
+        .matchupChevron:focus-visible {
+            background: rgba(var(--accent-rgb), 0.12);
+            border-color: rgba(var(--accent-rgb), 0.55);
+            outline: none
+        }
+
+        .matchupChevron:active {
+            transform: scale(0.94)
+        }
+
+        .matchupNavInfo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 82px;
+            line-height: 1.2
+        }
+
+        .matchupGameNum {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-strong);
+            white-space: nowrap
+        }
+
+        .matchupMineTag {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--accent);
+            font-weight: 700;
+            margin-top: 2px;
+            white-space: nowrap
+        }
+
+        .matchupMineBtn {
+            margin-top: 1px;
+            padding: 0;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 10px;
+            text-decoration: underline;
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        .matchupMineBtn:hover,
+        .matchupMineBtn:focus-visible {
+            color: var(--accent);
+            outline: none
+        }
+
+        .matchupByeNote {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(var(--accent-rgb), 0.06);
+            border: 1px solid rgba(var(--accent-rgb), 0.15);
+            border-radius: 8px;
+            padding: 7px 10px;
+            margin-bottom: 10px
+        }
+
+        .muRows {
+            border-top: 1px solid rgba(var(--accent-rgb), 0.15);
+            padding-top: 8px
+        }
+
+        .muRow {
+            display: flex;
+            align-items: center;
+            padding: 7px 4px;
+            border-bottom: 1px solid rgba(var(--ink-rgb), 0.04)
+        }
+
+        .muCell {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .muCellLeft {
+            justify-content: flex-end;
+            padding-right: 8px
+        }
+
+        .muCellRight {
+            justify-content: flex-start;
+            padding-left: 8px
+        }
+
+        .muInfo {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2
+        }
+
+        .muCellLeft .muInfo {
+            align-items: flex-end;
+            text-align: right
+        }
+
+        .muCellRight .muInfo {
+            align-items: flex-start;
+            text-align: left
+        }
+
+        .muName {
+            max-width: 100%;
+            font-size: 14px;
+            color: var(--text-strong);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .muName.empty {
+            color: var(--text-faint)
+        }
+
+        .muPts {
+            flex-shrink: 0;
+            min-width: 36px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .muCellLeft .muPts {
+            text-align: right
+        }
+
+        .muCellRight .muPts {
+            text-align: left
+        }
+
+        .muPts.hasScore {
+            color: var(--text-strong)
+        }
+
+        .muSlot {
+            width: 50px;
+            flex-shrink: 0;
+            text-align: center;
+            font-size: 11px;
+            color: var(--accent);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            white-space: nowrap
+        }
+
+        .muBetterNote {
+            max-width: 100%;
+            margin-top: 2px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--pos);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .muBetter .muPts {
+            color: var(--pos)
+        }
+
+        .muBenchHead {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding: 0 4px 6px
+        }
+
+        .muBenchLabel {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--accent-alt)
+        }
+
+        .muBenchHint {
+            font-size: 10px;
+            color: var(--text-muted)
+        }
+
+        .muBenchHint b {
+            color: var(--pos)
+        }
+
+        .muRowBench {
+            background: rgba(var(--accent-rgb), 0.02)
+        }
+
         .bad {
             border-left: 4px solid var(--neg)
         }
@@ -17276,6 +17517,62 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             });
         }
 
+        var matchupViewData = null;
+        var matchupViewWeek = 0;
+        var matchupViewTeam = "";
+        var matchupViewSelKey = "";
+        var matchupViewSelContext = "";
+        var matchupViewSeason = 0;
+        var matchupScoreCache = {};
+        var matchupScoreLoading = {};
+        var matchupScoreFailed = {};
+
+        function matchupViewActive() {
+            var btn = document.getElementById("matchupBtn");
+            return !!(btn && btn.classList.contains("active"));
+        }
+
+        function matchupEnsureScores(season, week, forceRefresh) {
+            var key = String(season) + "|" + String(week);
+            var hasCached = Object.prototype.hasOwnProperty.call(matchupScoreCache, key);
+            var cached = hasCached ? matchupScoreCache[key] : null;
+            var shouldStart = false;
+            if (forceRefresh) {
+                shouldStart = !matchupScoreLoading[key];
+                if (shouldStart) delete matchupScoreFailed[key];
+            } else if (!hasCached && !matchupScoreLoading[key] && !matchupScoreFailed[key]) {
+                shouldStart = true;
+            }
+            if (shouldStart) {
+                matchupScoreLoading[key] = true;
+                var reqSeason = season;
+                var reqWeek = week;
+                fetchWeeklyRawFresh(season, week).then(function(raw) {
+                    if (matchupScoreLoading[key]) delete matchupScoreLoading[key];
+                    matchupScoreCache[key] = raw || {};
+                    if (matchupViewActive() && matchupViewData && String(matchupViewSeason) === String(reqSeason) && Number(matchupViewWeek) === Number(reqWeek)) {
+                        try { renderMatchupViewFromData(matchupViewData, matchupViewWeek, matchupViewTeam); } catch (e) {}
+                    }
+                }).catch(function() {
+                    if (matchupScoreLoading[key]) delete matchupScoreLoading[key];
+                    matchupScoreFailed[key] = true;
+                });
+            }
+            return cached;
+        }
+
+        function matchupWeekIsFinal(season, week, pid) {
+            if (isSeasonWeekCompleted(season, week)) return true;
+            var curSeason = state.nflSeason || getSeason();
+            var curWeek = state.nflWeek || getNflSeasonContext().week;
+            if (String(season) !== String(curSeason) || Number(week) !== Number(curWeek)) return false;
+            var pl = state.players[pid];
+            var team = pl ? normalizeTeamAbbr(pl.team) : "";
+            if (!team) return false;
+            var g = findTeamGame(team);
+            return !!(g && (g.completed || g.state === "post"));
+        }
+
         function showMatchupView() {
             document.body.classList.remove("playersView");
             document.body.classList.remove("leagueView");
@@ -17288,13 +17585,55 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("legendWrap").style.display = "none";
             document.getElementById("seasonSel").style.display = "none";
             document.getElementById("weekSel").style.display = "none";
+            matchupViewSelKey = "";
+            matchupViewSelContext = "";
             renderMatchupView();
+        }
+
+        function getMatchupWeekGames(data, week) {
+            if (!data || !data.ok || !data.league) return [];
+            var schedule = data.league.schedule || {};
+            var overrides = data.league.overrides || {};
+            var raw = schedule[String(week)] || [];
+            var weekOvr = overrides[String(week)] || {};
+            var list = [];
+            for (var i = 0; i < raw.length; i++) {
+                var m = weekOvr[i] ? weekOvr[i] : raw[i];
+                if (!m || !m.away || !m.home) continue;
+                list.push({ away: m.away, home: m.home, key: m.away + "|" + m.home });
+            }
+            return list;
+        }
+
+        function stepMatchupView(dir) {
+            if (!matchupViewData) return;
+            var games = getMatchupWeekGames(matchupViewData, matchupViewWeek);
+            if (games.length < 2) return;
+            var idx = 0;
+            for (var i = 0; i < games.length; i++) {
+                if (games[i].key === matchupViewSelKey) { idx = i; break; }
+            }
+            idx = (idx + (dir < 0 ? -1 : 1) + games.length) % games.length;
+            matchupViewSelKey = games[idx].key;
+            renderMatchupViewFromData(matchupViewData, matchupViewWeek, matchupViewTeam);
+        }
+
+        function jumpMatchupViewToMine() {
+            if (!matchupViewData) return;
+            var games = getMatchupWeekGames(matchupViewData, matchupViewWeek);
+            for (var i = 0; i < games.length; i++) {
+                if (games[i].away === matchupViewTeam || games[i].home === matchupViewTeam) {
+                    matchupViewSelKey = games[i].key;
+                    renderMatchupViewFromData(matchupViewData, matchupViewWeek, matchupViewTeam);
+                    return;
+                }
+            }
         }
 
         function renderMatchupView() {
             var cur = Math.max(1, Math.min(18, getViewWeek()));
             var teamName = localStorage.getItem("ffTeamName") || "Your Team";
-            var h = '<div style="font-size:17px;font-weight:600;color:var(--accent-alt);margin-bottom:16px">Week ' + cur + ' Matchup</div>';
+            var h = '<div class="matchupTop"><div class="matchupTitle">Week ' + cur + ' Matchup</div></div>';
 
             if (!state.leagueCode) {
                 h += '<div class="gameCard"><div style="color:var(--text-muted);font-size:14px">Join a league to see your weekly matchup.</div><div style="margin-top:10px"><button class="btn teamSolidCyan" style="padding:8px 14px;font-size:13px;border-radius:4px" onclick="openLeagueModal()">Join League</button></div></div>';
@@ -17303,67 +17642,101 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }
 
             var cached = cachedLeagueDataFor(state.leagueCode);
-            if (cached) { renderMatchupViewFromData(cached, cur, teamName); return; }
+            if (cached) { renderMatchupViewFromData(cached, cur, teamName, true); return; }
 
             h += '<div class="loading">Loading matchup...</div>';
             document.getElementById("tableWrap").innerHTML = h;
 
             fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); }).then(function(data) {
-                renderMatchupViewFromData(data, cur, teamName);
+                renderMatchupViewFromData(data, cur, teamName, true);
             }).catch(function() {
                 document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:var(--neg)">Failed to load league data.</div></div>';
             });
         }
 
-        function renderMatchupViewFromData(data, cur, teamName) {
+        function renderMatchupViewFromData(data, cur, teamName, freshScores) {
                 if (!data || !data.ok) {
                     document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:var(--neg)">League not found. Check your code.</div></div>';
                     return;
                 }
-                var league = data.league;
+                matchupViewData = data;
+                matchupViewWeek = cur;
+                matchupViewTeam = teamName;
+                var leagueSeason = state.nflSeason || getSeason();
+                matchupViewSeason = leagueSeason;
+                var league = data.league || {};
                 state.teamLogos = (data.logos && typeof data.logos === "object") ? data.logos : {};
                 var rosters = data.rosters;
-                var schedule = league.schedule || {};
-                var overrides = league.overrides || {};
-                var matchups = (schedule[String(cur)] || []).slice();
-                // Apply overrides for this week
-                var weekOverrides = overrides[String(cur)] || {};
-                for (var oi = 0; oi < matchups.length; oi++) {
-                    if (weekOverrides[oi]) {
-                        matchups[oi] = weekOverrides[oi];
-                    }
-                }
-                var myMatchup = null;
-                var myIdx = -1;
-                for (var i = 0; i < matchups.length; i++) {
-                    if (matchups[i].away === teamName || matchups[i].home === teamName) {
-                        myMatchup = matchups[i];
-                        myIdx = i;
-                        break;
-                    }
-                }
-                if (!myMatchup) {
+                var games = getMatchupWeekGames(data, cur);
+                if (!games.length) {
+                    matchupViewSelKey = "";
                     document.getElementById("tableWrap").innerHTML = '<div class="gameCard"><div style="color:var(--text-muted)">No matchup assigned for Week ' + cur + '. You may have a bye.</div></div>';
                     return;
                 }
-                var awayName = myMatchup.away;
-                var homeName = myMatchup.home;
-                var amAway = myMatchup.away === teamName;
+                var myIdx = -1;
+                for (var gi = 0; gi < games.length; gi++) {
+                    if (games[gi].away === teamName || games[gi].home === teamName) {
+                        myIdx = gi;
+                        break;
+                    }
+                }
+                var selCtx = (state.leagueCode || "") + "|" + cur;
+                if (matchupViewSelContext !== selCtx) {
+                    matchupViewSelContext = selCtx;
+                    matchupViewSelKey = "";
+                }
+                var selIdx = -1;
+                if (matchupViewSelKey) {
+                    for (var si = 0; si < games.length; si++) {
+                        if (games[si].key === matchupViewSelKey) { selIdx = si; break; }
+                    }
+                }
+                if (selIdx < 0) selIdx = myIdx >= 0 ? myIdx : 0;
+                var selected = games[selIdx];
+                matchupViewSelKey = selected.key;
+
+                var awayName = selected.away;
+                var homeName = selected.home;
                 var leftName = awayName;
                 var rightName = homeName;
                 var lineups = data.lineups || {};
                 state.leagueLineups = lineups;
                 var leftSlots = getTeamSlotsForWeek(awayName, cur, rosters, lineups) || {};
                 var rightSlots = getTeamSlotsForWeek(homeName, cur, rosters, lineups) || {};
-                var myRs = amAway ? leftSlots : rightSlots;
-                var oppRs = amAway ? rightSlots : leftSlots;
 
                 var mcfg = data.settings || (league && league.settings) || {};
                 function mNum(key, fallback) {
                     var v = Number(mcfg[key]);
                     return (mcfg[key] !== undefined && mcfg[key] !== null && isFinite(v)) ? v : fallback;
                 }
-                var rows = [];
+                var weeklyRaw = matchupEnsureScores(leagueSeason, cur, !!freshScores);
+                var pidIndex = buildPidIndex();
+                var playerInfoCache = {};
+                function getMatchupPlayerInfo(name) {
+                    if (!name) return { name: "", pid: "", pos: "", score: 0, known: true, empty: true, text: "–" };
+                    if (playerInfoCache[name]) return playerInfoCache[name];
+                    var pid = pidIndex[name] || "";
+                    var pos = pid ? getPidPos(pid) : "";
+                    var raw = null;
+                    if (pid && weeklyRaw) {
+                        var weeks = weeklyRaw[pid];
+                        raw = weeks ? weeks[cur - 1] : null;
+                    }
+                    var known = false;
+                    var score = 0;
+                    if (raw) {
+                        score = scorePlayer(raw);
+                        known = true;
+                    } else if (pid && matchupWeekIsFinal(leagueSeason, cur, pid)) {
+                        score = 0;
+                        known = true;
+                    }
+                    var info = { name: name, pid: pid, pos: pos, score: score, known: known, empty: false, text: known ? score.toFixed(1) : "–" };
+                    playerInfoCache[name] = info;
+                    return info;
+                }
+
+                var starterPlan = [];
                 var starterKeys = ["qb", "rb", "wr", "te", "flex"];
                 if ((mcfg.superflex || state.superflex) === "yes") starterKeys.push("flex2");
                 starterKeys.push("dst", "k");
@@ -17372,27 +17745,95 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     var count = key === "qb" ? mNum("lineupQB", state.lineupQB) : key === "rb" ? mNum("lineupRB", state.lineupRB) : key === "wr" ? mNum("lineupWR", state.lineupWR) : key === "te" ? mNum("lineupTE", state.lineupTE) : key === "flex" ? mNum("lineupFlex", state.lineupFlex) : key === "dst" ? mNum("lineupDst", state.lineupDst) : key === "k" ? mNum("lineupK", state.lineupK) : mNum("superflexCount", mNum("lineupWildcard", state.superflexCount));
                     var label = key === "flex2" ? "WB" : key.toUpperCase();
                     for (var i = 0; i < count; i++) {
-                        var myPlayer = myRs[key] && myRs[key][i] ? myRs[key][i] : "";
-                        var oppPlayer = oppRs && oppRs[key] && oppRs[key][i] ? oppRs[key][i] : "";
-                        rows.push({ label: label + (count > 1 ? " " + (i + 1) : ""), mine: myPlayer, opp: oppPlayer });
+                        starterPlan.push({
+                            slotKey: key,
+                            label: label + (count > 1 ? " " + (i + 1) : ""),
+                            left: leftSlots[key] && leftSlots[key][i] ? leftSlots[key][i] : "",
+                            right: rightSlots[key] && rightSlots[key][i] ? rightSlots[key][i] : ""
+                        });
                     }
                 });
 
-                var h2 = '<div style="font-size:17px;font-weight:600;color:var(--accent-alt);margin-bottom:16px">Week ' + cur + ' Matchup</div>';
+                function matchupBenchBetter(benchInfo, side) {
+                    if (!benchInfo || benchInfo.empty || !benchInfo.known || !benchInfo.pos) return null;
+                    var worst = null;
+                    for (var pi = 0; pi < starterPlan.length; pi++) {
+                        var planRow = starterPlan[pi];
+                        if (!posMatchesSlot(benchInfo.pos, planRow.slotKey, mcfg)) continue;
+                        var starterName = planRow[side];
+                        var starterScore = 0;
+                        if (starterName) {
+                            var starterInfo = getMatchupPlayerInfo(starterName);
+                            if (!starterInfo.known) continue;
+                            starterScore = starterInfo.score;
+                        }
+                        if (!worst || starterScore < worst.score) {
+                            worst = { score: starterScore, starterName: starterName, label: planRow.label };
+                        }
+                    }
+                    if (!worst) return null;
+                    var delta = benchInfo.score - worst.score;
+                    if (!(delta > 0.05)) return null;
+                    var target = worst.starterName ? shortName(worst.starterName) : "empty " + worst.label;
+                    return {
+                        delta: delta,
+                        text: "+" + delta.toFixed(1) + " over " + target,
+                        title: benchInfo.name + " has outscored " + (worst.starterName ? worst.starterName : "an empty " + worst.label + " slot") + " by " + delta.toFixed(1) + " points this week."
+                    };
+                }
+
+                function renderMatchupCell(info, side, better) {
+                    var cls = "muCell " + (side === "left" ? "muCellLeft" : "muCellRight") + (better ? " muBetter" : "");
+                    var infoHtml = '<div class="muInfo"><span class="muName' + (info.empty ? " empty" : "") + '">' + (info.empty ? "–" : shortName(info.name)) + '</span>';
+                    if (better) infoHtml += '<span class="muBetterNote" title="' + String(better.title).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") + '">' + better.text + '</span>';
+                    infoHtml += '</div>';
+                    var ptsHtml = '<span class="muPts' + (info.known && !info.empty ? " hasScore" : "") + '">' + info.text + '</span>';
+                    return '<div class="' + cls + '">' + (side === "left" ? infoHtml + ptsHtml : ptsHtml + infoHtml) + '</div>';
+                }
+
+                var h2 = '<div class="matchupTop"><div class="matchupTitle">Week ' + cur + ' Matchup</div>';
+                if (games.length > 1) {
+                    var leftChevron = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+                    var rightChevron = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+                    h2 += '<div class="matchupNav">';
+                    h2 += '<button type="button" class="matchupChevron" onclick="stepMatchupView(-1)" aria-label="Previous matchup" title="Previous matchup">' + leftChevron + '</button>';
+                    h2 += '<div class="matchupNavInfo"><span class="matchupGameNum">Game ' + (selIdx + 1) + ' of ' + games.length + '</span>';
+                    if (myIdx >= 0) {
+                        if (selIdx === myIdx) h2 += '<span class="matchupMineTag">Your matchup</span>';
+                        else h2 += '<button type="button" class="matchupMineBtn" onclick="jumpMatchupViewToMine()">My matchup</button>';
+                    }
+                    h2 += '</div>';
+                    h2 += '<button type="button" class="matchupChevron" onclick="stepMatchupView(1)" aria-label="Next matchup" title="Next matchup">' + rightChevron + '</button>';
+                    h2 += '</div>';
+                }
+                h2 += '</div>';
+                if (myIdx < 0 && teamName !== "Your Team") {
+                    h2 += '<div class="matchupByeNote">You have a bye this week — showing another league matchup.</div>';
+                }
                 h2 += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 4px">';
                 h2 += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-start"><img class="teamLogo" src="' + teamLogoUrl(leftName) + '" alt=""><div style="font-size:16px;font-weight:700;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + leftName + ' <span style="font-size:10px;color:var(--text-muted)">AWAY</span></div></div>';
                 h2 += '<div style="font-size:12px;color:var(--text-muted);padding:0 8px;flex-shrink:0">vs</div>';
                 h2 += '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;justify-content:flex-end;text-align:right"><img class="teamLogo" src="' + teamLogoUrl(rightName) + '" alt=""><div style="font-size:16px;font-weight:700;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + rightName + ' <span style="font-size:10px;color:var(--text-muted)">HOME</span></div></div>';
                 h2 += '</div>';
-                h2 += '<div style="border-top:1px solid rgba(var(--accent-rgb),0.15);padding-top:8px">';
-                rows.forEach(function(row) {
-                    h2 += '<div style="display:flex;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(var(--ink-rgb), 0.04)">';
-                    h2 += '<div style="flex:1;text-align:right;font-size:14px;color:' + (row.mine ? 'var(--text-strong)' : 'var(--text-faint)') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px">' + (row.mine ? shortName(row.mine) : '–') + '</div>';
-                    h2 += '<div style="width:50px;text-align:center;font-size:11px;color:var(--accent);font-weight:700;letter-spacing:0.5px">' + row.label + '</div>';
-                    h2 += '<div style="flex:1;text-align:left;font-size:14px;color:' + (row.opp ? 'var(--text-strong)' : 'var(--text-faint)') + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:10px">' + (row.opp ? shortName(row.opp) : '–') + '</div>';
-                    h2 += '</div>';
+                h2 += '<div class="muRows">';
+                starterPlan.forEach(function(row) {
+                    h2 += '<div class="muRow">' + renderMatchupCell(getMatchupPlayerInfo(row.left), "left", null) + '<div class="muSlot">' + row.label + '</div>' + renderMatchupCell(getMatchupPlayerInfo(row.right), "right", null) + '</div>';
                 });
                 h2 += '</div>';
+
+                var leftBench = Array.isArray(leftSlots.bench) ? leftSlots.bench.filter(function(n) { return !!n; }) : [];
+                var rightBench = Array.isArray(rightSlots.bench) ? rightSlots.bench.filter(function(n) { return !!n; }) : [];
+                var benchLen = Math.max(leftBench.length, rightBench.length);
+                if (benchLen > 0) {
+                    h2 += '<div class="muBenchHead"><span class="muBenchLabel">Bench</span><span class="muBenchHint"><b>Green</b> = outscored an eligible starter</span></div>';
+                    h2 += '<div class="muRows">';
+                    for (var bi = 0; bi < benchLen; bi++) {
+                        var leftBenchInfo = getMatchupPlayerInfo(leftBench[bi] || "");
+                        var rightBenchInfo = getMatchupPlayerInfo(rightBench[bi] || "");
+                        h2 += '<div class="muRow muRowBench">' + renderMatchupCell(leftBenchInfo, "left", matchupBenchBetter(leftBenchInfo, "left")) + '<div class="muSlot">BN ' + (bi + 1) + '</div>' + renderMatchupCell(rightBenchInfo, "right", matchupBenchBetter(rightBenchInfo, "right")) + '</div>';
+                    }
+                    h2 += '</div>';
+                }
                 document.getElementById("tableWrap").innerHTML = h2;
         }
 
@@ -22013,6 +22454,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 var lightNameWrap = document.getElementById("teamNameInputWrap");
                 var lightEditingName = !!(lightNameWrap && lightNameWrap.style.display && lightNameWrap.style.display !== "none");
                 if (!lightEditingName && document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
+                if (document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) {
+                    try { renderMatchupView(); } catch (e) {}
+                }
                 if (state.leagueCode && document.getElementById("leagueSettingsBtn").classList.contains("active") && leagueTab === "scoreboard") {
                     var sbSel = document.getElementById("scoreboardWeek");
                     renderScoreboardWeek(sbSel ? sbSel.value : week);
