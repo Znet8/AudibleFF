@@ -4865,6 +4865,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             waiverOrder: [],
             claims: [],
             leagueData: null,
+            leagueRev: "",
             leagueLineups: {},
             tradeBlock: [],
             trades: [],
@@ -10299,6 +10300,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             opts = opts || {};
             if (!d || !d.ok) return { settingsChanged: false, rosterChanged: false };
             state.leagueData = d;
+            if (Object.prototype.hasOwnProperty.call(d, "rev")) state.leagueRev = d.rev || "";
             if (typeof chatApplyMembersFromLeague === "function") chatApplyMembersFromLeague(d);
             var prevWaiverOrderKey = JSON.stringify(state.waiverOrder || []);
             state.waiverOrder = d.waiverOrder || [];
@@ -16744,6 +16746,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.isCommissioner = false;
             state.coCommissioner = "";
             state.leagueData = null;
+            state.leagueRev = "";
             state.rosterViewTeam = "";
             adminRosterEdit = null;
             adminRosterNotice = null;
@@ -21186,22 +21189,37 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (nameWrap && nameWrap.style.display && nameWrap.style.display !== "none") return true;
             return false;
         }
+        function pollLeagueFromServer() {
+            if (!state.leagueCode) return;
+            var code = state.leagueCode;
+            var rev = (typeof state.leagueRev === "string") ? state.leagueRev : "";
+            fetch(WORKER_URL + "league/poll?code=" + encodeURIComponent(code) + "&rev=" + encodeURIComponent(rev))
+                .then(function(r) { return r.json(); })
+                .then(function(p) {
+                    if (!p || !p.ok) { reloadLeagueData(); return; }
+                    if (!p.changed) {
+                        if (typeof p.rev === "string") state.leagueRev = p.rev;
+                        return;
+                    }
+                    reloadLeagueData(function() {
+                        var lsBtn = document.getElementById("leagueSettingsBtn");
+                        if (!lsBtn || !lsBtn.classList.contains("active")) return;
+                        if (leagueTab === "rules") {
+                            var ae = document.activeElement;
+                            if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
+                            try { renderLeagueSettings(); } catch (e) {}
+                        } else if (leagueTab === "rankings" && state.players && Object.keys(state.players).length) {
+                            var rkEl = document.getElementById("leagueContent");
+                            if (rkEl) renderLeaguePowerRankings(rkEl, { quiet: true });
+                        }
+                    });
+                }).catch(function() {});
+        }
         function refreshLeagueFromPoll() {
             if (Date.now() - lastLeaguePoll < 60000) return;
             if (leaguePollBlocked()) return;
             lastLeaguePoll = Date.now();
-            reloadLeagueData(function() {
-                var lsBtn = document.getElementById("leagueSettingsBtn");
-                if (!lsBtn || !lsBtn.classList.contains("active")) return;
-                if (leagueTab === "rules") {
-                    var ae = document.activeElement;
-                    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
-                    try { renderLeagueSettings(); } catch (e) {}
-                } else if (leagueTab === "rankings" && state.players && Object.keys(state.players).length) {
-                    var rkEl = document.getElementById("leagueContent");
-                    if (rkEl) renderLeaguePowerRankings(rkEl, { quiet: true });
-                }
-            });
+            pollLeagueFromServer();
         }
         setInterval(function() {
             if (Date.now() - lastLightRefresh >= 110000) lightRefresh();
