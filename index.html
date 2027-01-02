@@ -4940,6 +4940,20 @@
         }
 
     </style>
+    <style>
+        /* Daylight: red burger menu and player database header row only */
+        [data-theme="daylight"] #burgerBtn,
+        [data-theme="daylight"] #burgerPanel {
+            --accent: var(--accent-alt);
+            --accent-rgb: var(--accent-alt-rgb);
+            --accent-heading: var(--accent-alt)
+        }
+
+        [data-theme="daylight"] body.playersView #tableWrap th {
+            --accent: var(--accent-alt);
+            --accent-rgb: var(--accent-alt-rgb)
+        }
+    </style>
     <script>
         (function () {
             var FF_THEMES = window.FF_THEMES = {
@@ -5035,6 +5049,7 @@
                 }
                 rootStyle.colorScheme = mode;
                 document.documentElement.setAttribute("data-theme-mode", mode);
+                document.documentElement.setAttribute("data-theme", key);
                 var meta = document.getElementById("metaThemeColor") || document.querySelector('meta[name="theme-color"]');
                 if (meta) meta.setAttribute("content", theme.bgBottom);
                 window.FF_currentTheme = key;
@@ -5813,7 +5828,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             keeperCount: parseInt(localStorage.getItem("ffKeeperCount") || "2"),
             rookieDraftYear: parseInt(localStorage.getItem("ffRookieDraftYear") || "2027"),
             freeAgencyOpenWeek: parseInt(localStorage.getItem("ffFAOpenWeek") || "1"),
-            freeAgencyCloseWeek: parseInt(localStorage.getItem("ffFACloseWeek") || "4"),
+            freeAgencyCloseWeek: (function() {
+                var raw = localStorage.getItem("ffFACloseWeek");
+                if (!localStorage.getItem("ffFAWindowMigrated_v2")) {
+                    if (raw === null || raw === "" || raw === "4") raw = "17";
+                    try {
+                        localStorage.setItem("ffFACloseWeek", raw);
+                        localStorage.setItem("ffFAWindowMigrated_v2", "1");
+                    } catch (e) {}
+                }
+                return parseInt(raw || "17");
+            })(),
             maxDynastyRoster: parseInt(localStorage.getItem("ffMaxDynastyRoster") || "30"),
             forfeitRule: localStorage.getItem("ffForfeitRule") || "zero",
             commissionerOverride: localStorage.getItem("ffCommOverride") === "1",
@@ -11695,6 +11720,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 rookieDraftYear: state.rookieDraftYear,
                 freeAgencyOpenWeek: state.freeAgencyOpenWeek,
                 freeAgencyCloseWeek: state.freeAgencyCloseWeek,
+                settingsVersion: 2,
                 maxDynastyRoster: state.maxDynastyRoster,
                 contractsEnabled: !!state.contractsEnabled,
                 contractMaxYears: state.contractMaxYears,
@@ -11802,6 +11828,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             num("rookieDraftYear", state.rookieDraftYear);
             num("freeAgencyOpenWeek", state.freeAgencyOpenWeek);
             num("freeAgencyCloseWeek", state.freeAgencyCloseWeek);
+            var srcSettingsVersion = Number(settings.settingsVersion);
+            if ((!isFinite(srcSettingsVersion) || srcSettingsVersion < 2) && state.freeAgencyCloseWeek === 4) {
+                state.freeAgencyCloseWeek = FANTASY_WEEK_CEILING;
+            }
             state.freeAgencyOpenWeek = clampFreeAgencyWeek(state.freeAgencyOpenWeek);
             state.freeAgencyCloseWeek = clampFreeAgencyWeek(state.freeAgencyCloseWeek);
             num("maxDynastyRoster", state.maxDynastyRoster);
@@ -17616,7 +17646,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var baseSize = Number(state.rosterSize) || 0;
             var dynMax = Number(state.maxDynastyRoster) || 0;
             var openWk = clampFreeAgencyWeek(state.freeAgencyOpenWeek === undefined ? 1 : state.freeAgencyOpenWeek);
-            var closeWk = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined ? 4 : state.freeAgencyCloseWeek);
+            var closeWk = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined ? 17 : state.freeAgencyCloseWeek);
             var faRange = openWk <= closeWk ? ("Week " + openWk + "–" + closeWk) : ("Week " + openWk + " through Week " + closeWk);
             var faNow = getFreeAgencyWindowStatus();
             var faState = faNow.open ? "Open" : "Closed";
@@ -17792,7 +17822,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("keeperCount").value = state.keeperCount;
             setSettingsYearSelect("rookieDraftYear", state.rookieDraftYear);
             document.getElementById("freeAgencyOpenWeek").value = clampFreeAgencyWeek(state.freeAgencyOpenWeek === undefined ? 1 : state.freeAgencyOpenWeek);
-            document.getElementById("freeAgencyCloseWeek").value = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined ? 4 : state.freeAgencyCloseWeek);
+            document.getElementById("freeAgencyCloseWeek").value = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined ? 17 : state.freeAgencyCloseWeek);
             document.getElementById("maxDynastyRoster").value = (state.maxDynastyRoster === undefined || state.maxDynastyRoster === null) ? 0 : state.maxDynastyRoster;
             document.getElementById("forfeitRule").value = state.forfeitRule;
             document.getElementById("commissionerOverride").checked = state.commissionerOverride;
@@ -18046,7 +18076,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             dynastyHtml += '<select id="freeAgencyCloseWeek" onchange="saveSettings()" ' + inp + '>';
             for (var fwClose = 1; fwClose <= FANTASY_WEEK_CEILING; fwClose++) dynastyHtml += '<option value="' + fwClose + '">Week ' + fwClose + '</option>';
             dynastyHtml += '</select>';
-            dynastyHtml += '<div style="font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:4px">A closing week earlier than the opening week keeps free agency open across the season boundary (e.g. Week 15–4). Drops and lineup moves stay allowed while adds are locked.</div>';
+            dynastyHtml += '<div style="font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:4px">Defaults to Week 1–17 (open all season). A closing week earlier than the opening week keeps free agency open across the season boundary (e.g. Week 15–4). Drops and lineup moves stay allowed while adds are locked.</div>';
             dynastyHtml += '<label ' + lbl + '>Max Dynasty Roster</label>';
             dynastyHtml += '<input type="number" id="maxDynastyRoster" min="0" max="100" step="1" onchange="saveSettings()" ' + inp + '>';
             dynastyHtml += '<div style="font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:4px">Effective roster limit while Dynasty Mode is on. Set to 0 to use the Roster Size from the Roster tab.</div>';
@@ -20114,7 +20144,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.keeperCount = intField("keeperCount", 2);
             state.rookieDraftYear = parseInt(document.getElementById("rookieDraftYear").value) || 2027;
             state.freeAgencyOpenWeek = clampFreeAgencyWeek(parseInt(document.getElementById("freeAgencyOpenWeek").value) || 1);
-            state.freeAgencyCloseWeek = clampFreeAgencyWeek(parseInt(document.getElementById("freeAgencyCloseWeek").value) || 4);
+            state.freeAgencyCloseWeek = clampFreeAgencyWeek(parseInt(document.getElementById("freeAgencyCloseWeek").value) || 17);
             var maxDynRaw = document.getElementById("maxDynastyRoster").value;
             var maxDynNum = parseInt(maxDynRaw, 10);
             state.maxDynastyRoster = isNaN(maxDynNum) ? 0 : Math.max(0, Math.min(100, maxDynNum));
@@ -21509,7 +21539,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 return { open: true, message: "", openWeek: 0, closeWeek: 0, week: 0 };
             }
             var openWeek = clampFreeAgencyWeek(state.freeAgencyOpenWeek === undefined || state.freeAgencyOpenWeek === null ? 1 : state.freeAgencyOpenWeek);
-            var closeWeek = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined || state.freeAgencyCloseWeek === null ? 4 : state.freeAgencyCloseWeek);
+            var closeWeek = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined || state.freeAgencyCloseWeek === null ? 17 : state.freeAgencyCloseWeek);
             var ctxWeek = getWeek();
             try { ctxWeek = getNflSeasonContext().week; } catch (e) {}
             var ctxNum = Math.floor(Number(ctxWeek));
