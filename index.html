@@ -1526,19 +1526,66 @@
             letter-spacing: 0.5px
         }
 
+        .injNewsSec {
+            --inj-rgb: var(--accent-rgb);
+            --inj-color: var(--accent);
+            margin: 0 0 16px;
+            padding: 12px 14px 13px;
+            border: 1px solid rgba(var(--inj-rgb), 0.38);
+            border-radius: 14px;
+            background: radial-gradient(130% 150% at 0% 0%, rgba(var(--inj-rgb), 0.16), transparent 58%), rgba(var(--inj-rgb), 0.06);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24), 0 0 14px rgba(var(--inj-rgb), 0.10), inset 0 1px 0 rgba(var(--ink-rgb), 0.07)
+        }
+
+        .injNewsSec.injNews-out {
+            --inj-rgb: 255, 68, 68;
+            --inj-color: var(--neg)
+        }
+
+        .injNewsSec.injNews-questionable,
+        .injNewsSec.injNews-doubtful {
+            --inj-rgb: 255, 204, 51;
+            --inj-color: var(--warn)
+        }
+
+        .injNewsSec.injNews-clear {
+            --inj-rgb: 68, 255, 68;
+            --inj-color: var(--pos)
+        }
+
+        [data-theme-mode="light"] .injNewsSec.injNews-out {
+            --inj-rgb: 185, 28, 37
+        }
+
+        [data-theme-mode="light"] .injNewsSec.injNews-questionable,
+        [data-theme-mode="light"] .injNewsSec.injNews-doubtful {
+            --inj-rgb: 133, 77, 14
+        }
+
+        [data-theme-mode="light"] .injNewsSec.injNews-clear {
+            --inj-rgb: 22, 101, 52
+        }
+
         .injNewsSec h4 {
             display: flex;
             justify-content: space-between;
-            align-items: baseline;
-            gap: 8px
+            align-items: center;
+            gap: 8px;
+            color: var(--inj-color);
+            margin-bottom: 6px
         }
 
         .injNewsWeek {
             font-size: 10px;
             color: var(--text-muted);
+            background: rgba(var(--inj-rgb), 0.12);
+            border: 1px solid rgba(var(--inj-rgb), 0.22);
+            border-radius: 999px;
+            padding: 2px 8px;
             letter-spacing: 0;
             text-transform: none;
-            font-weight: 600
+            font-weight: 600;
+            white-space: nowrap
         }
 
         .injNewsHeadline {
@@ -2141,6 +2188,15 @@
         }
 
         .chatMsg.system.teamAlert.news .chatMeta {
+            color: var(--accent-heading)
+        }
+
+        .chatMsg.system.teamAlert.weather {
+            background: rgba(136, 204, 255, 0.08);
+            border-color: rgba(136, 204, 255, 0.35)
+        }
+
+        .chatMsg.system.teamAlert.weather .chatMeta {
             color: var(--accent-heading)
         }
 
@@ -5093,6 +5149,10 @@
             <div class="pmRow"><span class="pmLabel">Email</span><span class="pmVal" id="acctEmail">–</span></div>
             <div class="pmRow"><span class="pmLabel">Username</span><span class="pmVal" id="acctUsername" style="color:var(--accent)">–</span></div>
             <div class="pmRow"><span class="pmLabel">Team</span><span class="pmVal" id="acctTeam" style="color:var(--accent)">–</span></div>
+            <div id="acctLeaguesWrap" style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(var(--accent-rgb),0.15)">
+                <div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">My Leagues</div>
+                <div id="acctLeaguesList"></div>
+            </div>
             <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-top:8px">Your username is your account-wide chat identity. Renaming your team only changes the name your league sees — your encrypted chats stay intact.</div>
             <div id="acctStatus" style="display:none;font-size:11px;line-height:1.4;margin-top:10px;text-align:center"></div>
             <div style="margin-top:16px"><button class="btn teamSolidCyan" style="width:100%;text-align:center;padding:10px 14px;border-radius:4px" id="acctAuthBtn" onclick="burgerAuthClick()">Log In</button></div>
@@ -6007,6 +6067,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var liveWeekRawMemo = { season: "", week: "", ts: 0, data: null };
         var WEEK_STATS_MEM_TTL_MS = 30 * 1000;
         function fetchWeekStatsRaw(season, week, forceRefresh) {
+            var wkN = parseInt(week, 10);
+            if (!isFinite(wkN) || wkN < 1) wkN = 1;
+            week = Math.max(1, Math.min(weeksInSeason(season), wkN));
             var key = String(season) + "|" + String(week);
             var isLiveKey = String(season) === String(state.nflSeason) && String(week) === String(state.nflWeek);
             // Always share an in-flight request, even when the caller wants a
@@ -6038,7 +6101,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             "ffWeeklyRawWeekTs_",
             "ffSchedule_",
             "ffPastStats_v4_",
-            "ffSeasonProjTotal_v9_",
+            "ffSeasonProjTotal_v10_",
             "ffPrevStats_v2_",
             "ffAdpData_",
             "ffOLData_",
@@ -6191,7 +6254,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                                 if (k.indexOf("ffSchedule_") === 0) return 2;
                                 if (k.indexOf("ffPrevStats_v2_") === 0) return 3;
                                 if (k.indexOf("ffPastStats_v4_") === 0) return 4;
-                                if (k.indexOf("ffSeasonProjTotal_v9_") === 0) return 5;
+                                if (k.indexOf("ffSeasonProjTotal_v10_") === 0) return 5;
                                 if (k.indexOf("ffAdpData_") === 0) return 6;
                                 if (k.indexOf("ffOLData_") === 0) return 7;
                                 if (k.indexOf("ffInjuryData_v5_") === 0) return 8;
@@ -6298,7 +6361,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     if (!k) continue;
                     var obsolete =
                         (k.indexOf("ffPastStats_") === 0 && k.indexOf("ffPastStats_v4_") !== 0) ||
-                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v9_") !== 0) ||
+                        (k.indexOf("ffSeasonProjTotal_") === 0 && k.indexOf("ffSeasonProjTotal_v10_") !== 0) ||
                         k.indexOf("ffSeasonProj_") === 0 ||
                         k.indexOf("ffSeasonProjTs_") === 0 ||
                         (k.indexOf("ffInjuryData_") === 0 && k.indexOf("ffInjuryData_v5_") !== 0);
@@ -6395,6 +6458,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return ffCacheReadyPromise;
         }
 
+        var FANTASY_WEEK_CEILING = 17;
+
         function getSeason() {
             var d = new Date();
             return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
@@ -6404,24 +6469,39 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var season = getSeason();
             var start = new Date(season, 8, 7);
             var days = Math.floor((new Date() - start) / 86400000);
+            // NFL calendar week fallback (Week 18 still marks the season complete).
             return Math.max(1, Math.min(18, Math.ceil(days / 7)));
         }
 
         function getViewWeek() {
+            var maxWeek = weeksInSeason(state.nflSeason || getSeason());
             var sel = document.getElementById("weekSel");
             if (sel && sel.value && sel.value !== "auto") {
                 var w = parseInt(sel.value, 10);
-                if (w >= 1 && w <= 18) return w;
+                if (w >= 1 && w <= maxWeek) return w;
             }
-            return state.nflWeek || getWeek();
+            return getFantasyCurrentWeek();
         }
 
         function weeksInSeason(year) {
             var y = parseInt(year, 10);
-            if (!isFinite(y)) return 18;
+            if (!isFinite(y)) return FANTASY_WEEK_CEILING;
             if (y <= 2020) return 16;
-            if (y === 2021) return 17;
-            return 18;
+            return FANTASY_WEEK_CEILING;
+        }
+
+        function getFantasyCurrentWeek() {
+            var maxWeek = weeksInSeason(state.nflSeason || getSeason());
+            var w = parseInt(state.nflWeek, 10);
+            if (!isFinite(w) || w < 1) w = getWeek();
+            return Math.max(1, Math.min(maxWeek, w));
+        }
+
+        function getFantasyElapsedWeek() {
+            var maxWeek = weeksInSeason(state.nflSeason || getSeason());
+            var w = parseInt(state.weeksElapsed, 10);
+            if (!isFinite(w) || w < 1) w = getFantasyCurrentWeek();
+            return Math.max(1, Math.min(maxWeek, w));
         }
 
         function getNflSeasonContext() {
@@ -7095,10 +7175,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (repDes === "Probable") repDes = "";
                 var freshDes = resolveSleeperWeekDesignation(pl);
                 if (freshDes && freshDes !== repDes) {
-                    return "Sleeper roster lists a " + freshDes + " designation" + (desc ? " for " + desc : "") + (upd ? " · " + upd : "") + ".";
+                    return "Roster lists a " + freshDes + " designation" + (desc ? " for " + desc : "") + (upd ? " · " + upd : "") + ".";
                 }
                 if (des === "IR" || des === "PUP" || des === "Suspended" || des === "Not Active") {
-                    return "Sleeper roster status: " + rawStatus + (upd ? " · " + upd : "") + ".";
+                    return "Roster status: " + rawStatus + (upd ? " · " + upd : "") + ".";
                 }
                 return "";
             }
@@ -7107,7 +7187,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (desc) bits.push(desc);
             if (upd) bits.push(upd);
             if (!bits.length) return "";
-            return "Sleeper profile: " + bits.join(" · ") + ".";
+            return "Player profile: " + bits.join(" · ") + ".";
         }
 
         function buildInjuryNews(pid) {
@@ -7137,7 +7217,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (repDes) {
                     headline = repDes + " for Week " + meta.week + (injuryText ? " — " + injuryText : "") + ".";
                 } else if (sleeperActive) {
-                    headline = sleeperActive + " on Sleeper for Week " + meta.week + (injuryText ? " — " + injuryText : "") + "; no official game status yet.";
+                    headline = sleeperActive + " for Week " + meta.week + (injuryText ? " — " + injuryText : "") + "; no official game status yet.";
                 } else if (prac.key) {
                     headline = "On the Week " + meta.week + " injury report" + (injuryText ? " — " + injuryText : "") + "; no game designation yet.";
                 } else {
@@ -7187,7 +7267,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var news = buildInjuryNews(pid);
             if (!news) return "";
             var color = news.tone === "out" ? "var(--neg)" : (news.tone === "questionable" || news.tone === "doubtful") ? "var(--warn)" : news.tone === "clear" ? "var(--pos)" : "var(--text-strong)";
-            var h = '<div class="pmSec injNewsSec"><h4>Injury News' + (news.weekLabel ? ' <span class="injNewsWeek">' + injuryEsc(news.weekLabel) + '</span>' : '') + '</h4>';
+            var toneClass = (news.tone === "out" || news.tone === "questionable" || news.tone === "doubtful" || news.tone === "clear") ? " injNews-" + news.tone : "";
+            var h = '<div class="pmSec injNewsSec' + toneClass + '"><h4>Injury News' + (news.weekLabel ? ' <span class="injNewsWeek">' + injuryEsc(news.weekLabel) + '</span>' : '') + '</h4>';
             h += '<div class="injNewsHeadline" style="color:' + color + '">' + injuryEsc(news.headline) + '</div>';
             news.lines.forEach(function(l) {
                 h += '<div class="injNewsLine">' + injuryEsc(l) + '</div>';
@@ -7543,8 +7624,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function computeValRanks() {
-            var elapsed = parseInt(state.weeksElapsed || state.nflWeek || getWeek(), 10);
-            if (!isFinite(elapsed) || elapsed < 1) elapsed = 1;
+            var elapsed = getFantasyElapsedWeek();
             var posPlayers = {
                 QB: [],
                 RB: [],
@@ -7698,9 +7778,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function buildWeekDropdown() {
-            var curWk = state.nflWeek || getWeek();
+            var maxWeek = weeksInSeason(state.nflSeason || getSeason());
+            var curWk = parseInt(state.nflWeek || getWeek(), 10);
+            if (!isFinite(curWk) || curWk < 1) curWk = 1;
+            if (curWk > maxWeek) curWk = maxWeek;
             var h = '<option value="auto" selected>Auto (Wk ' + curWk + ')</option>';
-            for (var w = 18; w >= 1; w--) {
+            for (var w = maxWeek; w >= 1; w--) {
                 h += '<option value="' + w + '">Week ' + w + '</option>';
             }
             document.getElementById("weekSel").innerHTML = h;
@@ -8406,6 +8489,129 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return sc;
         }
 
+        function teamAlertRoofStatus(temp, wind, precip) {
+            if (temp < 40 || wind > 40 || precip >= 50) return "closed";
+            return "open";
+        }
+
+        function teamAlertWeatherKind(temp, wind, precip, wcode) {
+            var t = isFinite(Number(temp)) ? Number(temp) : 60;
+            var w = isFinite(Number(wind)) ? Number(wind) : 0;
+            var p = isFinite(Number(precip)) ? Number(precip) : 0;
+            var code = Number(wcode) || 0;
+            if (code >= 95) return "Thunderstorms";
+            if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
+                if (code === 75 || code === 86 || p >= 80) return "Heavy snow";
+                return "Snow";
+            }
+            if (code === 66 || code === 67) return "Freezing rain";
+            if (code === 56 || code === 57) return "Freezing drizzle";
+            if ((code >= 51 && code <= 65) || (code >= 80 && code <= 82)) {
+                if (code === 65 || code === 82 || p >= 80) return "Heavy rain";
+                return "Rain";
+            }
+            if (p >= 50) return t <= 32 ? "Snow" : "Rain";
+            if (w >= 25) return "Strong wind";
+            if (t <= 15) return "Extreme cold";
+            if (w >= 20) return "Windy";
+            if (t <= 25) return "Cold";
+            return "Bad weather";
+        }
+
+        function teamAlertWeatherDetails(temp, wind, precip, wcode) {
+            var t = isFinite(Number(temp)) ? Number(temp) : 60;
+            var w = isFinite(Number(wind)) ? Number(wind) : 0;
+            var p = isFinite(Number(precip)) ? Number(precip) : 0;
+            var kind = teamAlertWeatherKind(t, w, p, wcode);
+            var bits = [];
+            var precipKind = ["Thunderstorms", "Rain", "Heavy rain", "Snow", "Heavy snow", "Freezing rain", "Freezing drizzle"].indexOf(kind) >= 0;
+            if (precipKind) {
+                if (kind === "Thunderstorms") bits.push("Thunderstorms");
+                else if (p >= 50) bits.push(kind + " (" + Math.round(p) + "% precip)");
+                else bits.push(kind);
+            }
+            if (w >= 15) bits.push(Math.round(w) + " mph wind");
+            if (kind === "Extreme cold") bits.push("extreme cold (" + Math.round(t) + "\u00b0F)");
+            else if (kind === "Cold" || t <= 25) bits.push(Math.round(t) + "\u00b0F");
+            if (!bits.length) bits.push(kind);
+            var details = bits[0];
+            if (bits.length === 2) details = bits[0] + " and " + bits[1];
+            else if (bits.length > 2) details = bits.slice(0, -1).join(", ") + ", and " + bits[bits.length - 1];
+            return { kind: kind, bits: bits, details: details, precipKind: precipKind };
+        }
+
+        function teamAlertWeatherAssess(temp, wind, precip, wcode, flags) {
+            flags = flags && typeof flags === "object" ? flags : {};
+            if (flags.isIndoor) return { alert: false, score: 0, kind: "", details: "", precipKind: false, reason: "indoor" };
+            var rawTemp = (temp === null || temp === undefined || temp === "") ? NaN : Number(temp);
+            var rawWind = (wind === null || wind === undefined || wind === "") ? NaN : Number(wind);
+            var rawPrecip = (precip === null || precip === undefined || precip === "") ? NaN : Number(precip);
+            var tempVal = isFinite(rawTemp) ? rawTemp : 60;
+            var windVal = isFinite(rawWind) && rawWind >= 0 ? rawWind : 0;
+            var precipVal = isFinite(rawPrecip) && rawPrecip >= 0 ? rawPrecip : 0;
+            var codeVal = Number(wcode) || 0;
+            var isCanopy = !!flags.isCanopy;
+            var isRet = !!flags.isRet;
+            var roof = String(flags.roof || (isRet ? teamAlertRoofStatus(tempVal, windVal, precipVal) : "")).toLowerCase();
+            if (isRet && roof === "closed") return { alert: false, score: 0, kind: "", details: "", precipKind: false, reason: "roof-closed" };
+            var effPrecip = isCanopy ? 0 : precipVal;
+            var effCode = isCanopy ? 0 : codeVal;
+            var score = 0;
+            if (windVal >= 25) score += 4;
+            else if (windVal >= 20) score += 2;
+            else if (windVal >= 15) score += 1;
+            if (effPrecip >= 80) score += 3;
+            else if (effPrecip >= 65) score += 2;
+            else if (effPrecip >= 50) score += 1;
+            if (tempVal <= 15) score += 4;
+            else if (tempVal <= 25) score += 2;
+            else if (tempVal <= 32) score += 1;
+            if (effCode >= 95) score += 4;
+            else if (effCode === 65 || effCode === 67 || effCode === 75 || effCode === 82) score += 3;
+            else if ([56, 57, 63, 66, 73, 81, 85, 86].indexOf(effCode) >= 0) score += 2;
+            else if ([61, 71, 80].indexOf(effCode) >= 0) score += 1;
+            var detail = teamAlertWeatherDetails(tempVal, windVal, effPrecip, effCode);
+            var alert = score >= 4;
+            return {
+                alert: alert,
+                score: score,
+                kind: detail.kind,
+                details: detail.details,
+                precipKind: detail.precipKind,
+                reason: alert ? "severe" : "below-threshold"
+            };
+        }
+
+        function teamAlertWeatherKickoffET(ms) {
+            var d = new Date(Number(ms));
+            if (!isFinite(d.getTime())) return "";
+            try {
+                var parts = new Intl.DateTimeFormat("en-US", {
+                    timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit", hour12: true
+                }).formatToParts(d);
+                var map = {};
+                parts.forEach(function(p) { if (p && p.type !== "literal") map[p.type] = p.value; });
+                if (map.weekday && map.hour && map.minute) {
+                    var ap = String(map.dayPeriod || "").toUpperCase().replace(/\s+/g, " ").trim();
+                    return map.weekday + " " + map.hour + ":" + map.minute + (ap ? " " + ap : "") + " ET";
+                }
+            } catch (e) {}
+            var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()];
+            var h = d.getUTCHours();
+            var m = d.getUTCMinutes();
+            var ap2 = h >= 12 ? "PM" : "AM";
+            h = h % 12; if (!h) h = 12;
+            return wd + " " + h + ":" + (m < 10 ? "0" : "") + m + " " + ap2 + " ET";
+        }
+
+        function teamAlertWeatherText(kickoffMs, gameLabel, assessment) {
+            if (!assessment || !assessment.alert) return "";
+            var time = teamAlertWeatherKickoffET(kickoffMs);
+            var details = String(assessment.details || "").trim();
+            if (!details) return "";
+            return String(gameLabel || "") + (time ? " (" + time + ")" : "") + ": " + details + ". Passing game and kickers could be impacted \u2014 consider adjusting your lineup before kickoff.";
+        }
+
         function wxEmoji(wc) {
             if (wc === 0) return "☀️";
             if (wc <= 3) return "⛅";
@@ -8645,6 +8851,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
         async function fetchCurrentSeasonStats(season, currentWeek, forceLiveWeek) {
             var store = {};
+            var cw = parseInt(currentWeek, 10);
+            if (!isFinite(cw) || cw < 1) cw = 1;
+            currentWeek = Math.max(1, Math.min(weeksInSeason(season), cw));
             var weekNums = [];
             for (var w = 1; w < currentWeek; w++) weekNums.push(w);
             // Start the live week request immediately so parallel callers
@@ -8695,7 +8904,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var TREND_LOOKBACK_WEEKS = 8;
 
         async function fetchRecentWeeks(season, week) {
-            if (week < 1) return {};
+            var wkR = parseInt(week, 10);
+            if (!isFinite(wkR) || wkR < 1) return {};
+            week = Math.max(1, Math.min(weeksInSeason(season), wkR));
 
             function extractScores(data) {
                 var scores = {};
@@ -8831,10 +9042,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (seasonNum === curSeasonNum) {
                 var wkNow = parseInt(state.nflWeek || getWeek(), 10);
                 if (!isFinite(wkNow) || wkNow < 1) wkNow = 1;
-                if (wkNow > 18) wkNow = 18;
+                var maxProjWeek = weeksInSeason(seasonNum);
+                if (wkNow > maxProjWeek + 1) wkNow = maxProjWeek + 1;
                 rosStart = wkNow;
             }
-            var cacheKey = "ffSeasonProjTotal_v9_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
+            var cacheKey = "ffSeasonProjTotal_v10_" + season + "_" + state.ppr + "_" + JSON.stringify(state.score) + "_" + rosStart;
             var cacheTsKey = cacheKey + "_ts";
             var cached = await cacheGet(cacheKey);
             var cachedTs = parseInt(await cacheGet(cacheTsKey) || "0", 10) || 0;
@@ -8845,12 +9057,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var playerWeekCounts = {};
             var rosTotals = {};
             var rosWeekCounts = {};
-            var projWeeks = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+            var projWeeks = [];
+            for (var pjw = 1; pjw <= weeksInSeason(seasonNum); pjw++) projWeeks.push(pjw);
             // The pinned season snapshot holds Sleeper's preseason (August) season
             // projections; weekly endpoints shift in-season and must not replace it.
             var snapshotPromise = fetchJsonDedup(WORKER_URL + "season-projections/" + encodeURIComponent(seasonNum), 20000);
             // Fetch weeks in small batches and aggregate immediately so memory
-            // does not hold all 18 large raw payloads at once.
+            // does not hold every weekly raw payload at once.
             var projBatchSize = 3;
             for (var pbi = 0; pbi < projWeeks.length; pbi += projBatchSize) {
                 var projBatch = projWeeks.slice(pbi, pbi + projBatchSize);
@@ -9027,7 +9240,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var ss = state.seasonStats[p.pid];
                 var sp = state.seasonProjections[p.pid];
                 if (ss && sp && ss.weeks > 0 && sp.total > 0) {
-                    var fairProj = (sp.total / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
+                    var fairProj = (sp.total / weeksInSeason(getSeason())) * getFantasyElapsedWeek();
                     return fairProj > 0 ? applyMetricRange("vs", (ss.total / fairProj) * 100) : 0;
                 }
                 return 0;
@@ -9275,7 +9488,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 state.nflSeasonType = cur.seasonType || "";
                 state.nflHasScores = cur.hasScores === true;
                 var weekSel2 = document.getElementById("weekSel");
-                var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
+                var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value, 10) : parseInt(cur.week, 10);
+                if (!isFinite(week) || week < 1) week = parseInt(cur.week, 10) || 1;
+                week = Math.max(1, Math.min(weeksInSeason(season), week));
 
                 // Start every independent request at once. The base group below
                 // blocks the first table render; everything else streams in.
@@ -9422,6 +9637,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                         if (!isCurrent()) return;
                         if (Object.keys(newWx).length > 0) {
                             state.weatherData = newWx;
+                            if (typeof teamAlertsEvaluateWeather === "function") teamAlertsEvaluateWeather();
                             renderTableIfActive();
                             renderMyGames();
                         }
@@ -9882,6 +10098,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function openAddPlayerFlow(name, mode, opts) {
+            if (isRosterPlanUiActive()) return;
             if (!name) return;
             opts = opts || {};
             if (isDraftLocked()) {
@@ -9909,6 +10126,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function quickAddPlayer(name) {
+            if (isRosterPlanUiActive()) return;
             if (!name) return;
             openAddPlayerFlow(name, "add");
         }
@@ -10078,6 +10296,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function confirmAddPlayer() {
+            if (isRosterPlanUiActive()) return;
             var flow = addPlayerFlow;
             if (!flow || flow.submitting) return;
             if (isDraftLocked()) {
@@ -10397,7 +10616,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 }
                 var vsHtml = "–";
                 if (seasonTotal > 0 && seasonProj > 0 && seasonWeeks > 0) {
-                    var fairProj = (seasonProj / weeksInSeason(getSeason())) * (state.weeksElapsed || state.nflWeek || getWeek());
+                    var fairProj = (seasonProj / weeksInSeason(getSeason())) * getFantasyElapsedWeek();
                     var rawRatio = seasonTotal / fairProj;
                     var rawPct = rawRatio * 100;
                     var adjPct = applyMetricRange("vs", rawPct);
@@ -11180,6 +11399,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var sel = document.getElementById("weekSel");
             var week = (sel && sel.value !== "auto" && sel.value !== "") ? parseInt(sel.value, 10) : cur.week;
             if (!isFinite(week) || week < 1) week = cur.week;
+            week = Math.max(1, Math.min(weeksInSeason(cur.season), week));
             return cur.season + "|" + week;
         }
 
@@ -11261,6 +11481,137 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (!code || localStorage.getItem("ffLeagueCode") === code) localStorage.removeItem("ffLeagueToken");
         }
 
+        var accountMemberships = [];
+        (function() {
+            try {
+                var stored = JSON.parse(localStorage.getItem("ffLeagueMemberships") || "[]");
+                if (Array.isArray(stored)) {
+                    stored.forEach(function(m) {
+                        var nm = normalizeMembershipEntry(m);
+                        if (!nm) return;
+                        var idx = accountMemberships.findIndex(function(x) { return x.code === nm.code; });
+                        if (idx >= 0) accountMemberships[idx] = nm;
+                        else accountMemberships.push(nm);
+                    });
+                    accountMemberships.forEach(function(m) {
+                        if (m.token) setLeagueToken(m.code, m.token);
+                    });
+                }
+            } catch (e) {}
+        })();
+
+        function normalizeMembershipEntry(m) {
+            if (!m || typeof m !== "object") return null;
+            var code = String(m.code || "").trim().toUpperCase();
+            var team = String(m.team || "").trim();
+            if (!code || !team) return null;
+            return {
+                code: code,
+                team: team,
+                token: String(m.token || ""),
+                leagueName: String(m.leagueName || m.name || code)
+            };
+        }
+
+        function saveAccountMemberships(list) {
+            var next = [];
+            (Array.isArray(list) ? list : []).forEach(function(m) {
+                var nm = normalizeMembershipEntry(m);
+                if (!nm) return;
+                var idx = next.findIndex(function(x) { return x.code === nm.code; });
+                if (idx >= 0) next[idx] = nm;
+                else next.push(nm);
+            });
+            accountMemberships = next;
+            try { localStorage.setItem("ffLeagueMemberships", JSON.stringify(accountMemberships)); } catch (e) {}
+            accountMemberships.forEach(function(m) {
+                if (m.token) setLeagueToken(m.code, m.token);
+            });
+            updateAccountLeaguesUI();
+            return accountMemberships;
+        }
+
+        function getAccountMemberships() {
+            return accountMemberships.map(function(m) {
+                return { code: m.code, team: m.team, token: m.token, leagueName: m.leagueName };
+            });
+        }
+
+        function findAccountMembership(code) {
+            code = String(code || "").trim().toUpperCase();
+            if (!code) return null;
+            for (var i = 0; i < accountMemberships.length; i++) {
+                if (accountMemberships[i].code === code) return accountMemberships[i];
+            }
+            return null;
+        }
+
+        function upsertAccountMembershipLocal(m) {
+            var nm = normalizeMembershipEntry(m);
+            if (!nm) return null;
+            var idx = accountMemberships.findIndex(function(x) { return x.code === nm.code; });
+            if (idx >= 0) {
+                if (!nm.token) nm.token = accountMemberships[idx].token || "";
+                if (!nm.leagueName || nm.leagueName === nm.code) nm.leagueName = accountMemberships[idx].leagueName || nm.code;
+                accountMemberships[idx] = nm;
+            } else {
+                accountMemberships.push(nm);
+            }
+            try { localStorage.setItem("ffLeagueMemberships", JSON.stringify(accountMemberships)); } catch (e) {}
+            if (nm.token) setLeagueToken(nm.code, nm.token);
+            updateAccountLeaguesUI();
+            return nm;
+        }
+
+        function removeAccountMembershipLocal(code) {
+            code = String(code || "").trim().toUpperCase();
+            if (!code) return;
+            accountMemberships = accountMemberships.filter(function(m) { return m.code !== code; });
+            try { localStorage.setItem("ffLeagueMemberships", JSON.stringify(accountMemberships)); } catch (e) {}
+            updateAccountLeaguesUI();
+        }
+
+        function collectLocalMembershipsForSync() {
+            var out = [];
+            function add(m) {
+                var nm = normalizeMembershipEntry(m);
+                if (!nm || !nm.token) return;
+                var idx = out.findIndex(function(x) { return x.code === nm.code; });
+                if (idx >= 0) out[idx] = nm;
+                else out.push(nm);
+            }
+            getAccountMemberships().forEach(add);
+            var activeCode = String(state.leagueCode || localStorage.getItem("ffLeagueCode") || "").trim().toUpperCase();
+            var activeTeam = localStorage.getItem("ffTeamName") || "";
+            if (activeCode && activeTeam) {
+                var tok = getLeagueToken(activeCode);
+                if (tok) add({ code: activeCode, team: activeTeam, token: tok, leagueName: state.leagueName || localStorage.getItem("ffLeagueName") || activeCode });
+            }
+            return out;
+        }
+
+        function syncAccountMembershipsWithServer(extraList) {
+            var authToken = localStorage.getItem("ffAuthToken") || "";
+            if (!authToken || localStorage.getItem("ffUserRegistered") !== "1") return Promise.resolve(getAccountMemberships());
+            var snapshot = [];
+            function add(m) {
+                var nm = normalizeMembershipEntry(m);
+                if (!nm || !nm.token) return;
+                var idx = snapshot.findIndex(function(x) { return x.code === nm.code; });
+                if (idx >= 0) snapshot[idx] = nm;
+                else snapshot.push(nm);
+            }
+            (Array.isArray(extraList) ? extraList : []).forEach(add);
+            collectLocalMembershipsForSync().forEach(add);
+            return authPost("auth/sync-memberships", { token: authToken, memberships: snapshot }).then(function(d) {
+                if (d && d.ok && Array.isArray(d.memberships)) {
+                    saveAccountMemberships(d.memberships);
+                    if (d.account && d.account.username) localStorage.setItem("ffUsername", d.account.username);
+                }
+                return getAccountMemberships();
+            }).catch(function() { return getAccountMemberships(); });
+        }
+
         // Leagues created before member tokens existed have no token stored on this
         // device. Ask the worker to mint one for the existing member (recover:true
         // never adds a new member), then the normal league requests can authenticate.
@@ -11276,10 +11627,12 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             leagueTokenRecovery[key] = fetch(WORKER_URL + "league/join", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: code, team: team, recover: true, username: ensureLocalUsername() })
+                body: JSON.stringify({ code: code, team: team, recover: true, username: ensureLocalUsername(), authToken: localStorage.getItem("ffAuthToken") || "" })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (data && data.ok && data.token) {
                     setLeagueToken(code, data.token);
+                    var memName = (data.league && data.league.name) || state.leagueName || code;
+                    upsertAccountMembershipLocal({ code: code, team: team, token: data.token, leagueName: memName });
                     if (data.league) {
                         if (data.league.name) {
                             state.leagueName = data.league.name;
@@ -11434,6 +11787,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             num("maxLineupChanges", state.maxLineupChanges);
             num("minStarters", state.minStarters);
             num("tradeDeadlineWeek", state.tradeDeadlineWeek);
+            state.tradeDeadlineWeek = Math.max(1, Math.min(FANTASY_WEEK_CEILING, parseInt(state.tradeDeadlineWeek, 10) || 14));
             num("vetoPeriod", state.vetoPeriod);
             if (["league_vote","commissioner","none"].indexOf(settings.tradeRuling) >= 0) state.tradeRuling = settings.tradeRuling;
             num("maxTradesPerWeek", state.maxTradesPerWeek);
@@ -11448,6 +11802,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             num("rookieDraftYear", state.rookieDraftYear);
             num("freeAgencyOpenWeek", state.freeAgencyOpenWeek);
             num("freeAgencyCloseWeek", state.freeAgencyCloseWeek);
+            state.freeAgencyOpenWeek = clampFreeAgencyWeek(state.freeAgencyOpenWeek);
+            state.freeAgencyCloseWeek = clampFreeAgencyWeek(state.freeAgencyCloseWeek);
             num("maxDynastyRoster", state.maxDynastyRoster);
             if (settings.contractsEnabled !== undefined) state.contractsEnabled = !!settings.contractsEnabled;
             num("contractMaxYears", state.contractMaxYears);
@@ -11703,7 +12059,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (opts.hydrateRoster !== false && me2) {
                 var mine = d.rosters && d.rosters[me2];
                 if (mine && mine.slots) {
-                    var snapWk = state.nflWeek || getViewWeek();
+                    var snapWk = getFantasyCurrentWeek();
                     var wkSnaps = state.leagueLineups ? state.leagueLineups[String(snapWk)] : null;
                     if (!wkSnaps || !wkSnaps[me2]) {
                         if (typeof syncRosterToLeague === "function") rosterSyncPromise = syncRosterToLeague();
@@ -11744,10 +12100,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function reloadLeagueData(cb) {
             if (!state.leagueCode) return;
+            var codeAtStart = String(state.leagueCode || "").toUpperCase();
+            var planSeqAtStart = rosterPlanMutationSeq;
             ensureLeagueToken().then(function() {
                 return fetch(WORKER_URL + "league/" + state.leagueCode);
             }).then(function(r) { return r.json(); }).then(function(d) {
                 if (!d.ok) return;
+                if (String(state.leagueCode || "").toUpperCase() !== codeAtStart) return;
+                if (planSeqAtStart !== rosterPlanMutationSeq) {
+                    reloadLeagueData(cb);
+                    return;
+                }
                 lastLeaguePoll = Date.now();
                 if (typeof syncMemberUsername === "function") syncMemberUsername();
                 var res = hydrateLeagueFromData(d, { hydrateRoster: true });
@@ -11760,6 +12123,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function doQueueClaimRequest(name, action, slot, idx, dropName, opts) {
+            if (isRosterPlanUiActive()) return;
             opts = opts || {};
             if (action === "add" && isDraftLocked()) {
                 if (typeof opts.onError === "function") opts.onError(DRAFT_LOCK_MSG);
@@ -11821,6 +12185,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function queueClaim(name, action, slot, idx, dropName) {
+            if (isRosterPlanUiActive()) return;
             if (action === "add") {
                 openAddPlayerFlow(name, "claim", { slot: slot, idx: idx });
                 return;
@@ -12251,6 +12616,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
                     function getPlayerActionBtnHtml(pid) {
+            if (isRosterPlanUiActive()) return "";
             var pl = state.players[pid];
             if (!pl) return "";
             var name = pl.first_name + " " + pl.last_name;
@@ -12288,7 +12654,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var seasonTotal = ss ? ss.total : 0;
             var seasonWeeks = ss ? ss.weeks : 0;
             var seasonAvg = ss && ss.weeks > 0 ? (ss.total / ss.weeks) : 0;
-            var seasonEstimate = ss && ss.weeks > 0 ? (ss.total / ss.weeks) * 18 : 0;
+            var seasonEstimate = ss && ss.weeks > 0 ? (ss.total / ss.weeks) * weeksInSeason(getSeason()) : 0;
             var age = getPlayerAge(pid);
             var ageColor = "var(--warn)";
             if (age) {
@@ -12884,9 +13250,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function renderLeagueScoreboardFromData(el, data) {
             if (!data || !data.ok) { el.innerHTML = '<div class="gameCard"><div style="color:var(--neg)">League not found.</div></div>'; return; }
-            var curWk = Math.max(1, Math.min(18, state.nflWeek || getWeek()));
+            var season = state.nflSeason || getSeason();
+            var maxWeek = weeksInSeason(season);
+            var curWk = Math.max(1, Math.min(maxWeek, parseInt(state.nflWeek, 10) || getWeek()));
             var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:13px;color:var(--text-muted)">Week:</span><select id="scoreboardWeek" style="background:var(--surface-1);border:1px solid var(--border-1);border-radius:4px;padding:6px 10px;color:var(--text-strong);font-size:13px" onchange="renderScoreboardWeek(this.value)">';
-            for (var w = Math.min(curWk, 18); w >= 1; w--) {
+            for (var w = curWk; w >= 1; w--) {
                 h += '<option value="' + w + '"' + (w === curWk ? ' selected' : '') + '>Week ' + w + '</option>';
             }
             h += '</select></div>';
@@ -12956,7 +13324,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         function loadLeagueScores(throughWeek) {
             var season = state.nflSeason || getSeason();
             var wk = parseInt(throughWeek, 10) || state.nflWeek || getWeek();
-            wk = Math.max(1, Math.min(18, wk));
+            wk = Math.max(1, Math.min(weeksInSeason(season), wk));
             var cached = cachedLeagueDataFor(state.leagueCode);
             var leaguePromise = cached ? Promise.resolve(cached) : fetch(WORKER_URL + "league/" + state.leagueCode).then(function(r) { return r.json(); });
             return Promise.all([
@@ -13653,6 +14021,39 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             return { champName: champ, consName: cons };
         }
 
+        // Derive every playoff window from the same fantasy-season length so
+        // brackets always finish in the final fantasy week (Week 17).
+        function getPlayoffScheduleInfo(totalWeeks, spots, memberCount, style) {
+            var tw = Math.max(1, parseInt(totalWeeks, 10) || FANTASY_WEEK_CEILING);
+            var fieldSize = Math.max(1, parseInt(spots, 10) || 1);
+            var teamCount = Math.max(fieldSize, parseInt(memberCount, 10) || fieldSize);
+            var consCount = Math.max(0, teamCount - fieldSize);
+            var consRounds = consCount >= 2 ? playoffRoundCount(consCount) : 0;
+            var consStart = consRounds ? Math.max(1, tw - consRounds + 1) : 0;
+            var champRounds = style === "points" ? 0 : playoffRoundCount(fieldSize);
+            var champStart = champRounds ? Math.max(1, tw - champRounds + 1) : 0;
+            var pStart = Math.max(1, tw - 3);
+            var windowStart, regThrough;
+            if (style === "points") {
+                windowStart = pStart;
+                regThrough = tw;
+            } else {
+                windowStart = consRounds ? Math.min(champStart, consStart) : champStart;
+                regThrough = Math.max(1, windowStart - 1);
+            }
+            return {
+                totalWeeks: tw,
+                consCount: consCount,
+                consRounds: consRounds,
+                consStart: consStart,
+                champRounds: champRounds,
+                champStart: champStart,
+                pStart: pStart,
+                windowStart: windowStart,
+                regThrough: regThrough
+            };
+        }
+
         function rerenderPlayoffsIfActive() {
             if (typeof leagueTab === "undefined" || leagueTab !== "playoffs") return;
             var el = document.getElementById("leagueContent");
@@ -13738,21 +14139,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     el.innerHTML = '<div class="gameCard"><div style="color:var(--text-muted);font-size:14px">Need at least 2 teams to project playoffs.</div></div>';
                     return;
                 }
-                var consCount = Math.max(0, memberList.length - spots);
-                var consRounds = consCount >= 2 ? playoffRoundCount(consCount) : 0;
-                var consStart = consRounds ? Math.max(1, totalWeeks - consRounds + 1) : 0;
-                var champRounds = style === "single" ? playoffRoundCount(spots) : 0;
-                var champStart = champRounds ? Math.max(1, totalWeeks - champRounds + 1) : 0;
-                var pStart = Math.max(1, totalWeeks - 3);
-                var windowStart;
-                var regThrough;
-                if (style === "single") {
-                    windowStart = consRounds ? Math.min(champStart, consStart) : champStart;
-                    regThrough = Math.max(1, windowStart - 1);
-                } else {
-                    windowStart = pStart;
-                    regThrough = totalWeeks;
-                }
+                var sched = getPlayoffScheduleInfo(totalWeeks, spots, memberList.length, style);
+                var consCount = sched.consCount;
+                var consRounds = sched.consRounds;
+                var consStart = sched.consStart;
+                var champRounds = sched.champRounds;
+                var champStart = sched.champStart;
+                var pStart = sched.pStart;
+                var windowStart = sched.windowStart;
+                var regThrough = sched.regThrough;
                 var standingsThrough = style === "single" ? Math.min(regThrough, curWk) : curWk;
                 var cur = computeLeagueStandings(data, ctx.weeklyRaw, ctx.pidIndex, standingsThrough);
                 if (cur.weeksPlayed === 0) {
@@ -14289,6 +14684,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function openTradeProposal(targetName, owner) {
+            if (isRosterPlanUiActive()) {
+                uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to make roster moves.", { title: "Lineup Plan" });
+                return;
+            }
             if (!state.leagueCode) return;
             if (isTradeLocked()) {
                 uiAlert(getTradeLockMessage(), { title: "Trade Lock" });
@@ -14302,6 +14701,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function openTradeProposalFromData(d, targetName, owner) {
+                if (isRosterPlanUiActive()) {
+                    uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to make roster moves.", { title: "Lineup Plan" });
+                    return;
+                }
                 var me = localStorage.getItem("ffTeamName") || "";
                 var dyn = d.dynasty || null;
                 tpPicks = { offer: [], request: [] };
@@ -14401,6 +14804,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function openPlayerTradeChooser(name) {
+            if (isRosterPlanUiActive()) {
+                uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to make roster moves.", { title: "Lineup Plan" });
+                return;
+            }
             var ctx = tradeRequireContext();
             if (!ctx) return;
             var nameAttr = addFlowEsc(name);
@@ -14422,6 +14829,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function addPlayerToTradeBlockFromChooser(name) {
+            if (isRosterPlanUiActive()) return;
             var ctx = tradeRequireContext();
             if (!ctx) return;
             ensureLeagueToken().then(function(ok) {
@@ -14538,6 +14946,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function openTradeForTeamPlayer(team, name) {
+            if (isRosterPlanUiActive()) {
+                uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to make roster moves.", { title: "Lineup Plan" });
+                return;
+            }
             var ctx = tradeRequireContext();
             if (!ctx || !name) return;
             if (!team || team === ctx.me) {
@@ -14616,6 +15028,10 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
 
         function openDirectTradeBuilder(opts) {
             opts = opts || {};
+            if (isRosterPlanUiActive()) {
+                uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to make roster moves.", { title: "Lineup Plan" });
+                return;
+            }
             var ctx = tradeRequireContext();
             if (!ctx) return;
             if (isTradeLocked()) {
@@ -15205,7 +15621,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var schedule = league.schedule || {};
             var overrides = league.overrides || {};
             var h = '';
-            for (var w = 1; w <= 18; w++) {
+            var maxWeek = weeksInSeason(state.nflSeason || getSeason());
+            for (var w = 1; w <= maxWeek; w++) {
                 var matchups = schedule[String(w)] || [];
                 var weekOvr = overrides[String(w)] || {};
                 var myGame = null;
@@ -17366,7 +17783,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             document.getElementById("lineupDeadline").value = state.lineupDeadline;
             document.getElementById("maxLineupChanges").value = state.maxLineupChanges;
             document.getElementById("minStarters").value = state.minStarters;
-            document.getElementById("tradeDeadlineWeek").value = state.tradeDeadlineWeek;
+            document.getElementById("tradeDeadlineWeek").value = Math.max(1, Math.min(FANTASY_WEEK_CEILING, parseInt(state.tradeDeadlineWeek, 10) || 14));
             document.getElementById("vetoPeriod").value = state.vetoPeriod;
             var tradeRulingSel = document.getElementById("tradeRuling");
             if (tradeRulingSel) tradeRulingSel.value = ["league_vote","commissioner","none"].indexOf(state.tradeRuling) >= 0 ? state.tradeRuling : "league_vote";
@@ -17585,7 +18002,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var tradesHtml = '';
             tradesHtml += '<h3 ' + sec + '>Trades</h3>';
             tradesHtml += '<label ' + lbl + '>Trade Deadline (Week)</label>';
-            tradesHtml += '<input type="number" id="tradeDeadlineWeek" min="1" max="18" step="1" onchange="saveSettings()" ' + inp + '>';
+            tradesHtml += '<input type="number" id="tradeDeadlineWeek" min="1" max="' + FANTASY_WEEK_CEILING + '" step="1" onchange="saveSettings()" ' + inp + '>';
             tradesHtml += '<label ' + lbl + '>Trade Ruling</label>';
             tradesHtml += '<select id="tradeRuling" onchange="saveSettings()" ' + inp + '><option value="league_vote">League Vote (Veto)</option><option value="commissioner">Commissioner Review</option><option value="none">Automatic (No Review)</option></select>';
             tradesHtml += '<div style="font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:4px">League Vote: accepted trades are announced league-wide and owners can veto during the Veto Period. Commissioner Review: commissioner/co-commissioner approves or vetoes; if a Veto Period is set, the trade auto-approves when it expires without a decision. Automatic: trades process immediately.</div>';
@@ -17623,11 +18040,11 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             dynastyHtml += '<div style="font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:4px">Adds this year to future draft pick tracking and defaults new picks to it.</div>';
             dynastyHtml += '<label ' + lbl + '>Free Agency Opens (Week)</label>';
             dynastyHtml += '<select id="freeAgencyOpenWeek" onchange="saveSettings()" ' + inp + '>';
-            for (var fwOpen = 1; fwOpen <= 18; fwOpen++) dynastyHtml += '<option value="' + fwOpen + '">Week ' + fwOpen + '</option>';
+            for (var fwOpen = 1; fwOpen <= FANTASY_WEEK_CEILING; fwOpen++) dynastyHtml += '<option value="' + fwOpen + '">Week ' + fwOpen + '</option>';
             dynastyHtml += '</select>';
             dynastyHtml += '<label ' + lbl + '>Free Agency Closes (Week)</label>';
             dynastyHtml += '<select id="freeAgencyCloseWeek" onchange="saveSettings()" ' + inp + '>';
-            for (var fwClose = 1; fwClose <= 18; fwClose++) dynastyHtml += '<option value="' + fwClose + '">Week ' + fwClose + '</option>';
+            for (var fwClose = 1; fwClose <= FANTASY_WEEK_CEILING; fwClose++) dynastyHtml += '<option value="' + fwClose + '">Week ' + fwClose + '</option>';
             dynastyHtml += '</select>';
             dynastyHtml += '<div style="font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:4px">A closing week earlier than the opening week keeps free agency open across the season boundary (e.g. Week 15–4). Drops and lineup moves stay allowed while adds are locked.</div>';
             dynastyHtml += '<label ' + lbl + '>Max Dynasty Roster</label>';
@@ -17981,7 +18398,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         }
 
         function renderMatchupView() {
-            var cur = Math.max(1, Math.min(18, getViewWeek()));
+            var cur = Math.max(1, Math.min(weeksInSeason(state.nflSeason || getSeason()), getViewWeek()));
             var teamName = localStorage.getItem("ffTeamName") || "Your Team";
             var h = '<div class="matchupTop"><div class="matchupTitle">Week ' + cur + ' Matchup</div></div>';
 
@@ -18259,7 +18676,15 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 if (isLeagueAdmin()) {
                     h += '<div style="margin-top:8px"><button class="btn teamSolidRed" style="width:100%;text-align:center;padding:9px 14px;font-size:12px;border-radius:4px" onclick="deleteLeague()">Delete League</button></div>';
                 }
+                var leagueSwitcherHtml = leagueMembershipsHtml(state.leagueCode, false);
+                if (leagueSwitcherHtml) {
+                    h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(var(--accent-rgb),0.15)"><div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Switch League</div>' + leagueSwitcherHtml + '</div>';
+                }
             } else {
+                var savedLeaguesHtml = leagueMembershipsHtml("", true);
+                if (savedLeaguesHtml) {
+                    h += '<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(var(--accent-rgb),0.15)"><div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">My Leagues</div>' + savedLeaguesHtml + '</div>';
+                }
                 h += '<div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Create a new league or join with a code.</div>';
                 h += '<div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Create League</div>';
                 h += '<input id="lgName" type="text" placeholder="League name..." style="width:100%;background:var(--surface-1);border:1px solid rgba(var(--accent-rgb),0.3);border-radius:6px;padding:9px 11px;color:var(--text-strong);font-size:14px;box-sizing:border-box;margin-bottom:8px">';
@@ -18326,14 +18751,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var ht = document.getElementById("headerTeam");
             if (ht) ht.textContent = team;
             if (!name) { uiAlert("Enter a league name.", { title: "Create League" }); return; }
+            var authToken = localStorage.getItem("ffAuthToken") || "";
             fetch(WORKER_URL + "league/create", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name, commissioner: team, settings: collectLeagueSettings(), username: ensureLocalUsername() })
+                body: JSON.stringify({ name: name, commissioner: team, settings: collectLeagueSettings(), username: ensureLocalUsername(), authToken: authToken })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { uiAlert("Error: " + (data.error || "Failed"), { title: "Create League" }); return; }
-                if (state.leagueCode && state.leagueCode !== data.code && typeof pushRemoveFromLeague === "function") {
-                    pushRemoveFromLeague(state.leagueCode, getLeagueToken(state.leagueCode));
+                var prevCode = String(state.leagueCode || "").toUpperCase();
+                if (prevCode && prevCode !== data.code) {
+                    if (typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(prevCode, getLeagueToken(prevCode));
+                    resetLeagueScopedState();
                 }
                 state.leagueCode = data.code;
                 state.leagueName = name;
@@ -18344,6 +18772,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 localStorage.setItem("ffIsCommissioner", "1");
                 localStorage.setItem("ffCoCommissioner", "");
                 if (data.token) setLeagueToken(data.code, data.token);
+                upsertAccountMembershipLocal({ code: data.code, team: team, token: data.token || "", leagueName: name });
+                if (Array.isArray(data.memberships)) saveAccountMemberships(data.memberships);
+                if (prevCode && prevCode !== data.code) resetLeagueChatSession();
                 var createdSettingsChanged = data.settings ? applyLeagueSettings(data.settings) : false;
                 syncRosterToLeague();
                 hideModals();
@@ -18358,14 +18789,17 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var team = localStorage.getItem("ffTeamName") || "";
             if (code.length !== 10) { uiAlert("Enter a 10-character code.", { title: "Join League" }); return; }
             if (!team) { uiAlert("Set your team name first (My Roster → Edit).", { title: "Join League" }); return; }
+            var authToken = localStorage.getItem("ffAuthToken") || "";
             fetch(WORKER_URL + "league/join", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: code, team: team, username: ensureLocalUsername() })
+                body: JSON.stringify({ code: code, team: team, username: ensureLocalUsername(), authToken: authToken })
             }).then(function(r) { return r.json(); }).then(function(data) {
                 if (!data.ok) { uiAlert(data.error || "Failed to join.", { title: "Join League" }); return; }
-                if (state.leagueCode && state.leagueCode !== code && typeof pushRemoveFromLeague === "function") {
-                    pushRemoveFromLeague(state.leagueCode, getLeagueToken(state.leagueCode));
+                var prevCode = String(state.leagueCode || "").toUpperCase();
+                if (prevCode && prevCode !== code) {
+                    if (typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(prevCode, getLeagueToken(prevCode));
+                    resetLeagueScopedState();
                 }
                 state.leagueCode = code;
                 state.leagueName = data.league.name;
@@ -18376,6 +18810,9 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 localStorage.setItem("ffIsCommissioner", state.isCommissioner ? "1" : "0");
                 localStorage.setItem("ffCoCommissioner", state.coCommissioner);
                 if (data.token) setLeagueToken(code, data.token);
+                upsertAccountMembershipLocal({ code: code, team: team, token: data.token || "", leagueName: data.league.name || code });
+                if (Array.isArray(data.memberships)) saveAccountMemberships(data.memberships);
+                if (prevCode && prevCode !== code) resetLeagueChatSession();
                 var settingsChanged = data.settings ? applyLeagueSettings(data.settings) : false;
                 if (data.roster && data.roster.slots) {
                     var slots = {};
@@ -18397,23 +18834,20 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             }).catch(function() { uiAlert("Network error.", { title: "Join League" }); });
         }
 
-        function clearLeagueLocal() {
-            var leavingCode = state.leagueCode;
-            var leavingToken = leavingCode ? getLeagueToken(leavingCode) : "";
+        var leagueSwitchSeq = 0;
+
+        function resetLeagueScopedState() {
             if (typeof closeLeagueRealtime === "function") closeLeagueRealtime();
-            if (typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(leavingCode, leavingToken);
-            if (state.leagueCode) clearLeagueToken(state.leagueCode);
             cancelRosterSyncPending();
             lastLeaguePoll = 0;
-            state.leagueCode = "";
-            state.leagueName = "";
-            state.isCommissioner = false;
-            state.coCommissioner = "";
             state.leagueData = null;
             state.leagueRev = "";
             state.rosterViewTeam = "";
             adminRosterEdit = null;
             adminRosterNotice = null;
+            rosterPlanWeek = 0;
+            rosterPlanDraft = null;
+            rosterPlanMutationSeq++;
             state.leagueLineups = {};
             state.teamLogos = {};
             state._localLogoSyncKey = "";
@@ -18423,6 +18857,13 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             state.trades = [];
             state.dynastyLedger = null;
             state.draft = null;
+            state.tradeWindow = null;
+            matchupViewData = null;
+            matchupViewWeek = 0;
+            matchupViewTeam = "";
+            matchupViewSelKey = "";
+            matchupViewSelContext = "";
+            matchupViewSeason = 0;
             draftUi.notice = "";
             draftUi.pendingRender = false;
             draftUi.cfgDraft = null;
@@ -18435,20 +18876,182 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             draftUi.busy = false;
             draftUi.refreshQueued = false;
             draftUi.refreshForceQueued = false;
+        }
+
+        function resetLeagueChatSession() {
+            chatState.keyLeague = "__reset__";
+            if (typeof chatEnsureSession === "function") chatEnsureSession();
+            if (typeof chatUpdateUnread === "function") chatUpdateUnread();
+        }
+
+        function refreshActiveLeagueView() {
+            try {
+                if (document.getElementById("leagueSettingsBtn") && document.getElementById("leagueSettingsBtn").classList.contains("active")) {
+                    renderLeagueView();
+                } else if (document.getElementById("rosterBtn") && document.getElementById("rosterBtn").classList.contains("active")) {
+                    renderRosterList();
+                } else if (document.getElementById("matchupBtn") && document.getElementById("matchupBtn").classList.contains("active")) {
+                    showMatchupView();
+                } else if (document.getElementById("playersBtn") && document.getElementById("playersBtn").classList.contains("active")) {
+                    renderTableIfActive();
+                }
+                renderMyGames();
+            } catch (e) {}
+        }
+
+        function switchLeague(code, opts) {
+            opts = opts || {};
+            code = String(code || "").trim().toUpperCase();
+            if (!code) return Promise.resolve(false);
+            var activeCode = String(state.leagueCode || "").toUpperCase();
+            if (activeCode === code) {
+                if (typeof reloadLeagueData === "function") reloadLeagueData();
+                return Promise.resolve(true);
+            }
+            var mem = findAccountMembership(code);
+            var token = (mem && mem.token) || getLeagueToken(code);
+            var team = (mem && mem.team) || "";
+            if (!team && String(localStorage.getItem("ffLeagueCode") || "").toUpperCase() === code) {
+                team = localStorage.getItem("ffTeamName") || "";
+            }
+            if (!team) team = localStorage.getItem("ffTeamName") || "";
+            if (!team) return Promise.resolve(false);
+            var seq = ++leagueSwitchSeq;
+            var prep;
+            if (token) {
+                prep = Promise.resolve({ ok: true, token: token });
+            } else {
+                prep = fetch(WORKER_URL + "league/join", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: code,
+                        team: team,
+                        recover: true,
+                        username: ensureLocalUsername(),
+                        authToken: localStorage.getItem("ffAuthToken") || ""
+                    })
+                }).then(function(r) { return r.json(); }).then(function(d) {
+                    if (d && d.ok && d.token) {
+                        return { ok: true, token: d.token, league: d.league || null };
+                    }
+                    return { ok: false, error: (d && d.error) || "Could not switch leagues." };
+                }).catch(function() {
+                    return { ok: false, error: "Network error. Could not switch leagues." };
+                });
+            }
+            return prep.then(function(res) {
+                if (seq !== leagueSwitchSeq) return false;
+                if (!res || !res.ok) {
+                    if (opts.onError) opts.onError((res && res.error) || "Could not switch leagues.");
+                    return false;
+                }
+                var oldCode = String(state.leagueCode || "").toUpperCase();
+                var oldToken = oldCode ? getLeagueToken(oldCode) : "";
+                if (oldCode && oldCode !== code && typeof pushRemoveFromLeague === "function") {
+                    pushRemoveFromLeague(oldCode, oldToken);
+                }
+                resetLeagueScopedState();
+                var targetToken = res.token || token;
+                var targetLeague = res.league || null;
+                var targetName = (targetLeague && targetLeague.name) || (mem && mem.leagueName) || "";
+                state.leagueCode = code;
+                state.leagueName = targetName || code;
+                state.isCommissioner = false;
+                state.coCommissioner = "";
+                if (targetLeague) {
+                    if (targetLeague.name) state.leagueName = targetLeague.name;
+                    state.isCommissioner = targetLeague.commissioner === team;
+                    state.coCommissioner = targetLeague.coCommissioner || "";
+                }
+                localStorage.setItem("ffLeagueCode", code);
+                localStorage.setItem("ffLeagueName", state.leagueName);
+                localStorage.setItem("ffIsCommissioner", state.isCommissioner ? "1" : "0");
+                localStorage.setItem("ffCoCommissioner", state.coCommissioner);
+                localStorage.setItem("ffTeamName", team);
+                if (targetToken) setLeagueToken(code, targetToken);
+                upsertAccountMembershipLocal({ code: code, team: team, token: targetToken || "", leagueName: state.leagueName });
+                var ht = document.getElementById("headerTeam");
+                if (ht) ht.textContent = team;
+                var tt = document.getElementById("teamNameText");
+                if (tt) tt.textContent = team;
+                resetLeagueChatSession();
+                hideModals();
+                updateAccountLeaguesUI();
+                return new Promise(function(resolve) {
+                    var finished = false;
+                    var timer = setTimeout(function() {
+                        if (finished) return;
+                        finished = true;
+                        resolve(true);
+                    }, 12000);
+                    reloadLeagueData(function() {
+                        if (finished) return;
+                        finished = true;
+                        clearTimeout(timer);
+                        if (seq !== leagueSwitchSeq) { resolve(false); return; }
+                        refreshActiveLeagueView();
+                        updateAccountLeaguesUI();
+                        resolve(true);
+                    });
+                });
+            });
+        }
+
+        function switchLeagueFromUi(code) {
+            code = String(code || "").trim().toUpperCase();
+            if (!code) return;
+            if (code === String(state.leagueCode || "").toUpperCase()) {
+                hideModals();
+                return;
+            }
+            hideModals();
+            switchLeague(code, {
+                onError: function(msg) {
+                    uiAlert(msg || "Could not switch to that league.", { title: "Switch League" });
+                }
+            }).then(function(ok) {
+                if (!ok) {
+                    // Error already surfaced by onError; network/superseded switches stay quiet.
+                }
+            });
+        }
+
+        function clearLeagueLocal() {
+            leagueSwitchSeq++;
+            var leavingCode = state.leagueCode;
+            var leavingToken = leavingCode ? getLeagueToken(leavingCode) : "";
+            if (leavingCode) clearLeagueToken(leavingCode);
+            if (typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(leavingCode, leavingToken);
+            resetLeagueScopedState();
+            state.leagueCode = "";
+            state.leagueName = "";
+            state.isCommissioner = false;
+            state.coCommissioner = "";
             localStorage.removeItem("ffLeagueCode");
             localStorage.removeItem("ffLeagueName");
             localStorage.removeItem("ffIsCommissioner");
             localStorage.removeItem("ffCoCommissioner");
             localStorage.removeItem("ffLeagueToken");
-            chatState.keyLeague = "__reset__";
-            chatEnsureSession();
-            chatUpdateUnread();
+            resetLeagueChatSession();
             hideModals();
+            updateAccountLeaguesUI();
         }
 
         function leaveLeague() {
+            var code = String(state.leagueCode || "").toUpperCase();
+            var memberToken = code ? getLeagueToken(code) : "";
+            var authToken = localStorage.getItem("ffAuthToken") || "";
             uiConfirm("Leave this league? Your team stays in the league unless the commissioner deletes it.", { title: "Leave League", okText: "Leave", cancelText: "Cancel", danger: true }).then(function(ok) {
-                if (ok) clearLeagueLocal();
+                if (!ok) return;
+                if (code) removeAccountMembershipLocal(code);
+                clearLeagueLocal();
+                if (code) {
+                    authPost("league/leave", { code: code, authToken: authToken, token: memberToken }).then(function(d) {
+                        if (d && d.ok && Array.isArray(d.memberships)) saveAccountMemberships(d.memberships);
+                        updateAccountLeaguesUI();
+                    }).catch(function() {});
+                }
             });
         }
 
@@ -18469,6 +19072,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                     }).then(function(r) { return r.json(); }).then(function(data) {
                         if (!data.ok && data.error !== "League not found") { uiAlert(data.error || "Failed to delete league.", { title: "Delete League" }); return; }
                         var wasGone = data.error === "League not found";
+                        removeAccountMembershipLocal(code);
                         clearLeagueLocal();
                         uiAlert(wasGone ? "That league was already deleted. Removed it from this device." : "League deleted permanently.", { title: "Delete League" });
                     }).catch(function() { uiAlert("Network error. League was not deleted.", { title: "Delete League" }); });
@@ -18508,7 +19112,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
                 var h = '<div style="font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 8px;font-weight:700">Season Schedule</div>';
                 h += '<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Auto-generated round-robin. Click a week to override.</div>';
                 h += '<button class="btn teamSolidNeutral" style="padding:5px 11px;font-size:11px;margin-bottom:10px;border-radius:4px" onclick="resetSchedule()">↻ Reset to Auto</button>';
-                for (var w = 1; w <= 18; w++) {
+                var maxWeek = weeksInSeason(state.nflSeason || getSeason());
+                for (var w = 1; w <= maxWeek; w++) {
                     var weekMatchups = schedule[String(w)] || [];
                     var weekOvr = overrides[String(w)] || {};
                     var isOverridden = Object.keys(weekOvr).length > 0;
@@ -18577,7 +19182,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
         var notifPrefsCache = null;
         function getNotifPrefs() {
             if (notifPrefsCache) return notifPrefsCache;
-            var p = { all: true, trades: true, league: true, waivers: true, chat: true, teamInjury: true, teamTd: true, teamFg: true, teamProj: true, teamNews: true };
+            var p = { all: true, trades: true, league: true, waivers: true, chat: true, teamInjury: true, teamTd: true, teamFg: true, teamProj: true, teamNews: true, teamWeather: true };
             try {
                 var raw = JSON.parse(localStorage.getItem("ffNotifyPrefs") || "{}") || {};
                 Object.keys(p).forEach(function(k) { if (raw[k] === false) p[k] = false; });
@@ -18611,6 +19216,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             if (t === "team_fg") return p.teamFg !== false;
             if (t === "team_proj") return p.teamProj !== false;
             if (t === "team_news") return p.teamNews !== false;
+            if (t === "team_weather") return p.teamWeather !== false;
             return notifCategoryAllowed(notifCategoryForAlert(m));
         }
 
@@ -19106,7 +19712,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             } else if (!state.leagueCode) {
                 status = "Join or create a league to enable phone notifications on this device.";
             } else if (hasSub) {
-                var pushCats = ["trades", "league", "waivers", "chat", "teamTd", "teamFg", "teamProj", "teamInjury", "teamNews"];
+                var pushCats = ["trades", "league", "waivers", "chat", "teamTd", "teamFg", "teamProj", "teamInjury", "teamNews", "teamWeather"];
                 var anyPushCatOn = pushCats.some(function(k) { return prefs[k] !== false; });
                 if (prefs.all === false) status = "Muted — All Notifications is off. Turn it back on above to receive phone alerts.";
                 else if (!anyPushCatOn) status = "On — but every category above is off, so no phone alerts will be sent.";
@@ -19144,54 +19750,7 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             var cur = String(state.leagueCode || "").toUpperCase();
             if (cur === codeParam) return Promise.resolve(true);
             if (pushState.switchPromise && pushState.switchCode === codeParam) return pushState.switchPromise;
-            var team = localStorage.getItem("ffTeamName") || "";
-            if (!team) return Promise.resolve(false);
-            function finishSwitch() {
-                var oldCode = String(state.leagueCode || "").toUpperCase();
-                var oldToken = oldCode ? getLeagueToken(oldCode) : "";
-                if (oldCode && oldCode !== codeParam && typeof pushRemoveFromLeague === "function") pushRemoveFromLeague(oldCode, oldToken);
-                state.leagueCode = codeParam;
-                state.leagueData = null;
-                try {
-                    localStorage.setItem("ffLeagueCode", codeParam);
-                    localStorage.setItem("ffIsCommissioner", state.isCommissioner ? "1" : "0");
-                    localStorage.setItem("ffCoCommissioner", state.coCommissioner || "");
-                    localStorage.removeItem("ffLeagueToken");
-                } catch (e) {}
-                var tok = getLeagueToken(codeParam);
-                if (tok) { try { localStorage.setItem("ffLeagueToken", tok); } catch (e) {} }
-                if (typeof chatEnsureSession === "function") {
-                    chatState.keyLeague = "__reset__";
-                    chatEnsureSession();
-                }
-                if (typeof reloadLeagueData === "function") reloadLeagueData();
-                return true;
-            }
-            var p = (async function() {
-                if (!getLeagueToken(codeParam)) {
-                    var d = await fetch(WORKER_URL + "league/join", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ code: codeParam, team: team, recover: true, username: typeof ensureLocalUsername === "function" ? ensureLocalUsername() : "" })
-                    }).then(function(r) { return r.json().catch(function() { return {}; }); });
-                    if (!d || !d.ok || !d.token) return false;
-                    setLeagueToken(codeParam, d.token);
-                    if (d.league) {
-                        if (d.league.name) {
-                            state.leagueName = d.league.name;
-                            try { localStorage.setItem("ffLeagueName", state.leagueName); } catch (e) {}
-                        }
-                        state.isCommissioner = d.league.commissioner === team;
-                        state.coCommissioner = d.league.coCommissioner || "";
-                    }
-                } else {
-                    try { localStorage.removeItem("ffLeagueName"); } catch (e) {}
-                    state.leagueName = "";
-                    state.isCommissioner = false;
-                    state.coCommissioner = "";
-                }
-                return finishSwitch();
-            })().catch(function() { return false; });
+            var p = switchLeague(codeParam).catch(function() { return false; });
             pushState.switchCode = codeParam;
             pushState.switchPromise = p;
             p.then(function() {
@@ -19366,7 +19925,8 @@ salaryEnabled: localStorage.getItem("ffSalaryEnabled") === "1",
             h += notifToggleRowHtml("teamFg", "Kicker Field Goals", "When your kicker makes a field goal.");
             h += notifToggleRowHtml("teamProj", "Over Projection", "When a player on your roster exceeds their projected points.");
             h += notifToggleRowHtml("teamInjury", "Injury Updates", "Injury designation, practice, and IR changes for players on your roster.");
-            h += notifToggleRowHtml("teamNews", "Player News Updates", "Sleeper injury news, notes, and status updates for players on your roster.");
+            h += notifToggleRowHtml("teamNews", "Player News Updates", "Injury news, notes, and status updates for players on your roster.");
+            h += notifToggleRowHtml("teamWeather", "Severe Weather", "Major weather (rain, snow, wind, or cold) before kickoff for games involving players on your roster.");
             h += '</div>';
             h += '<div id="notifMutedNote" style="font-size:11px;color:var(--warn);margin-top:8px;display:none">All notifications are currently muted.</div>';
             h += '<div id="pushSettingsBox" style="margin-top:14px;padding:10px;border:1px solid rgba(var(--accent-rgb),0.18);border-radius:8px;background:rgba(var(--accent-rgb),0.04)">' + pushSettingsInnerHtml() + '</div>';
@@ -19544,7 +20104,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.lineupDeadline = document.getElementById("lineupDeadline").value;
             state.maxLineupChanges = intField("maxLineupChanges", 99);
             state.minStarters = intField("minStarters", 0);
-            state.tradeDeadlineWeek = parseInt(document.getElementById("tradeDeadlineWeek").value) || 14;
+            state.tradeDeadlineWeek = Math.max(1, Math.min(FANTASY_WEEK_CEILING, parseInt(document.getElementById("tradeDeadlineWeek").value, 10) || 14));
             state.vetoPeriod = intField("vetoPeriod", 24);
             var tradeRulingInput = document.getElementById("tradeRuling");
             if (tradeRulingInput) state.tradeRuling = tradeRulingInput.value;
@@ -19682,6 +20242,20 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
             function applyLocal() {
                 localStorage.setItem("ffTeamName", newTeam);
+                if (code) {
+                    var renamedMem = findAccountMembership(code);
+                    if (renamedMem) {
+                        renamedMem.team = newTeam;
+                        upsertAccountMembershipLocal(renamedMem);
+                    } else {
+                        upsertAccountMembershipLocal({
+                            code: code,
+                            team: newTeam,
+                            token: getLeagueToken(code),
+                            leagueName: state.leagueName || localStorage.getItem("ffLeagueName") || code
+                        });
+                    }
+                }
                 if (newTeam !== oldTeam) syncAccountTeamName(newTeam);
                 if (typeof syncPushSubscription === "function") syncPushSubscription(true);
                 var ht = document.getElementById("headerTeam");
@@ -20125,6 +20699,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.rosterViewTeam = "";
             adminRosterEdit = null;
             adminRosterNotice = null;
+            rosterPlanWeek = 0;
+            rosterPlanDraft = null;
             syncRosterFlat();
             renderRosterList();
         }
@@ -20183,6 +20759,531 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 map[n] = pos === "DEF" || pos === "D/ST" ? "D/ST" : pos;
             });
             return map;
+        }
+
+        var rosterPlanWeek = 0;
+        var rosterPlanDraft = null;
+        var rosterPlanMutationSeq = 0;
+
+        function getRosterPlanCurrentWeek() {
+            var max = weeksInSeason(state.nflSeason || getSeason());
+            var w = parseInt(state.nflWeek, 10);
+            if (!isFinite(w) || w < 1) w = getWeek();
+            if (w > max) w = max;
+            if (w < 1) w = 1;
+            return w;
+        }
+
+        function getRosterPlanMaxWeek() {
+            return weeksInSeason(state.nflSeason || getSeason());
+        }
+
+        function isRosterPlanAvailable() {
+            if (!state.leagueCode) return false;
+            var me = localStorage.getItem("ffTeamName") || "";
+            if (!me) return false;
+            var teams = getLeagueTeamNames();
+            if (teams.length && teams.indexOf(me) < 0) return false;
+            return true;
+        }
+
+        function getActiveRosterPlanWeek() {
+            if (!rosterPlanWeek) return 0;
+            var cur = getRosterPlanCurrentWeek();
+            var max = getRosterPlanMaxWeek();
+            if (rosterPlanWeek <= cur || rosterPlanWeek > max || !isRosterPlanAvailable() || getRosterViewTeam()) {
+                rosterPlanWeek = 0;
+                rosterPlanDraft = null;
+                return 0;
+            }
+            return rosterPlanWeek;
+        }
+        function isRosterPlanUiActive() {
+            if (!getActiveRosterPlanWeek()) return false;
+            var rb = document.getElementById("rosterBtn");
+            return !!(rb && rb.classList.contains("active"));
+        }
+
+        function cloneRosterPlanSlots(slots) {
+            var out = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                var arr = slots && Array.isArray(slots[k]) ? slots[k] : [];
+                var clean = [];
+                var seen = {};
+                arr.forEach(function(n) {
+                    if (typeof n !== "string" || !n || seen[n]) return;
+                    seen[n] = true;
+                    clean.push(n);
+                });
+                out[k] = clean;
+            });
+            return out;
+        }
+
+        function rosterPlanSignature(slots) {
+            var c = cloneRosterPlanSlots(slots);
+            return JSON.stringify(LEAGUE_ALLOWED_SLOTS.map(function(k) { return c[k]; }));
+        }
+
+        function getRosterPlanStarterCount(key) {
+            if (key === "qb") return Math.max(0, parseInt(state.lineupQB, 10) || 0);
+            if (key === "rb") return Math.max(0, parseInt(state.lineupRB, 10) || 0);
+            if (key === "wr") return Math.max(0, parseInt(state.lineupWR, 10) || 0);
+            if (key === "te") return Math.max(0, parseInt(state.lineupTE, 10) || 0);
+            if (key === "flex") return Math.max(0, parseInt(state.lineupFlex, 10) || 0);
+            if (key === "flex2") return state.superflex === "yes" ? Math.max(0, parseInt(state.superflexCount, 10) || 0) : 0;
+            if (key === "dst") return Math.max(0, parseInt(state.lineupDst, 10) || 0);
+            if (key === "k") return Math.max(0, parseInt(state.lineupK, 10) || 0);
+            return 0;
+        }
+
+        var ROSTER_PLAN_ALLOWED_POS = {
+            "QB": true,
+            "RB": true,
+            "WR": true,
+            "TE": true,
+            "D/ST": true,
+            "K": true
+        };
+        var ROSTER_PLAN_IR_POS = {
+            "QB": true,
+            "RB": true,
+            "WR": true,
+            "TE": true,
+            "K": true
+        };
+
+        function normalizeRosterPlanPosition(pos) {
+            var p = String(pos === undefined || pos === null ? "" : pos).trim().toUpperCase();
+            if (p === "DEF" || p === "DST") p = "D/ST";
+            if (p === "PK") p = "K";
+            return ROSTER_PLAN_ALLOWED_POS[p] ? p : "";
+        }
+
+        function rosterPlanPlayerPosition(name) {
+            var pos = normalizeRosterPlanPosition(getPlayerPos(name));
+            if (pos) return pos;
+            try {
+                var me = localStorage.getItem("ffTeamName") || "";
+                var rec = me && state.leagueData && state.leagueData.rosters ? state.leagueData.rosters[me] : null;
+                if (rec && rec.positions && rec.positions[name]) {
+                    return normalizeRosterPlanPosition(rec.positions[name]);
+                }
+            } catch (e) {}
+            return "";
+        }
+
+        function rosterPlanPosEligible(name, key) {
+            if (key === "bench") return true;
+            var pos = rosterPlanPlayerPosition(name);
+            if (!pos) return true;
+            if (key === "ir") return !!ROSTER_PLAN_IR_POS[pos];
+            return getSlotPos(key).indexOf(pos) >= 0;
+        }
+
+        function isRosterPlanBusy() {
+            return !!(rosterPlanDraft && (rosterPlanDraft.saving || rosterPlanDraft.clearing));
+        }
+
+        function getRosterPlanSlotLimits(currentSlots, legacy) {
+            var limits = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                if (legacy) {
+                    limits[k] = 9999;
+                } else if (k === "bench") {
+                    limits[k] = Math.max(0, getBenchSize(), (currentSlots.bench || []).length);
+                } else if (k === "ir") {
+                    limits[k] = Math.max(0, parseInt(state.irSize, 10) || 0);
+                } else {
+                    limits[k] = getRosterPlanStarterCount(k);
+                }
+            });
+            return limits;
+        }
+
+        function reconcileRosterPlanSlots(baseSlots, currentSlots) {
+            var current = cloneRosterPlanSlots(currentSlots);
+            var names = [];
+            var loc = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                current[k].forEach(function(n) {
+                    if (names.indexOf(n) < 0) {
+                        names.push(n);
+                        loc[n] = k;
+                    }
+                });
+            });
+            var legacy = isLegacyLeagueClient();
+            var limits = getRosterPlanSlotLimits(current, legacy);
+            var result = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) { result[k] = []; });
+            var placed = {};
+            LEAGUE_ALLOWED_SLOTS.forEach(function(k) {
+                var arr = baseSlots && Array.isArray(baseSlots[k]) ? baseSlots[k] : [];
+                arr.forEach(function(item) {
+                    if (typeof item !== "string" || !item) return;
+                    if (names.indexOf(item) < 0 || placed[item]) return;
+                    if (!legacy) {
+                        if (result[k].length >= limits[k]) return;
+                        if (!rosterPlanPosEligible(item, k)) return;
+                    }
+                    result[k].push(item);
+                    placed[item] = true;
+                });
+            });
+            names.forEach(function(name) {
+                if (placed[name]) return;
+                var pref = loc[name] || "";
+                var order = [];
+                if (pref) order.push(pref);
+                if (order.indexOf("bench") < 0) order.push("bench");
+                ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "ir"].forEach(function(k) {
+                    if (order.indexOf(k) < 0) order.push(k);
+                });
+                for (var i = 0; i < order.length; i++) {
+                    var k = order[i];
+                    if (legacy) {
+                        if (k === "ir" && rosterPlanPlayerPosition(name) === "D/ST") continue;
+                        result[k].push(name);
+                        placed[name] = true;
+                        break;
+                    }
+                    if (result[k].length >= limits[k]) continue;
+                    if (!rosterPlanPosEligible(name, k)) continue;
+                    result[k].push(name);
+                    placed[name] = true;
+                    break;
+                }
+                if (!placed[name]) {
+                    result.bench.push(name);
+                    placed[name] = true;
+                }
+            });
+            return result;
+        }
+
+        function getSavedRosterPlanForWeek(week, team) {
+            if (!week || !team) return null;
+            var weekMap = state.leagueLineups && typeof state.leagueLineups === "object" ? state.leagueLineups[String(week)] : null;
+            var entry = weekMap && typeof weekMap === "object" ? weekMap[team] : null;
+            if (entry && typeof entry === "object" && entry.planned === true && entry.slots && typeof entry.slots === "object") return entry;
+            return null;
+        }
+
+        function rosterPlanIsDirty(draft) {
+            if (!draft) return false;
+            var sig = rosterPlanSignature(draft.slots);
+            if (draft.savedSig) return sig !== draft.savedSig;
+            return sig !== draft.initialSig;
+        }
+
+        function ensureRosterPlanDraft() {
+            var week = getActiveRosterPlanWeek();
+            if (!week) return null;
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (!team) return null;
+            var saved = getSavedRosterPlanForWeek(week, team);
+            var current = cloneRosterPlanSlots(state.rosterSlots);
+            var currentSig = rosterPlanSignature(current);
+            var savedSourceSig = saved ? rosterPlanSignature(saved.slots) : "";
+            var savedBase = saved ? reconcileRosterPlanSlots(saved.slots, current) : null;
+            var savedBaseSig = savedBase ? rosterPlanSignature(savedBase) : "";
+            if (!rosterPlanDraft || rosterPlanDraft.week !== week || rosterPlanDraft.team !== team) {
+                rosterPlanDraft = {
+                    week: week,
+                    team: team,
+                    slots: savedBase || current,
+                    savedSourceSig: savedSourceSig,
+                    savedSig: savedBaseSig,
+                    initialSig: currentSig,
+                    error: "",
+                    notice: "",
+                    saving: false,
+                    clearing: false
+                };
+                return rosterPlanDraft;
+            }
+            var draft = rosterPlanDraft;
+            var dirtyBefore = rosterPlanIsDirty(draft);
+            var busy = draft.saving || draft.clearing;
+            if (!saved) {
+                if (!dirtyBefore && !busy) {
+                    draft.slots = current;
+                } else {
+                    draft.slots = reconcileRosterPlanSlots(draft.slots, current);
+                }
+                draft.savedSourceSig = "";
+                draft.savedSig = "";
+                draft.initialSig = currentSig;
+                return draft;
+            }
+            if (savedSourceSig !== draft.savedSourceSig) {
+                if (!dirtyBefore && !busy) {
+                    draft.slots = savedBase;
+                    draft.initialSig = currentSig;
+                }
+                draft.savedSourceSig = savedSourceSig;
+            }
+            if (!dirtyBefore && !busy) {
+                draft.slots = savedBase;
+            } else {
+                draft.slots = reconcileRosterPlanSlots(draft.slots, current);
+            }
+            draft.savedSig = savedBaseSig;
+            return draft;
+        }
+
+        function getRosterEditableSlots() {
+            if (getActiveRosterPlanWeek()) {
+                var draft = ensureRosterPlanDraft();
+                if (draft && draft.slots) return draft.slots;
+            }
+            return state.rosterSlots;
+        }
+
+        function updateRosterPlanInLeagueState(week, team, plan) {
+            if (!state.leagueLineups || typeof state.leagueLineups !== "object" || Array.isArray(state.leagueLineups)) state.leagueLineups = {};
+            var wk = String(week);
+            if (!state.leagueLineups[wk] || typeof state.leagueLineups[wk] !== "object" || Array.isArray(state.leagueLineups[wk])) state.leagueLineups[wk] = {};
+            if (plan) {
+                state.leagueLineups[wk][team] = plan;
+            } else {
+                delete state.leagueLineups[wk][team];
+                if (!Object.keys(state.leagueLineups[wk]).length) delete state.leagueLineups[wk];
+            }
+            if (state.leagueData) state.leagueData.lineups = state.leagueLineups;
+        }
+
+        function changeRosterPlanWeek(value) {
+            var w = parseInt(value, 10);
+            var cur = getRosterPlanCurrentWeek();
+            var max = getRosterPlanMaxWeek();
+            if (!isFinite(w) || w <= cur || w > max) w = 0;
+            rosterPlanWeek = w;
+            rosterPlanDraft = null;
+            state.selectedRoster = null;
+            if (w) ensureRosterPlanDraft();
+            renderRosterList();
+        }
+
+        function saveRosterPlan() {
+            var week = getActiveRosterPlanWeek();
+            if (!week) return;
+            var draft = ensureRosterPlanDraft();
+            if (!draft || draft.saving || draft.clearing) return;
+            var code = String(state.leagueCode || "").toUpperCase();
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (!code || !team) {
+                draft.error = "Join a league team to save a lineup plan.";
+                renderRosterList();
+                return;
+            }
+            var slots = cloneRosterPlanSlots(draft.slots);
+            var sentSig = rosterPlanSignature(slots);
+            var positions = {};
+            try {
+                var posMap = getRosterPositionsMap(slots) || {};
+                Object.keys(posMap).forEach(function(n) {
+                    var p = normalizeRosterPlanPosition(posMap[n]);
+                    if (p) positions[n] = p;
+                });
+            } catch (e) { positions = {}; }
+            var saved = getSavedRosterPlanForWeek(week, team);
+            if (saved && sentSig === rosterPlanSignature(saved.slots)) {
+                draft.error = "";
+                renderRosterList();
+                return;
+            }
+            draft.error = "";
+            draft.notice = "";
+            draft.saving = true;
+            renderRosterList();
+            ensureLeagueToken().then(function(okToken) {
+                var token = getLeagueToken(code);
+                if (!okToken || !token) throw new Error("Could not authorize your team in this league.");
+                return fetch(WORKER_URL + "league/lineup-plan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: code,
+                        token: token,
+                        team: team,
+                        week: week,
+                        slots: slots,
+                        positions: positions
+                    })
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    return { ok: r.ok, status: r.status, data: d };
+                });
+            }).then(function(res) {
+                var d = res && res.data ? res.data : {};
+                if (!res || !res.ok || !d.ok) {
+                    throw new Error(d.error || ("Could not save lineup plan" + (res && res.status ? " (HTTP " + res.status + ")" : ".")));
+                }
+                var plan = d.plan && typeof d.plan === "object" ? d.plan : { slots: slots, updated: new Date().toISOString(), planned: true };
+                plan.planned = true;
+                var planSlots = cloneRosterPlanSlots(plan.slots || slots);
+                if (String(state.leagueCode || "").toUpperCase() === code) {
+                    updateRosterPlanInLeagueState(week, team, plan);
+                    rosterPlanMutationSeq++;
+                }
+                if (rosterPlanDraft === draft) {
+                    var currentNow = cloneRosterPlanSlots(state.rosterSlots);
+                    var planBase = reconcileRosterPlanSlots(planSlots, currentNow);
+                    var keptNewerEdits = rosterPlanSignature(draft.slots) !== sentSig;
+                    draft.saving = false;
+                    draft.savedSourceSig = rosterPlanSignature(planSlots);
+                    draft.savedSig = rosterPlanSignature(planBase);
+                    draft.initialSig = rosterPlanSignature(currentNow);
+                    draft.slots = keptNewerEdits ? reconcileRosterPlanSlots(draft.slots, currentNow) : planBase;
+                    draft.error = "";
+                    draft.notice = keptNewerEdits
+                        ? "Lineup plan saved for Week " + week + ". Newer changes are still unsaved."
+                        : "Lineup plan saved for Week " + week + ".";
+                }
+                var rb = document.getElementById("rosterBtn");
+                if (rb && rb.classList.contains("active")) renderRosterList();
+            }).catch(function(err) {
+                var msg = err && err.message ? err.message : "Could not save lineup plan.";
+                if (rosterPlanDraft === draft) {
+                    draft.saving = false;
+                    draft.error = msg;
+                    draft.notice = "";
+                }
+                var rb = document.getElementById("rosterBtn");
+                if (rb && rb.classList.contains("active")) renderRosterList();
+            });
+        }
+
+        function clearRosterPlan() {
+            var week = getActiveRosterPlanWeek();
+            if (!week) return;
+            var draft = ensureRosterPlanDraft();
+            if (!draft || draft.saving || draft.clearing) return;
+            var code = String(state.leagueCode || "").toUpperCase();
+            var team = localStorage.getItem("ffTeamName") || "";
+            if (!code || !team) {
+                draft.error = "Join a league team to clear a lineup plan.";
+                renderRosterList();
+                return;
+            }
+            draft.error = "";
+            draft.notice = "";
+            draft.clearing = true;
+            renderRosterList();
+            ensureLeagueToken().then(function(okToken) {
+                var token = getLeagueToken(code);
+                if (!okToken || !token) throw new Error("Could not authorize your team in this league.");
+                return fetch(WORKER_URL + "league/lineup-plan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        code: code,
+                        token: token,
+                        team: team,
+                        week: week,
+                        clear: true
+                    })
+                });
+            }).then(function(r) {
+                return r.json().catch(function() { return {}; }).then(function(d) {
+                    return { ok: r.ok, status: r.status, data: d };
+                });
+            }).then(function(res) {
+                var d = res && res.data ? res.data : {};
+                if (!res || !res.ok || !d.ok) {
+                    throw new Error(d.error || ("Could not clear lineup plan" + (res && res.status ? " (HTTP " + res.status + ")" : ".")));
+                }
+                var wasCleared = !!(d && d.cleared);
+                if (String(state.leagueCode || "").toUpperCase() === code) {
+                    updateRosterPlanInLeagueState(week, team, null);
+                    rosterPlanMutationSeq++;
+                }
+                if (rosterPlanDraft === draft) {
+                    var resetSlots = cloneRosterPlanSlots(state.rosterSlots);
+                    draft.clearing = false;
+                    draft.saving = false;
+                    draft.savedSourceSig = "";
+                    draft.savedSig = "";
+                    draft.slots = resetSlots;
+                    draft.initialSig = rosterPlanSignature(resetSlots);
+                    draft.error = "";
+                    draft.notice = wasCleared
+                        ? "Lineup plan cleared for Week " + week + "."
+                        : "Lineup plan reset to your current roster.";
+                }
+                var rb = document.getElementById("rosterBtn");
+                if (rb && rb.classList.contains("active")) renderRosterList();
+            }).catch(function(err) {
+                var msg = err && err.message ? err.message : "Could not clear lineup plan.";
+                if (rosterPlanDraft === draft) {
+                    draft.clearing = false;
+                    draft.error = msg;
+                    draft.notice = "";
+                }
+                var rb = document.getElementById("rosterBtn");
+                if (rb && rb.classList.contains("active")) renderRosterList();
+            });
+        }
+
+        function renderRosterPlanControlsHtml(planMode, draft) {
+            if (!isRosterPlanAvailable()) return "";
+            var curWeek = getRosterPlanCurrentWeek();
+            var maxWeek = getRosterPlanMaxWeek();
+            var selected = planMode ? getActiveRosterPlanWeek() : 0;
+            var h = '<div data-roster-plan-bar="1" style="background:rgba(var(--accent-rgb),0.04);border:1px solid rgba(var(--accent-rgb),0.18);border-radius:8px;padding:10px;margin:10px 0 12px">';
+            h += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">';
+            h += '<span class="rosterTeamSwitchLabel">Lineup week</span>';
+            var planBusy = !!(planMode && draft && (draft.saving || draft.clearing));
+            h += '<select id="rosterPlanWeekSel" class="seasonSel rosterTeamSelect" onchange="changeRosterPlanWeek(this.value)" aria-label="Lineup planning week"' + (planBusy ? ' disabled' : '') + '>';
+            h += '<option value="0"' + (!selected ? ' selected' : '') + '>Week ' + curWeek + ' (Current)</option>';
+            for (var w = curWeek + 1; w <= maxWeek; w++) {
+                h += '<option value="' + w + '"' + (selected === w ? ' selected' : '') + '>Week ' + w + '</option>';
+            }
+            h += '</select>';
+            h += '</div>';
+            if (planMode && draft) {
+                var team = localStorage.getItem("ffTeamName") || "";
+                var saved = getSavedRosterPlanForWeek(selected, team);
+                var dirty = rosterPlanIsDirty(draft);
+                var status = saved ? (dirty ? "Unsaved changes" : "Saved plan") : (dirty ? "Unsaved changes" : "No saved plan yet");
+                var statusColor = saved && !dirty ? "var(--pos)" : (dirty ? "var(--amber)" : "var(--text-muted)");
+                var canSave = !draft.saving && !draft.clearing && (!saved || dirty);
+                var canClear = !draft.saving && !draft.clearing;
+                h += '<div data-roster-plan-banner="1" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(var(--accent-rgb),0.15)">';
+                h += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between">';
+                h += '<div style="min-width:180px;flex:1 1 auto;font-size:12px;line-height:1.45;color:var(--text-3)"><b style="color:var(--accent)">Planning Week ' + selected + '</b> · <span data-roster-plan-status="1" style="color:' + statusColor + ';font-weight:700">' + addFlowEsc(status) + '</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px">Only rearranges your current roster. This plan will be applied automatically when Week ' + selected + ' arrives.</div>' + (saved && saved.updated ? '<div style="font-size:10px;color:var(--text-dim);margin-top:2px">Saved ' + addFlowEsc(new Date(saved.updated).toLocaleString()) + '</div>' : '') + '</div>';
+                h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+                var saveStyle = "padding:7px 12px;font-size:12px;border-radius:5px" + (canSave ? "" : ";opacity:0.5;cursor:not-allowed");
+                h += '<button type="button" class="btn teamSolidGreen" data-roster-plan-save="1" style="' + saveStyle + '"' + (canSave ? ' onclick="saveRosterPlan()"' : ' disabled') + '>' + (draft.saving ? 'Saving...' : 'Save Plan') + '</button>';
+                var clearStyle = "padding:7px 12px;font-size:12px;border-radius:5px" + (canClear ? "" : ";opacity:0.5;cursor:not-allowed");
+                h += '<button type="button" class="btn teamSolidNeutral" data-roster-plan-clear="1" style="' + clearStyle + '"' + (canClear ? ' onclick="clearRosterPlan()"' : ' disabled') + '>' + (draft.clearing ? 'Clearing...' : 'Clear Plan') + '</button>';
+                h += '</div></div>';
+                if (draft.error) {
+                    h += '<div data-roster-plan-error="1" style="font-size:12px;color:var(--neg-soft);background:rgba(255,68,68,0.08);border:1px solid rgba(255,68,68,0.3);border-radius:6px;padding:7px 9px;margin-top:8px;line-height:1.4">' + addFlowEsc(draft.error) + '</div>';
+                }
+                if (draft.notice) {
+                    h += '<div data-roster-plan-notice="1" style="font-size:12px;color:var(--pos);background:rgba(68,255,68,0.07);border:1px solid rgba(68,255,68,0.28);border-radius:6px;padding:7px 9px;margin-top:8px;line-height:1.4">' + addFlowEsc(draft.notice) + '</div>';
+                }
+                h += '</div>';
+            }
+            h += '</div>';
+            return h;
+        }
+
+        function rosterSlotActionHtml(name, slotKey, idx, label, btnClass, btnStyle, planMode) {
+            var h = '<span class="rosterActions"><span onclick="rosterRowClick(\'' + slotKey + '\',' + idx + ')" class="teamSlotBtn' + (btnClass ? ' ' + btnClass : '') + '"' + (btnStyle || '') + '>' + label + '</span>';
+            if (!planMode && name) {
+                h += '<button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(name) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button>';
+                h += '<button onclick="event.stopPropagation();confirmRelease(\'' + name.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>';
+                if (slotKey !== "ir" && canGoToIR(name)) {
+                    h += '<button onclick="event.stopPropagation();movePlayerToIR(\'' + name.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>';
+                }
+            }
+            h += '</span>';
+            return h;
         }
 
         var rosterSyncState = {
@@ -20400,7 +21501,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         function clampFreeAgencyWeek(v) {
             var n = Math.floor(Number(v));
             if (!isFinite(n) || n < 1) return 1;
-            return Math.min(18, n);
+            return Math.min(FANTASY_WEEK_CEILING, n);
         }
 
         function getFreeAgencyWindowStatus() {
@@ -20411,7 +21512,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var closeWeek = clampFreeAgencyWeek(state.freeAgencyCloseWeek === undefined || state.freeAgencyCloseWeek === null ? 4 : state.freeAgencyCloseWeek);
             var ctxWeek = getWeek();
             try { ctxWeek = getNflSeasonContext().week; } catch (e) {}
-            var wk = clampFreeAgencyWeek(ctxWeek);
+            var ctxNum = Math.floor(Number(ctxWeek));
+            var wk = (isFinite(ctxNum) && ctxNum >= 1) ? ctxNum : 1;
             var open;
             if (openWeek <= closeWeek) open = wk >= openWeek && wk <= closeWeek;
             else open = wk >= openWeek || wk <= closeWeek;
@@ -20470,6 +21572,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function movePlayerToSlot(name, slot, idx) {
+            if (isRosterPlanUiActive()) return;
             var found = findPlayerInRoster(name);
             if (found) {
                 state.rosterSlots[found.slot].splice(found.idx, 1);
@@ -20486,6 +21589,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function removePlayerFromRoster(name) {
+            if (isRosterPlanUiActive()) return;
             var found = findPlayerInRoster(name);
             if (found) {
                 state.rosterSlots[found.slot].splice(found.idx, 1);
@@ -20847,6 +21951,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
 
         function openPlayerContractModal(name) {
             if (!name) return;
+            if (isRosterPlanUiActive()) {
+                uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to manage contracts.", { title: "Lineup Plan" });
+                return;
+            }
             var c = getClientPlayerContract(name);
             var tender = getClientOpenRfaTender(name);
             var dyn = getClientDynastyLedger() || {};
@@ -20906,6 +22014,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function openTeamContractsModal() {
+            if (isRosterPlanUiActive()) return;
             var names = collectClientRosterNames();
             var h = '<button class="closeBtn" onclick="hideModals()">&times;</button>';
             h += '<h2 style="font-size:16px;margin-bottom:4px">Team Contracts</h2>';
@@ -20936,6 +22045,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function savePlayerContract(name) {
+            if (isRosterPlanUiActive()) return;
             var team = localStorage.getItem("ffTeamName") || "";
             if (!state.leagueCode || !team) { uiAlert("Join a league team to manage contracts.", { title: "Contract" }); return; }
             var salEl = document.getElementById("contractEditSalary");
@@ -20955,6 +22065,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function applyFranchiseTag(name) {
+            if (isRosterPlanUiActive()) return;
             var team = localStorage.getItem("ffTeamName") || "";
             if (!state.leagueCode || !team) return;
             var cap = Number(state.salaryCap) || 0;
@@ -20973,6 +22084,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function submitRfaTenderForPlayer(name) {
+            if (isRosterPlanUiActive()) return;
             var team = localStorage.getItem("ffTeamName") || "";
             if (!state.leagueCode || !team) return;
             var sel = document.getElementById("rfaTenderLevelSelect");
@@ -21084,6 +22196,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function rfaTenderAction(action, name) {
+            if (isRosterPlanUiActive()) return;
             if (!name) return;
             var label = action === "match" ? "Match the best offer for " + name + "? Your team will keep the player on that contract." : (action === "decline" ? "Decline the best offer for " + name + "? The player will join the bidding team and you will receive the compensation pick." : "Withdraw the RFA tender for " + name + "?");
             uiConfirm(label, { title: "RFA " + action.charAt(0).toUpperCase() + action.slice(1), okText: action.charAt(0).toUpperCase() + action.slice(1), cancelText: "Cancel", danger: action === "decline" || action === "withdraw" }).then(function(ok) {
@@ -21099,6 +22212,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function rfaSubmitBid(name, idx) {
+            if (isRosterPlanUiActive()) return;
             if (!name) return;
             var salEl = document.getElementById("rfaBidSalary_" + idx);
             var yrsEl = document.getElementById("rfaBidYears_" + idx);
@@ -21123,6 +22237,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 return;
             }
             if (myGamesEl) myGamesEl.style.display = "";
+            var planMode = !!getActiveRosterPlanWeek();
+            var planDraft = planMode ? ensureRosterPlanDraft() : null;
+            if (planMode && !planDraft) planMode = false;
             var h = "";
             if (isDraftLocked()) {
                 var draftPhase = state.draft && state.draft.status === "live" ? "The live draft is in progress." : "The league draft has not been completed yet.";
@@ -21137,9 +22254,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     h += '<div data-free-agency-banner="1" style="font-size:11px;color:var(--amber);background:rgba(255,170,0,0.06);border:1px solid rgba(255,170,0,0.25);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45">' + addFlowEsc(faBanner.message) + '</div>';
                 }
             }
-            if (rosterActionNotice) {
+            if (rosterActionNotice && !planMode) {
                 h += '<div data-roster-notice="1" style="font-size:12px;color:var(--pos);background:rgba(68,255,68,0.07);border:1px solid rgba(68,255,68,0.28);border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.4;display:flex;align-items:center;gap:8px"><span style="flex:1">' + addFlowEsc(rosterActionNotice) + '</span><button type="button" onclick="rosterActionNotice=\'\';renderRosterList()" style="background:transparent;border:none;color:var(--pos);font-size:14px;cursor:pointer;padding:0 2px">&times;</button></div>';
             }
+            h += renderRosterPlanControlsHtml(planMode, planDraft);
             var sel = state.selectedRoster;
             var validDests = {};
             if (sel) {
@@ -21173,8 +22291,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     h += '<div class="capBarWrap"><div class="capBarOuter"><div class="capBarInner" style="width:' + pct + '%;background:' + barColor + '"></div></div><div class="capBarText">$' + totalSalary.toFixed(0) + ' / $' + cap.toFixed(0) + ' · $' + remaining.toFixed(0) + ' remaining' + (deadMoneyUsed > 0 ? ' · Dead money $' + deadMoneyUsed.toFixed(0) : '') + '</div></div>';
                 }
             }
-            h += renderRfaMarketHtml();
-            var rs = state.rosterSlots;
+            if (!planMode) h += renderRfaMarketHtml();
+            var rs = planMode && planDraft && planDraft.slots ? planDraft.slots : state.rosterSlots;
             ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "bench", "ir"].forEach(function(k) {
                 if (!rs[k] || !Array.isArray(rs[k])) rs[k] = [];
             });
@@ -21229,7 +22347,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     if (isSel) rowStyle += "border-color:var(--accent);background:rgba(var(--accent-rgb),0.08);box-shadow:0 0 10px rgba(var(--accent-rgb),0.2);";
                     else if (isDest) rowStyle += "border-color:rgba(var(--accent-rgb),0.4);border-style:dashed;background:rgba(var(--accent-rgb),0.03);";
                     if (name) {
-                        h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + slotId + '" style="' + rowStyle + '"><span class="rosterName"><b style="cursor:pointer;color:var(--text-strong)" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span class="rosterPos">' + displayPos(getPlayerPos(name)) + '</span>' + contractBadgeHtml(name, true) + rosterRowGameInfo(name) + '</span>' + rosterRowScoreHtml(name) + '<span class="rosterActions"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" class="teamSlotBtn"' + slotBtnStyle + '>' + posLabel + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(name) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + name.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>' + (canGoToIR(name) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + name.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>' : '') + '</span></div>';
+                        h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + slotId + '" style="' + rowStyle + '"><span class="rosterName"><b style="cursor:pointer;color:var(--text-strong)" onclick="' + rosterPlayerClick(name) + '">' + shortName(name) + '</b>' + injStatusHtml(name) + ' <span class="rosterPos">' + displayPos(getPlayerPos(name)) + '</span>' + contractBadgeHtml(name, !planMode) + rosterRowGameInfo(name) + '</span>' + rosterRowScoreHtml(name) + rosterSlotActionHtml(name, sd.key, i, posLabel, "", slotBtnStyle, planMode) + '</div>';
                     } else {
                         h += '<div class="rosterItem rosterSlotRow" id="slot_' + slotId + '" style="' + rowStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span onclick="rosterRowClick(\'' + sd.key + '\',' + i + ')" class="teamSlotBtn"' + slotBtnStyle + '>' + posLabel + '</span></span></div>';
                     }
@@ -21247,7 +22365,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (bSel) bStyle += "border-color:var(--accent);background:rgba(var(--accent-rgb),0.08);box-shadow:0 0 10px rgba(var(--accent-rgb),0.2);";
                 else if (bDest) bStyle += "border-color:rgba(var(--accent-rgb),0.4);border-style:dashed;background:rgba(var(--accent-rgb),0.03);";
                 if (bn) {
-                    h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + bId + '" style="' + bStyle + '"><span class="rosterName"><b style="cursor:pointer;color:var(--text-strong)" onclick="' + rosterPlayerClick(bn) + '">' + shortName(bn) + '</b>' + injStatusHtml(bn) + ' <span class="rosterPos">' + displayPos(getPlayerPos(bn)) + '</span>' + contractBadgeHtml(bn, true) + rosterRowGameInfo(bn) + '</span>' + rosterRowScoreHtml(bn) + '<span class="rosterActions"><span onclick="rosterRowClick(\'bench\',' + b + ')" class="teamSlotBtn bench">Bench ' + (b + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(bn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + bn.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button>' + (canGoToIR(bn) ? '<button onclick="event.stopPropagation();movePlayerToIR(\'' + bn.replace(/'/g, "\\'") + '\')" class="teamIrBtn">IR</button>' : '') + '</span></div>';
+                    h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + bId + '" style="' + bStyle + '"><span class="rosterName"><b style="cursor:pointer;color:var(--text-strong)" onclick="' + rosterPlayerClick(bn) + '">' + shortName(bn) + '</b>' + injStatusHtml(bn) + ' <span class="rosterPos">' + displayPos(getPlayerPos(bn)) + '</span>' + contractBadgeHtml(bn, !planMode) + rosterRowGameInfo(bn) + '</span>' + rosterRowScoreHtml(bn) + rosterSlotActionHtml(bn, "bench", b, "Bench " + (b + 1), "bench", "", planMode) + '</div>';
                 } else {
                     h += '<div class="rosterItem rosterSlotRow" id="slot_' + bId + '" style="' + bStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span onclick="rosterRowClick(\'bench\',' + b + ')" class="teamSlotBtn bench">Bench ' + (b + 1) + '</span></span></div>';
                 }
@@ -21262,7 +22380,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (irSel) irStyle += "border-color:var(--accent);background:rgba(var(--accent-rgb),0.08);box-shadow:0 0 10px rgba(var(--accent-rgb),0.2);";
                 else if (irDest) irStyle += "border-color:rgba(var(--accent-rgb),0.4);border-style:dashed;background:rgba(var(--accent-rgb),0.03);";
                 if (irn) {
-                    h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + irId + '" style="' + irStyle + '"><span class="rosterName" style="color:var(--amber)"><b style="cursor:pointer;color:var(--amber)" onclick="' + rosterPlayerClick(irn) + '">' + shortName(irn) + '</b>' + injStatusHtml(irn) + ' <span class="rosterPos">' + displayPos(getPlayerPos(irn)) + '</span>' + contractBadgeHtml(irn, true) + rosterRowGameInfo(irn) + '</span>' + rosterRowScoreHtml(irn) + '<span class="rosterActions"><span onclick="rosterRowClick(\'ir\',' + ir + ')" class="teamSlotBtn amber">IR ' + (ir + 1) + '</span><button class="rosterTradeBtn" data-trade-player="' + addFlowEsc(irn) + '" onclick="event.stopPropagation();openPlayerTradeChooser(this.getAttribute(\'data-trade-player\'))">Trade</button><button onclick="event.stopPropagation();confirmRelease(\'' + irn.replace(/'/g, "\\'") + '\')" class="teamReleaseBtn">\u2715</button></span></div>';
+                    h += '<div class="rosterItem rosterSlotRow rosterPlayerRow" id="slot_' + irId + '" style="' + irStyle + '"><span class="rosterName" style="color:var(--amber)"><b style="cursor:pointer;color:var(--amber)" onclick="' + rosterPlayerClick(irn) + '">' + shortName(irn) + '</b>' + injStatusHtml(irn) + ' <span class="rosterPos">' + displayPos(getPlayerPos(irn)) + '</span>' + contractBadgeHtml(irn, !planMode) + rosterRowGameInfo(irn) + '</span>' + rosterRowScoreHtml(irn) + rosterSlotActionHtml(irn, "ir", ir, "IR " + (ir + 1), "amber", "", planMode) + '</div>';
+                } else if (planMode) {
+                    h += '<div class="rosterItem rosterSlotRow" id="slot_' + irId + '" style="' + irStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span class="teamSlotBtn amber">IR ' + (ir + 1) + '</span></span></div>';
                 } else {
                     h += '<div class="rosterItem rosterSlotRow" id="slot_' + irId + '" style="' + irStyle + '"><span style="flex:1;min-width:0"></span><span class="rosterActions"><span onclick="showIRAddList(' + ir + ')" class="teamSlotBtn amber">IR ' + (ir + 1) + ' +</span></span></div>';
                 }
@@ -21270,7 +22390,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (sel) {
                 h += '<div style="font-size:12px;color:var(--accent);text-align:center;margin-top:10px;padding:6px;background:rgba(var(--accent-rgb),0.05);border-radius:4px">Tap a highlighted slot to move · Tap again to cancel</div>';
             }
-            h += renderClaimsSection();
+            if (!planMode) h += renderClaimsSection();
             var tn = localStorage.getItem("ffTeamName") || "";
             var claimsCount = getClaims().filter(function(c) { return c.status === "pending"; }).length;
             var waiverBtnText = getWaiverButtonText();
@@ -21281,11 +22401,19 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 ? headerBtnBaseStyle + "background:#ffc933;color:#201400;box-shadow:0 0 10px rgba(255,201,51,0.30)"
                 : headerBtnBaseStyle + "background:var(--accent);color:var(--accent-ink);box-shadow:0 0 10px rgba(var(--accent-rgb),0.25)";
             var nameBtnSmallStyle = "background:var(--accent);border:none;border-radius:4px;padding:4px 9px;font-size:11px;line-height:1.2;color:var(--accent-ink);cursor:pointer;font-weight:800;white-space:nowrap;flex-shrink:0";
-            var contractsHeaderBtn = (clientLeagueUsesContracts() || rfaMarketAvailable()) ? '<button onclick="openTeamContractsModal()" style="' + headerBtnBaseStyle + 'background:var(--accent);color:var(--accent-ink);box-shadow:0 0 10px rgba(var(--accent-rgb),0.25)">Contracts</button>' : '';
-            var teamHeaderLeft = tn
-                ? '<span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><button type="button" class="teamLogoBtn" onclick="openTeamLogoModal()" title="Change team logo" aria-label="Change team logo"><img class="teamLogo" src="' + teamLogoUrl(tn) + '" alt=""><span class="teamLogoEdit"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent-ink)"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span></button><span style="font-size:17px;font-weight:600;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
-                : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
-            h = renderRosterTeamSwitcherHtml("") + '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap">' + teamHeaderLeft + '<span class="teamRosterHeaderActions" style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">' + contractsHeaderBtn + '<button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span></div>' + h;
+            var contractsHeaderBtn = !planMode && (clientLeagueUsesContracts() || rfaMarketAvailable()) ? '<button onclick="openTeamContractsModal()" style="' + headerBtnBaseStyle + 'background:var(--accent);color:var(--accent-ink);box-shadow:0 0 10px rgba(var(--accent-rgb),0.25)">Contracts</button>' : '';
+            var teamHeaderLeft;
+            if (planMode) {
+                teamHeaderLeft = tn
+                    ? '<span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><img class="teamLogo" src="' + teamLogoUrl(tn) + '" alt=""><span style="font-size:17px;font-weight:600;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(tn) + '</span></span>'
+                    : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"></span>';
+            } else {
+                teamHeaderLeft = tn
+                    ? '<span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto"><button type="button" class="teamLogoBtn" onclick="openTeamLogoModal()" title="Change team logo" aria-label="Change team logo"><img class="teamLogo" src="' + teamLogoUrl(tn) + '" alt=""><span class="teamLogoEdit"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent-ink)"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span></button><span style="font-size:17px;font-weight:600;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + tn + '</span><button onclick="promptTeamName()" style="' + nameBtnSmallStyle + '">Edit Name</button></span>'
+                    : '<span style="display:flex;align-items:center;min-width:0;flex:1 1 auto"><button onclick="promptTeamName()" style="' + nameBtnStyle + '">Edit Name</button></span>';
+            }
+            var teamHeaderActions = planMode ? '' : '<span class="teamRosterHeaderActions" style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">' + contractsHeaderBtn + '<button onclick="showWaiverOrderPopup()" title="View full waiver order" aria-label="View full waiver order" style="' + waiverBtnStyle + '">' + waiverBtnText + '</button><button onclick="showClaimsPopup()" style="' + claimsBtnStyle + '">Claims' + (claimsCount ? ' (' + claimsCount + ')' : '') + '</button></span>';
+            h = renderRosterTeamSwitcherHtml("") + '<div class="teamRosterHeader" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 14px;flex-wrap:wrap">' + teamHeaderLeft + teamHeaderActions + '</div>' + h;
             document.getElementById("tableWrap").innerHTML = h;
         }
 
@@ -21901,6 +23029,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             state.selectedRoster = null;
             adminRosterEdit = null;
             adminRosterNotice = null;
+            if (team) {
+                rosterPlanWeek = 0;
+                rosterPlanDraft = null;
+            }
             renderRosterList();
             if (state.leagueCode) {
                 reloadLeagueData(function() {
@@ -22168,34 +23300,49 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return h;
         }
 
-                function getRosterDestinations(name) {
+        function getRosterDestinations(name) {
             var pos = getPlayerPos(name);
-            var rs = state.rosterSlots;
+            var rs = getRosterEditableSlots();
+            var planMode = !!getActiveRosterPlanWeek();
+            if (planMode && isRosterPlanBusy()) return [];
+            var source = planMode ? findPlayerSlotInSlots(rs, name) : null;
             var dests = [];
             var starterKeys = ["qb", "rb", "wr", "te", "flex"];
             if (state.superflex === "yes") starterKeys.push("flex2");
             starterKeys.push("dst", "k");
             starterKeys.forEach(function(k) {
                 var count = k === "qb" ? state.lineupQB : k === "rb" ? state.lineupRB : k === "wr" ? state.lineupWR : k === "te" ? state.lineupTE : k === "flex" ? state.lineupFlex : k === "flex2" ? state.superflexCount : k === "dst" ? state.lineupDst : state.lineupK;
+                var arr = Array.isArray(rs[k]) ? rs[k] : [];
                 for (var i = 0; i < count; i++) {
-                    var occupant = rs[k][i];
+                    var occupant = arr[i];
                     if (occupant === name) continue;
-                    if (getSlotPos(k).indexOf(pos) >= 0) {
-                        var lbl = k === "flex2" ? "Wild Card" : k.toUpperCase();
-                        dests.push({ slot: k, idx: i, label: lbl + " " + (i + 1) });
+                    if (planMode) {
+                        if (i > arr.length) continue;
+                        if (!rosterPlanPosEligible(name, k)) continue;
+                        if (occupant && source && !rosterPlanPosEligible(occupant, source.slot)) continue;
+                    } else if (getSlotPos(k).indexOf(pos) < 0) {
+                        continue;
                     }
+                    var lbl = k === "flex2" ? "Wild Card" : k.toUpperCase();
+                    dests.push({ slot: k, idx: i, label: lbl + " " + (i + 1) });
                 }
             });
             var benchSize = getBenchSize();
             var benchRows = Math.max(benchSize, rs.bench.length);
+            var benchArr = Array.isArray(rs.bench) ? rs.bench : [];
             for (var b = 0; b < benchRows; b++) {
-                if (rs.bench[b] !== name) dests.push({ slot: "bench", idx: b, label: "Bench " + (b + 1) });
+                if (planMode && b > benchArr.length) continue;
+                var benchOccupant = benchArr[b];
+                if (benchOccupant === name) continue;
+                if (planMode && benchOccupant && source && !rosterPlanPosEligible(benchOccupant, source.slot)) continue;
+                dests.push({ slot: "bench", idx: b, label: "Bench " + (b + 1) });
             }
             return dests;
         }
 
         function rosterRowClick(slot, idx) {
-            var rs = state.rosterSlots;
+            if (isRosterPlanUiActive() && isRosterPlanBusy()) return;
+            var rs = getRosterEditableSlots();
             var name = rs[slot] ? rs[slot][idx] : "";
             if (!name) return;
             var dests = getRosterDestinations(name);
@@ -22216,6 +23363,37 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function doRosterMove(name, fromSlot, fromIdx, toSlot, toIdx) {
+            var planWeek = getActiveRosterPlanWeek();
+            if (planWeek) {
+                var planDraft = ensureRosterPlanDraft();
+                if (!planDraft || !planDraft.slots || planDraft.saving || planDraft.clearing) return;
+                var planSlots = planDraft.slots;
+                if (!planSlots[fromSlot] || !planSlots[toSlot]) return;
+                if (planSlots[fromSlot][fromIdx] !== name) return;
+                if (!rosterPlanPosEligible(name, toSlot)) {
+                    planDraft.error = name + " is not eligible for that slot.";
+                    planDraft.notice = "";
+                    hideModals();
+                    renderRosterList();
+                    return;
+                }
+                var planOccupant = planSlots[toSlot][toIdx];
+                if (planOccupant && !rosterPlanPosEligible(planOccupant, fromSlot)) {
+                    planDraft.error = "That swap would place " + planOccupant + " in an ineligible slot.";
+                    planDraft.notice = "";
+                    hideModals();
+                    renderRosterList();
+                    return;
+                }
+                planSlots[fromSlot][fromIdx] = planOccupant || undefined;
+                planSlots[toSlot][toIdx] = name;
+                planDraft.slots = cloneRosterPlanSlots(planSlots);
+                planDraft.error = "";
+                planDraft.notice = "";
+                hideModals();
+                renderRosterList();
+                return;
+            }
             var rs = state.rosterSlots;
             var occupant = rs[toSlot][toIdx];
             rs[fromSlot][fromIdx] = occupant || undefined;
@@ -22379,6 +23557,24 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function doSwapStarter(name, slot, idx, swapSlot, swapIdx, swapName) {
+            var planWeek = getActiveRosterPlanWeek();
+            if (planWeek) {
+                var planDraft = ensureRosterPlanDraft();
+                if (!planDraft || !planDraft.slots || planDraft.saving || planDraft.clearing) return;
+                if (!rosterPlanPosEligible(swapName, slot) || !rosterPlanPosEligible(name, swapSlot)) {
+                    planDraft.error = "That swap would place a player in an ineligible slot.";
+                    planDraft.notice = "";
+                    renderRosterList();
+                    return;
+                }
+                planDraft.slots[slot][idx] = swapName;
+                planDraft.slots[swapSlot][swapIdx] = name;
+                planDraft.slots = cloneRosterPlanSlots(planDraft.slots);
+                planDraft.error = "";
+                planDraft.notice = "";
+                renderRosterList();
+                return;
+            }
             state.rosterSlots[slot][idx] = swapName;
             state.rosterSlots[swapSlot][swapIdx] = name;
             saveRosterSlots();
@@ -22573,6 +23769,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function doPromoteSwap(name, benchIdx, slot, idx, swapName) {
+            if (isRosterPlanUiActive()) return;
             state.rosterSlots[slot][idx] = name;
             state.rosterSlots.bench[benchIdx] = swapName;
             saveRosterSlots();
@@ -22596,6 +23793,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function confirmRelease(name) {
+            if (isRosterPlanUiActive()) {
+                uiAlert("Future-week lineup planning only rearranges your current roster. Switch to the current week to make roster moves.", { title: "Lineup Plan" });
+                return;
+            }
             var dead = clientDeadMoneyForRelease(name);
             var c = getClientPlayerContract(name);
             var detail = "";
@@ -22607,6 +23808,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function doRelease(name) {
+            if (isRosterPlanUiActive()) return;
             hideModals();
             if (!state.leagueCode) {
                 removePlayerFromRoster(name);
@@ -22631,6 +23833,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function activateFromIR(name) {
+            if (isRosterPlanUiActive()) return;
             var benchSize = getBenchSize();
             if (state.rosterSlots.bench.length < benchSize) {
                 movePlayerToSlot(name, "bench");
@@ -22680,6 +23883,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function doSwapIR(name, swapSlot, swapIdx, swapName) {
+            if (isRosterPlanUiActive()) return;
             var found = findPlayerInRoster(name);
             if (found) {
                 state.rosterSlots[found.slot].splice(found.idx, 1);
@@ -22692,6 +23896,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function showIRAddList(irIdx) {
+            if (isRosterPlanUiActive()) return;
             var rs = state.rosterSlots;
             var eligible = [];
             var allSlots = ["qb", "rb", "wr", "te", "flex", "flex2", "dst", "k", "bench"];
@@ -22727,11 +23932,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function doIRAdd(name) {
+            if (isRosterPlanUiActive()) return;
             movePlayerToIR(name);
             hideModals();
         }
 
         function movePlayerToIR(name) {
+            if (isRosterPlanUiActive()) return;
             if (!canGoToIR(name)) {
                 uiAlert("Player is not eligible for IR (must be listed Out, and not D/ST).", { title: "Injured Reserve" });
                 return;
@@ -23009,7 +24216,10 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 state.nflSeasonType = cur.seasonType || "";
                 state.nflHasScores = cur.hasScores === true;
                 var weekSel2 = document.getElementById("weekSel");
-                var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value) : cur.week;
+                var week = (weekSel2 && weekSel2.value !== "auto" && weekSel2.value !== "") ? parseInt(weekSel2.value, 10) : parseInt(cur.week, 10);
+                if (!isFinite(week) || week < 1) week = parseInt(cur.week, 10) || 1;
+                week = Math.max(1, Math.min(weeksInSeason(season), week));
+                state.weeksElapsed = week;
                 await refreshGameStatus(season, week);
                 state.teamDefRaw = {};
                 state.teamPassDefRaw = {};
@@ -23388,6 +24598,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
         }
 
         function clearLocalAuth() {
+            if (typeof clearLeagueLocal === "function") clearLeagueLocal();
             localStorage.removeItem("ffAuthToken");
             localStorage.removeItem("ffUserRegistered");
             localStorage.removeItem("ffUserSkipped");
@@ -23395,8 +24606,13 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             localStorage.removeItem("ffUserPass");
             localStorage.removeItem("ffTeamName");
             localStorage.removeItem("ffUsername");
+            localStorage.removeItem("ffLeagueMemberships");
+            localStorage.removeItem("ffLeagueTokens");
+            localStorage.removeItem("ffLeagueToken");
+            accountMemberships = [];
             ensureLocalUsername();
             memberUsernameSync = {};
+            updateAccountLeaguesUI();
         }
 
         function authPost(path, body) {
@@ -23522,6 +24738,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             renderTableIfActive();
             if (document.getElementById("rosterBtn").classList.contains("active")) renderRosterList();
             renderMyGames();
+            if (typeof updateAccountLeaguesUI === "function") updateAccountLeaguesUI();
             if (state.leagueCode) syncMemberUsername();
             if (typeof pushPrefsChanged === "function") pushPrefsChanged();
         }
@@ -23577,6 +24794,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 return;
             }
             setAuthBusy(true);
+            var localSnapshot = collectLocalMembershipsForSync();
+            var localBefore = getAccountMemberships();
             authPost("auth/signup", { email: v, password: pw, username: un, teamName: tn }).then(function(d) {
                 setAuthBusy(false);
                 if (!d.ok) {
@@ -23597,7 +24816,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 localStorage.setItem("ffUserRegistered", "1");
                 localStorage.removeItem("ffUserSkipped");
                 localStorage.removeItem("ffUserPass");
+                var joinedMemberships = Array.isArray(d.memberships) ? d.memberships : (Array.isArray(account.memberships) ? account.memberships : []);
+                if (joinedMemberships.length || localBefore.length) {
+                    var combined = joinedMemberships.slice();
+                    localBefore.forEach(function(m) { if (!combined.some(function(x) { return x.code === m.code; })) combined.push(m); });
+                    saveAccountMemberships(combined);
+                }
                 completeAuth(teamName);
+                syncAccountMembershipsWithServer(localSnapshot).then(function() { updateAccountLeaguesUI(); });
             }).catch(function() {
                 setAuthBusy(false);
                 setAuthStatus("Network error. Please try again.", false);
@@ -23618,6 +24844,9 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 return;
             }
             setAuthBusy(true);
+            var localSnapshot = collectLocalMembershipsForSync();
+            var localBefore = getAccountMemberships();
+            var activeCodeBefore = String(state.leagueCode || localStorage.getItem("ffLeagueCode") || "").toUpperCase();
             authPost("auth/login", { email: v, password: pw }).then(function(d) {
                 setAuthBusy(false);
                 if (!d.ok) {
@@ -23629,15 +24858,45 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     return;
                 }
                 var account = d.account || {};
-                var teamName = account.teamName || localStorage.getItem("ffTeamName") || "";
                 localStorage.setItem("ffAuthToken", d.token || "");
                 localStorage.setItem("ffUserEmail", account.email || v);
                 if (account.username) localStorage.setItem("ffUsername", account.username);
-                localStorage.setItem("ffTeamName", teamName);
                 localStorage.setItem("ffUserRegistered", "1");
                 localStorage.removeItem("ffUserSkipped");
                 localStorage.removeItem("ffUserPass");
+                var serverMemberships = Array.isArray(d.memberships) ? d.memberships : (Array.isArray(account.memberships) ? account.memberships : []);
+                if (serverMemberships.length || localBefore.length) {
+                    var combined = serverMemberships.slice();
+                    localBefore.forEach(function(m) { if (!combined.some(function(x) { return x.code === m.code; })) combined.push(m); });
+                    saveAccountMemberships(combined);
+                }
+                var activeMem = activeCodeBefore ? findAccountMembership(activeCodeBefore) : null;
+                if (activeMem) {
+                    if (activeMem.token) setLeagueToken(activeCodeBefore, activeMem.token);
+                    if (activeMem.leagueName) {
+                        state.leagueName = activeMem.leagueName;
+                        localStorage.setItem("ffLeagueName", activeMem.leagueName);
+                    }
+                }
+                var teamName = (activeMem && activeMem.team) || account.teamName || localStorage.getItem("ffTeamName") || "";
+                localStorage.setItem("ffTeamName", teamName);
                 completeAuth(teamName);
+                syncAccountMembershipsWithServer(localSnapshot).then(function(list) {
+                    var activeCode = String(state.leagueCode || localStorage.getItem("ffLeagueCode") || "").toUpperCase();
+                    var memAfter = activeCode ? findAccountMembership(activeCode) : null;
+                    if (memAfter) {
+                        if (memAfter.team && localStorage.getItem("ffTeamName") !== memAfter.team) {
+                            localStorage.setItem("ffTeamName", memAfter.team);
+                            var ht = document.getElementById("headerTeam");
+                            if (ht) ht.textContent = memAfter.team;
+                        }
+                        if (memAfter.token) setLeagueToken(activeCode, memAfter.token);
+                        if (state.leagueCode) reloadLeagueData();
+                    } else if (!state.leagueCode && list.length) {
+                        switchLeague(list[0].code);
+                    }
+                    updateAccountLeaguesUI();
+                });
             }).catch(function() {
                 setAuthBusy(false);
                 setAuthStatus("Network error. Please try again.", false);
@@ -23678,10 +24937,23 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                 if (d && d.ok && d.account) {
                     localStorage.setItem("ffUserEmail", d.account.email || localStorage.getItem("ffUserEmail") || "");
                     if (d.account.username) localStorage.setItem("ffUsername", d.account.username);
-                    if (d.account.teamName) {
-                        localStorage.setItem("ffTeamName", d.account.teamName);
+                    var meMemberships = Array.isArray(d.memberships) ? d.memberships : (Array.isArray(d.account.memberships) ? d.account.memberships : []);
+                    saveAccountMemberships(meMemberships);
+                    var activeBootCode = String(state.leagueCode || localStorage.getItem("ffLeagueCode") || "").toUpperCase();
+                    var activeBootMem = activeBootCode ? findAccountMembership(activeBootCode) : null;
+                    if (activeBootCode && activeBootMem && activeBootMem.token) setLeagueToken(activeBootCode, activeBootMem.token);
+                    var bootTeam = (activeBootMem && activeBootMem.team) || d.account.teamName || "";
+                    if (bootTeam) {
+                        localStorage.setItem("ffTeamName", bootTeam);
                         var ht = document.getElementById("headerTeam");
-                        if (ht) ht.textContent = d.account.teamName;
+                        if (ht) ht.textContent = bootTeam;
+                    }
+                    if (activeBootCode && !activeBootMem && meMemberships.length) {
+                        // Device active league is no longer attached to this account.
+                        clearLeagueLocal();
+                        switchLeague(meMemberships[0].code);
+                    } else if (!activeBootCode && meMemberships.length && !localStorage.getItem("ffUserSkipped")) {
+                        switchLeague(meMemberships[0].code);
                     }
                     localStorage.setItem("ffUserRegistered", "1");
                     localStorage.removeItem("ffUserSkipped");
@@ -23689,6 +24961,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     var overlay = document.getElementById("welcomeOverlay");
                     if (overlay) overlay.style.display = "none";
                     updateBurgerAccount();
+                    updateAccountLeaguesUI();
                     if (state.leagueCode) syncMemberUsername();
                     if (typeof pushPrefsChanged === "function") pushPrefsChanged();
                 } else if (d && (d._status === 401 || d._status === 403)) {
@@ -23719,6 +24992,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             snapshot: {},
             liveSnapshot: {},
             newsSnapshot: {},
+            weatherSnapshot: {},
+            weatherWeek: "",
             alerts: [],
             loaded: false
         };
@@ -23745,6 +25020,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             teamAlertsState.snapshot = {};
             teamAlertsState.liveSnapshot = {};
             teamAlertsState.newsSnapshot = {};
+            teamAlertsState.weatherSnapshot = {};
+            teamAlertsState.weatherWeek = "";
             teamAlertsState.alerts = [];
             teamAlertsState.loaded = true;
             try {
@@ -23755,6 +25032,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                         if (d.snapshot && typeof d.snapshot === "object") teamAlertsState.snapshot = d.snapshot;
                         if (d.liveSnapshot && typeof d.liveSnapshot === "object") teamAlertsState.liveSnapshot = d.liveSnapshot;
                         if (d.newsSnapshot && typeof d.newsSnapshot === "object") teamAlertsState.newsSnapshot = d.newsSnapshot;
+                        if (d.weatherSnapshot && typeof d.weatherSnapshot === "object") teamAlertsState.weatherSnapshot = d.weatherSnapshot;
+                        if (typeof d.weatherWeek === "string") teamAlertsState.weatherWeek = d.weatherWeek;
                         if (Array.isArray(d.alerts)) {
                             teamAlertsState.alerts = d.alerts.filter(function(a) {
                                 return a && a.id && a.ts && a.text;
@@ -23774,6 +25053,8 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
                     snapshot: teamAlertsState.snapshot,
                     liveSnapshot: teamAlertsState.liveSnapshot || {},
                     newsSnapshot: teamAlertsState.newsSnapshot || {},
+                    weatherSnapshot: teamAlertsState.weatherSnapshot || {},
+                    weatherWeek: teamAlertsState.weatherWeek || "",
                     alerts: teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX)
                 }));
             } catch (e) {}
@@ -24028,7 +25309,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (des && desc) detail = des + " — " + desc;
             else if (desc) detail = desc;
             else if (des) detail = des;
-            else detail = "Sleeper player news updated";
+            if (!detail) return label + ": news update.";
             return label + ": news update — " + detail + ".";
         }
 
@@ -24051,6 +25332,24 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             return false;
         }
 
+        function teamAlertsIsRecentWeatherDuplicate(player, pid, refTs) {
+            var normPlayer = String(player || "").trim().toLowerCase();
+            var normPid = String(pid || "").trim();
+            var t = Number(refTs) || Date.now();
+            var win = 2 * 60 * 60 * 1000;
+            var list = teamAlertsState.alerts || [];
+            for (var i = list.length - 1; i >= 0; i--) {
+                var a = list[i];
+                if (!a) continue;
+                if (String(a.type || "") !== "team_weather") continue;
+                var samePid = !!normPid && String(a.pid || "").trim() === normPid;
+                var samePlayer = !!normPlayer && String(a.player || "").trim().toLowerCase() === normPlayer;
+                if (!samePid && !samePlayer) continue;
+                if (Math.abs((Number(a.ts) || 0) - t) <= win) return true;
+            }
+            return false;
+        }
+
         function teamAlertsAddServerAlert(raw) {
             if (!raw || typeof raw !== "object") return false;
             var text = String(raw.text || "").trim();
@@ -24059,11 +25358,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (!id) id = "sta_" + (Number(raw.ts) || Date.now()).toString(36) + "_" + Math.random().toString(36).slice(2, 8);
             var ts = Number(raw.ts) || Date.now();
             var type = String(raw.type || "team_injury");
-            if (["team_td", "team_fg", "team_proj", "team_injury", "team_news"].indexOf(type) < 0) type = "team_injury";
+            if (["team_td", "team_fg", "team_proj", "team_injury", "team_news", "team_weather"].indexOf(type) < 0) type = "team_injury";
             teamAlertsLoad();
             for (var i = 0; i < teamAlertsState.alerts.length; i++) {
                 if (teamAlertsState.alerts[i] && teamAlertsState.alerts[i].id === id) return false;
             }
+            if (type === "team_weather" && teamAlertsIsRecentWeatherDuplicate(String(raw.player || ""), raw.pid, ts)) return false;
             if (teamAlertsIsRecentDuplicate(type, String(raw.player || ""), text, ts)) return false;
             teamAlertsState.alerts.push({
                 id: id,
@@ -24266,11 +25566,113 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (newAlerts.length) teamAlertsNotifyNew(newAlerts);
         }
 
+        var TEAM_ALERT_WEATHER_LOOKAHEAD_MS = 48 * 60 * 60 * 1000;
+
+        function teamAlertsEvaluateWeather() {
+            if (!state.games || !state.games.length) return;
+            if (!state.weatherData || !Object.keys(state.weatherData).length) return;
+            if (!state.players || !Object.keys(state.players).length) return;
+            var roster = state.roster || [];
+            if (!roster.length) return;
+            var season = String(state.nflSeason || getSeason());
+            var week = Number(state.nflWeek || 0);
+            if (!season || !week) return;
+            var weekKey = season + "|" + week;
+            teamAlertsLoad();
+            if (!teamAlertsState.weatherSnapshot || typeof teamAlertsState.weatherSnapshot !== "object") teamAlertsState.weatherSnapshot = {};
+            if (typeof teamAlertsState.weatherWeek !== "string") teamAlertsState.weatherWeek = "";
+            var dirty = false;
+            if (teamAlertsState.weatherWeek !== weekKey) {
+                teamAlertsState.weatherWeek = weekKey;
+                teamAlertsState.weatherSnapshot = {};
+                dirty = true;
+            }
+            var weatherSnap = teamAlertsState.weatherSnapshot;
+            var pidIndex = buildPidIndex();
+            var rosterTeams = {};
+            roster.forEach(function(name) {
+                var pid = pidIndex[name] || getPlayerPidByName(name);
+                var pl = pid ? state.players[pid] : null;
+                if (pl && pl.team) {
+                    var ab = normalizeTeamAbbr(pl.team);
+                    if (ab) rosterTeams[ab] = true;
+                }
+            });
+            if (!Object.keys(rosterTeams).length) {
+                if (dirty) teamAlertsSave();
+                return;
+            }
+            var now = Date.now();
+            var newAlerts = [];
+            var doneGames = {};
+            (state.games || []).forEach(function(g) {
+                if (!g) return;
+                var home = normalizeTeamAbbr(g.home);
+                var away = normalizeTeamAbbr(g.away);
+                if (!home || !away) return;
+                if (!rosterTeams[home] && !rosterTeams[away]) return;
+                if (g.state === "in" || g.state === "post" || g.completed) return;
+                var ko = g.date instanceof Date ? g.date.getTime() : new Date(g.date).getTime();
+                if (!isFinite(ko)) return;
+                var until = ko - now;
+                if (until <= 0 || until > TEAM_ALERT_WEATHER_LOOKAHEAD_MS) return;
+                var dateKey = new Date(ko).toISOString().slice(0, 10);
+                var gameKey = away + "-" + home + "-" + dateKey;
+                if (doneGames[gameKey]) return;
+                doneGames[gameKey] = true;
+                if (weatherSnap[gameKey]) return;
+                var wdata = state.weatherData[home] || state.weatherData[away];
+                if (!wdata) return;
+                if (wdata.game) {
+                    var wg = wdata.game;
+                    if (normalizeTeamAbbr(wg.home) !== home || normalizeTeamAbbr(wg.away) !== away) return;
+                    var wko = wg.date instanceof Date ? wg.date.getTime() : new Date(wg.date).getTime();
+                    if (isFinite(wko) && Math.abs(wko - ko) > 60000) return;
+                }
+                var isIndoor = !!wdata.isIndoor || !!INDOOR[home];
+                var isCanopy = !!wdata.isCanopy || !!CANOPY[home];
+                var isRet = !!wdata.isRet || !!RETRACTABLE[home];
+                var roof = wdata.rs || (isRet ? teamAlertRoofStatus(Number(wdata.temp), Number(wdata.wd), Number(wdata.p)) : "");
+                var assessment = teamAlertWeatherAssess(wdata.temp, wdata.wd, wdata.p, wdata.wc, {
+                    isIndoor: isIndoor,
+                    isCanopy: isCanopy,
+                    isRet: isRet,
+                    roof: roof
+                });
+                if (!assessment.alert) return;
+                var label = away + " at " + home;
+                var text = teamAlertWeatherText(ko, label, assessment);
+                if (!text) return;
+                weatherSnap[gameKey] = { at: now, score: assessment.score, kind: assessment.kind };
+                dirty = true;
+                if (teamAlertsIsRecentDuplicate("team_weather", label, text, now) || teamAlertsIsRecentWeatherDuplicate(label, "wx:" + gameKey, now)) return;
+                var ts = teamAlertsNextTs();
+                var entry = {
+                    id: "ta_" + ts.toString(36) + "_wx_" + Math.floor(Math.random() * 1e6).toString(36),
+                    ts: ts,
+                    player: label,
+                    pid: "wx:" + gameKey,
+                    text: text,
+                    outcome: "weather",
+                    type: "team_weather"
+                };
+                teamAlertsState.alerts.push(entry);
+                newAlerts.push(entry);
+            });
+            if (newAlerts.length) {
+                teamAlertsState.alerts = teamAlertsState.alerts.slice(-TEAM_ALERTS_MAX);
+                dirty = true;
+            }
+            if (dirty) teamAlertsSave();
+            if (newAlerts.length) teamAlertsNotifyNew(newAlerts);
+        }
+
         function teamAlertsEvaluate() {
             if (teamAlertsEvaluating) return;
             if (!state.players || !Object.keys(state.players).length) return;
             teamAlertsEvaluateLive();
             teamAlertsEvaluateNews();
+            teamAlertsEvaluateWeather();
             if (!state.injuryLoaded) return;
             var meta = state.injuryReports && state.injuryReports.meta;
             var curSeason = String(state.nflSeason || getSeason());
@@ -24958,7 +26360,7 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var lockEl = document.getElementById("chatLock");
             if (lockEl) {
                 lockEl.textContent = isTeamAlerts
-                    ? "Touchdowns, field goals, projections, injuries, and player news for your roster · stored on this device"
+                    ? "Touchdowns, field goals, projections, injuries, player news, and severe weather for your roster · stored on this device"
                     : "🔒 End-to-end encrypted · only your league can read these messages";
             }
             if (!state.leagueCode && !isTeamAlerts) {
@@ -24969,12 +26371,12 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             if (isTeamAlerts) {
                 var taList = teamAlertsMessages();
                 if (!taList.length) {
-                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Touchdowns, field goals, players beating projections, injury updates, and player news for your roster will show up here.</div>';
+                    el.innerHTML = '<div class="chatEmpty">No team alerts yet. Touchdowns, field goals, players beating projections, injury updates, player news, and severe weather for your roster will show up here.</div>';
                 } else {
                     var th = "";
                     taList.forEach(function(m) {
                         var t = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : ((m.outcome === "td" || m.outcome === "fg" || m.outcome === "proj") ? " td" : (m.outcome === "news" ? " news" : "")));
+                        var ocls = m.outcome === "cleared" ? " cleared" : (m.outcome === "ir" ? " ir" : ((m.outcome === "td" || m.outcome === "fg" || m.outcome === "proj") ? " td" : (m.outcome === "news" ? " news" : (m.outcome === "weather" ? " weather" : ""))));
                         th += '<div class="chatMsg theirs system teamAlert' + ocls + '"><div class="chatMeta">' + chatEsc(chatAlertLabel(m)) + ' · ' + t + '</div>' + chatEsc(m.text) + '</div>';
                     });
                     el.innerHTML = th;
@@ -25370,6 +26772,50 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             el.style.display = "block";
         }
 
+        function leagueMembershipsHtml(activeCode, showEmptyHint) {
+            var list = getAccountMemberships();
+            activeCode = String(activeCode || "").trim().toUpperCase();
+            list.sort(function(a, b) {
+                if (a.code === activeCode) return -1;
+                if (b.code === activeCode) return 1;
+                return String(a.leagueName || a.code).localeCompare(String(b.leagueName || b.code));
+            });
+            if (!list.length) {
+                if (!showEmptyHint) return "";
+                var logged = isLoggedIn();
+                return '<div style="font-size:11px;color:var(--text-muted);line-height:1.4">' + (logged ? "No leagues yet. Create or join one from the League menu." : "Log in to save and switch between leagues across devices.") + '</div>';
+            }
+            var h = "";
+            list.forEach(function(m) {
+                var isCur = m.code === activeCode;
+                h += '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(var(--accent-rgb),0.08)">';
+                h += '<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(m.leagueName || m.code) + '</div>';
+                h += '<div style="font-size:10px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + addFlowEsc(m.team || "") + ' · ' + addFlowEsc(m.code) + '</div></div>';
+                if (isCur) {
+                    h += '<span style="font-size:10px;color:var(--accent);font-weight:700;white-space:nowrap">Current</span>';
+                } else {
+                    h += '<button class="btn teamSolidCyan" style="padding:5px 10px;font-size:11px;border-radius:4px;white-space:nowrap" onclick="switchLeagueFromUi(\'' + String(m.code).replace(/[^A-Za-z0-9]/g, '') + '\')">Switch</button>';
+                }
+                h += '</div>';
+            });
+            return h;
+        }
+
+        function renderAccountLeagues() {
+            var el = document.getElementById("acctLeaguesList");
+            if (!el) return;
+            var list = getAccountMemberships();
+            el.innerHTML = leagueMembershipsHtml(state.leagueCode, true);
+            if (!list.length) {
+                var logged = isLoggedIn();
+                el.innerHTML = '<div style="font-size:11px;color:var(--text-muted);line-height:1.4">' + (logged ? "No leagues yet. Create or join one from the League menu." : "Log in to save and switch between leagues across devices.") + '</div>';
+            }
+        }
+
+        function updateAccountLeaguesUI() {
+            renderAccountLeagues();
+        }
+
         function openAccountModal() {
             document.getElementById("burgerPanel").classList.remove("show");
             var email = localStorage.getItem("ffUserEmail") || "–";
@@ -25384,7 +26830,14 @@ document.getElementById("wildcardWrap").style.display = state.superflex === "yes
             var del = document.getElementById("acctDeleteBtn");
             if (del) del.style.display = registered ? "" : "none";
             setAcctStatus("", false);
+            renderAccountLeagues();
             document.getElementById("accountModal").classList.add("show");
+            if (registered) {
+                syncAccountMembershipsWithServer().then(function() {
+                    var modal = document.getElementById("accountModal");
+                    if (modal && modal.classList.contains("show")) renderAccountLeagues();
+                });
+            }
         }
 
         function deleteMyAccount() {
